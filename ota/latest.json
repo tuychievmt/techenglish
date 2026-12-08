@@ -1,9 +1,9 @@
 {
-  "latest_version_code": 321,
-  "latest_version_name": "3.2.1",
+  "latest_version_code": 322,
+  "latest_version_name": "3.2.2",
   "min_supported_version_code": 320,
   "force_update": false,
-  "apk_url": "https://github.com/tuychievmt/techenglish/releases/download/v3.2.1/app-standalone-release.apk",
-  "apk_sha256": "ec96977c198c8ed14b9d0c51abc521b3d3168ee48281721adc7826b9fc31681e",
-  "changelog_ru": "• Обновлённый интерфейс Liquid Glass iOS + Tactile EdTech\n• 5 вкладок навигации, улучшенный SM-2 урок и AI Ментор\n• Усилена безопасность, стабильность синка и WebSocket"
+  "apk_url": "https://github.com/tuychievmt/techenglish/releases/download/v3.2.2/app-standalone-release.apk",
+  "apk_sha256": "7fe747dd2ef185faeb990946e96e23fd404a83a0e56d39d152bc17519a091003",
+  "changelog_ru": "• Исправлены навигация, вкладка «Ментор» и переходы без наложения экранов\n• Прогрев сервера перед Google/GitHub OAuth (защита от 502)\n• Обновлены «Путь», «Словарь» и все 8 режимов «Арены» в релизе"
 }

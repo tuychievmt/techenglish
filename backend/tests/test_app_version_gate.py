@@ -11,8 +11,8 @@ def test_get_app_version_defaults_and_env_overrides(monkeypatch):
     resp_default = client.get("/v1/app/version")
     assert resp_default.status_code == 200
     body = resp_default.json()
-    assert body["latest_version_code"] == 321
-    assert body["latest_version_name"] == "3.2.1"
+    assert body["latest_version_code"] == 322
+    assert body["latest_version_name"] == "3.2.2"
     assert body["min_supported_version_code"] == 320
     assert body["force_update"] is False
     assert body["apk_url"].startswith("https://")
