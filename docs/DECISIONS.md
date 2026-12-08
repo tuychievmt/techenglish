@@ -30,6 +30,7 @@ This document records ambiguities, discrepancies between specification documents
     - `repetitions == 2` -> `intervalDays = 6`
     - `repetitions >= 3` -> `intervalDays = max(1, (previousInterval * newEaseFactor).roundToInt())`
     - `nextReviewAt = currentTimeMillis + intervalDays * 86_400_000L`.
+  - **v4 amendment (2026-12):** the 1st success is graded by quality — `q=3` -> `1` day, `q=4` -> `3` days, `q=5` -> `6` days — and the 2nd success uses `max(6, round(previousInterval * EF'))`, so a 1-day step still yields the classic `6` days. Reason: with a flat `1` day, the SRS buttons «Сложно / Хорошо / Легко» previewed the same «1 дн.» on every new card. `Sm2Engine.previewIntervals` and the saved state share the same `calculate`.
   - Using `newEaseFactor` ensures that on 3rd+ repetitions, rating «Легко» (`q=5`) produces a longer interval than «Хорошо» (`q=4`), which produces a longer interval than «Сложно» (`q=3`).
 
 ## DEC-04: Gradle Multi-Module Layout

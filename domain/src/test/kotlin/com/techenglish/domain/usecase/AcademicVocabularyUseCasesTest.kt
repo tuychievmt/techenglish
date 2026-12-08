@@ -319,11 +319,11 @@ class AcademicVocabularyUseCasesTest {
         // Preview intervals and review
         val term1 = mlDeck.first()
         val previews = reviewUseCase.previewIntervals(term1, now)
-        assertEquals(1, previews[ReviewQuality.GOOD])
+        assertEquals(3, previews[ReviewQuality.GOOD])
 
         val sm2Res = reviewUseCase(term1, ReviewQuality.GOOD, nowMillis = now)
         assertEquals(1, sm2Res.repetitions)
-        assertEquals(1, sm2Res.intervalDays)
+        assertEquals(3, sm2Res.intervalDays)
         assertTrue(repo.getTermDetail(term1.id)!!.term.isLearned)
         assertEquals(1, logRepo.currentLogs.size)
 

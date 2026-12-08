@@ -196,25 +196,16 @@ fun SkeletonListPlaceholder(
                 color = MaterialTheme.colorScheme.primary
             )
         }
-        repeat(itemCount) { idx ->
-            val subStatus = DeveloperLoadingStatuses[idx % DeveloperLoadingStatuses.size]
+        // Only the header line carries text: a label inside the first block repeated it («Загрузка словаря…» twice).
+        repeat(itemCount) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(84.dp)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
-                    .padding(12.dp),
-                contentAlignment = Alignment.BottomStart
-            ) {
-                if (idx == 0) {
-                    Text(
-                        text = subStatus,
-                        style = MonoTagTextStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+                    .padding(12.dp)
+            )
         }
     }
 }

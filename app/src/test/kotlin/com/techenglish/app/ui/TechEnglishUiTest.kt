@@ -160,6 +160,7 @@ class TechEnglishUiTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Загрузка словаря…").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Загрузка словаря…").assertCountEquals(1)
     }
 
     @Test

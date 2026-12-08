@@ -241,7 +241,7 @@ fun AcademicTermDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Technical Definition (EN)", style = MaterialTheme.typography.titleSmall, color = palette.accentBlue)
+                                Text("Техническое определение (EN)", style = MaterialTheme.typography.titleSmall, color = palette.accentBlue)
                                 IconButton(onClick = { viewModel.speak(term.definitionEn) }) {
                                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить определение", tint = palette.textPrimary)
                                 }

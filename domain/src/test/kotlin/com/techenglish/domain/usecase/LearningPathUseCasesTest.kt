@@ -105,7 +105,7 @@ class LearningPathUseCasesTest {
         )
         val good = vocabRepo.getWordById(3)!!
         assertEquals(1, good.repetitions)
-        assertEquals(now + Sm2Engine.MILLIS_PER_DAY, good.nextReviewAt)
+        assertEquals(now + 3L * Sm2Engine.MILLIS_PER_DAY, good.nextReviewAt)
         assertEquals(now, good.srsUpdatedAt)
         val reset = vocabRepo.getWordById(4)!!
         assertEquals(0, reset.repetitions)

@@ -149,7 +149,8 @@ fun AcademicDictionaryScreen(
                                 )
                             }
                             Chunky3DButton(
-                                text = "SRS (${dash.dueSrsCount})",
+                                // 0 due -> the button starts a fresh 10-card session, so «SRS (0)» was misleading.
+                                text = academicSrsButtonLabel(dash.dueSrsCount),
                                 onClick = onOpenAcademicSrs,
                                 leadingIcon = Icons.Rounded.PlayArrow
                             )
@@ -305,3 +306,6 @@ fun AcademicDictionaryScreen(
     }
 }
 
+
+internal fun academicSrsButtonLabel(dueCount: Int): String =
+    if (dueCount <= 0) "Учить SRS" else "SRS ($dueCount)"

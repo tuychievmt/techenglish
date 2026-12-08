@@ -320,7 +320,7 @@ internal fun VocabularyContent(
                     TactileSearchField(
                         value = state.query,
                         onValueChange = onQueryChange,
-                        placeholderText = "Поиск термина, перевода или IPA...",
+                        placeholderText = "Поиск термина или перевода...",
                         modifier = Modifier.weight(1f)
                     )
                     if (embeddedInReferenceHub) {

@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.academic
 
+import com.techenglish.app.core.designsystem.TactilePalette
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -253,18 +255,16 @@ fun AcademicSrsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     ReviewQuality.entries.forEach { q ->
-                                        val days = state.intervalPreviews[q] ?: 0
-                                        val intervalLabel = if (days == 0) "Сейчас" else "$days дн."
+                                        val style = srsRatingStyle(q, palette)
                                         Chunky3DButton(
-                                            text = "${q.labelRu}\n$intervalLabel",
+                                            text = "${srsRatingLabel(q)}\n${srsIntervalLabel(state.intervalPreviews[q] ?: 0)}",
                                             onClick = {
                                                 if (q.isCorrect) haptics.onCorrectAnswer() else haptics.onSwipe()
                                                 viewModel.rateCard(q)
                                             },
-                                            containerColor = if (q.isCorrect) palette.primaryGreen else palette.surfaceElevated,
-                                            lipColor = if (q.isCorrect) palette.primaryGreenLip else palette.borderSubtle,
-                                            contentColor = if (q.isCorrect) palette.onPrimaryGreen else palette.textPrimary,
-                                            borderColor = if (q.isCorrect) null else palette.borderSubtle,
+                                            containerColor = style.container,
+                                            lipColor = style.lip,
+                                            contentColor = style.content,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -334,4 +334,24 @@ fun AcademicSrsScreen(
             }
         }
     }
+}
+
+internal data class SrsRatingStyle(val container: Color, val lip: Color, val content: Color)
+
+/** Short labels so four buttons fit one row without «Не помню…» being cut off. */
+internal fun srsRatingLabel(q: ReviewQuality): String = when (q) {
+    ReviewQuality.FORGOT -> "Снова"
+    ReviewQuality.HARD -> "Сложно"
+    ReviewQuality.GOOD -> "Хорошо"
+    ReviewQuality.EASY -> "Легко"
+}
+
+/** FORGOT keeps the card due now (DEC-03), so it comes back within the same session. */
+internal fun srsIntervalLabel(days: Int): String = if (days <= 0) "< 10 мин" else "$days дн."
+
+internal fun srsRatingStyle(q: ReviewQuality, palette: TactilePalette): SrsRatingStyle = when (q) {
+    ReviewQuality.FORGOT -> SrsRatingStyle(palette.dangerRed, palette.dangerRedLip, palette.onDangerRed)
+    ReviewQuality.HARD -> SrsRatingStyle(palette.warningOrange, palette.warningOrangeLip, palette.onWarningOrange)
+    ReviewQuality.GOOD -> SrsRatingStyle(palette.accentBlue, palette.accentBlueLip, palette.onAccentBlue)
+    ReviewQuality.EASY -> SrsRatingStyle(palette.primaryGreen, palette.primaryGreenLip, palette.onPrimaryGreen)
 }

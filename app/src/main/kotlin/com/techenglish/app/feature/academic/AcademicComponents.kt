@@ -89,7 +89,7 @@ internal fun AcademicTermRowCard(
                     Text(
                         text = term.term,
                         style = TermTitleTextStyle,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
@@ -185,7 +185,7 @@ internal fun AcademicDetailSourcesCard(detail: AcademicTermDetail) {
                 )
             }
             Text(
-                "Статус проверки: ${term.verificationStatus} • SM-2 повторений: ${term.repetitions} (EF ${"%.2f".format(term.easeFactor)})",
+                "Статус проверки: ${verificationStatusRu(term.verificationStatus)} • SM-2 повторений: ${term.repetitions} (EF ${"%.2f".format(term.easeFactor)})",
                 style = MonoTagTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -297,4 +297,11 @@ internal fun AcademicAdvancedFiltersCard(
             }
         }
     }
+}
+
+internal fun verificationStatusRu(status: String): String = when (status.trim().lowercase()) {
+    "verified" -> "подтверждён"
+    "pending", "unverified" -> "на проверке"
+    "rejected" -> "отклонён"
+    else -> status
 }

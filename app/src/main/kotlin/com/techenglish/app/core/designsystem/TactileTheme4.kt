@@ -82,7 +82,11 @@ data class TactilePalette(
     val selectedTileSurface: Color,
     val correctTileSurface: Color,
     val wrongTileSurface: Color,
-    val isDark: Boolean
+    val isDark: Boolean,
+    /** Amber «warning» accent, e.g. the SM-2 «Сложно» rating; same hue in every theme. */
+    val warningOrange: Color = Color(0xFFFF9600),
+    val warningOrangeLip: Color = Color(0xFFD97E00),
+    val onWarningOrange: Color = Color(0xFF261400)
 )
 
 val TactileDarkPalette = TactilePalette(
