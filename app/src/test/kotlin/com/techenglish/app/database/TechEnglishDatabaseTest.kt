@@ -126,15 +126,15 @@ class TechEnglishDatabaseTest {
         val unverifiedCount = cursorUnverified.use { if (it.moveToFirst()) it.getInt(0) else -1 }
         assertEquals(0, unverifiedCount)
 
-        // Verify Room v7 version & identityHash on pre-populated seed DB
+        // Verify the pre-populated seed DB is opened (and migrated if needed) as Room v8 with the v8 identityHash
         val userVersion = db.openHelper.readableDatabase.query("PRAGMA user_version").use { c ->
             if (c.moveToFirst()) c.getInt(0) else 0
         }
-        assertEquals("Seed DB must be Room v7", 7, userVersion)
+        assertEquals("Seed DB must be Room v8", 8, userVersion)
         val identityHash = db.openHelper.readableDatabase.query(
             "SELECT identity_hash FROM room_master_table WHERE id = 42"
         ).use { c -> if (c.moveToFirst()) c.getString(0) else "" }
-        assertEquals("0d2298914a028743d4126c1f675aa273", identityHash)
+        assertEquals("864c9eddfe44081fa83e1dc894d3e524", identityHash)
 
         val mandatoryNames = setOf(
             "Python", "SQL", "C", "C++", "Java", "Kotlin", "C#", "Go",

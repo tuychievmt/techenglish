@@ -5,7 +5,9 @@ enum class StudyActionType(val labelRu: String) {
     SCENARIO("Рабочий сценарий"),
     DOC_READ("Чтение документации"),
     LISTENING("Аудирование"),
-    CODE_BREAKDOWN("Разбор кода");
+    CODE_BREAKDOWN("Разбор кода"),
+    LESSON("Урок на пути трека"),
+    QUEST_REWARD("Награда дневного квеста");
 
     companion object {
         fun fromRaw(raw: String): StudyActionType =

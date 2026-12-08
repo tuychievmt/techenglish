@@ -240,6 +240,8 @@ class StudyLogRepositoryImpl @Inject constructor(
             StudyActionType.DOC_READ -> SyncEventType.DOC_COMPLETED
             StudyActionType.LISTENING -> SyncEventType.LISTENING_CORRECT
             StudyActionType.CODE_BREAKDOWN -> SyncEventType.CODE_BREAKDOWN
+            // 4.0 path lessons and quest rewards enqueue their own richer events (LearningPathRepositoryImpl).
+            StudyActionType.LESSON, StudyActionType.QUEST_REWARD -> return insertedId
         }
         val payload = """{"logId":$insertedId,"correct":${log.isCorrect},"xp":${log.xpEarned}}"""
         syncQueueDao.enqueue(
