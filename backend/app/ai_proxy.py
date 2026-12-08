@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import logging
 import os
 import re
 import time
@@ -14,9 +15,25 @@ from pydantic import BaseModel, Field, ValidationError
 
 MAX_AI_REQUESTS_PER_DAY = int(os.getenv("TECHENGLISH_AI_DAILY_LIMIT", "15"))
 DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-DEFAULT_GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "12.0"))
+
+def _env_float(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+
+
+# 45 s: thinking-heavy flash models can need ~37 s; thinkingBudget=0 normally brings this to 1-3 s.
+GEMINI_MIN_TIMEOUT_SECONDS = 45.0
+DEFAULT_GEMINI_TIMEOUT_SECONDS = max(GEMINI_MIN_TIMEOUT_SECONDS, _env_float("GEMINI_TIMEOUT_SECONDS", 45.0))
+DEFAULT_GEMINI_FALLBACK_MODEL = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-2.5-flash")
+# Keeps primary (45 s) + fallback under the Android client's 60 s call timeout.
+DEFAULT_GEMINI_FALLBACK_TIMEOUT_SECONDS = _env_float("GEMINI_FALLBACK_TIMEOUT_SECONDS", 12.0)
+GEMINI_RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
 AI_CACHE_TTL_SECONDS = int(os.getenv("AI_CACHE_TTL_SECONDS", "1800"))
 AI_CACHE_MAX_SIZE = 512
+
+logger = logging.getLogger("techenglish.ai_proxy")
 
 
 def get_daily_ai_limit() -> int:
@@ -150,8 +167,38 @@ class GeminiAiClient(Protocol):
     ) -> Dict[str, Any]: ...
 
 
+class GeminiCallError(Exception):
+    """Raised when every Gemini model attempt failed. `kind` is timeout / http_status / network."""
+
+    def __init__(self, kind: str, status_code: Optional[int] = None) -> None:
+        super().__init__(f"gemini call failed: {kind}" + (f" {status_code}" if status_code else ""))
+        self.kind = kind
+        self.status_code = status_code
+
+
+def _safe_body_excerpt(response: Optional[httpx.Response], api_key: str, limit: int = 300) -> str:
+    """First `limit` chars of Google's error body, with the API key redacted defensively."""
+    if response is None:
+        return ""
+    try:
+        text = response.text or ""
+    except Exception:
+        return ""
+    if api_key:
+        text = text.replace(api_key, "[REDACTED_KEY]")
+    return re.sub(r"\s+", " ", text)[:limit]
+
+
 class HttpxGeminiClient:
-    """Async Gemini API client over HTTPS with explicit timeouts and structured JSON schema enforcement."""
+    """
+    Async Gemini API client over HTTPS with explicit timeouts and structured JSON schema enforcement.
+
+    - thinkingConfig.thinkingBudget=0 keeps flash models from spending ~30-40 s on thinking;
+      if a model rejects that parameter (HTTP 400), the same model is retried once without it.
+    - On timeout or HTTP 429/500/502/503/504 the request is retried once on `fallback_model`.
+    - Failures are logged with kind (timeout / http_status) and the first 300 chars of Google's body;
+      the API key travels only in a header and is never logged.
+    """
 
     def __init__(
         self,
@@ -159,11 +206,96 @@ class HttpxGeminiClient:
         model: str = DEFAULT_GEMINI_MODEL,
         timeout_seconds: float = DEFAULT_GEMINI_TIMEOUT_SECONDS,
         base_url: str = "https://generativelanguage.googleapis.com/v1beta",
+        fallback_model: Optional[str] = DEFAULT_GEMINI_FALLBACK_MODEL,
+        fallback_timeout_seconds: float = DEFAULT_GEMINI_FALLBACK_TIMEOUT_SECONDS,
+        transport: Optional[httpx.AsyncBaseTransport] = None,
     ) -> None:
         self.api_key = api_key
         self.model = model
         self.timeout_seconds = timeout_seconds
         self.base_url = base_url.rstrip("/")
+        self.fallback_model = (fallback_model or "").strip() or None
+        self.fallback_timeout_seconds = fallback_timeout_seconds
+        self._transport = transport
+        self.last_model_used: Optional[str] = None
+
+    @staticmethod
+    def _build_payload(
+        prompt: str,
+        response_schema: Dict[str, Any],
+        system_instruction: Optional[str],
+        with_thinking_config: bool,
+    ) -> Dict[str, Any]:
+        generation_config: Dict[str, Any] = {
+            "temperature": 0.3,
+            "responseMimeType": "application/json",
+            "responseSchema": response_schema,
+        }
+        if with_thinking_config:
+            generation_config["thinkingConfig"] = {"thinkingBudget": 0}
+        payload: Dict[str, Any] = {
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": generation_config,
+        }
+        if system_instruction:
+            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
+        return payload
+
+    async def _post_once(self, model: str, payload: Dict[str, Any], timeout_seconds: float) -> Dict[str, Any]:
+        url = f"{self.base_url}/models/{model}:generateContent"
+        timeout = httpx.Timeout(
+            connect=min(5.0, timeout_seconds),
+            read=timeout_seconds,
+            write=5.0,
+            pool=5.0,
+        )
+        client_kwargs: Dict[str, Any] = {"timeout": timeout}
+        if self._transport is not None:
+            client_kwargs["transport"] = self._transport
+        async with httpx.AsyncClient(**client_kwargs) as client:
+            response = await client.post(
+                url,
+                headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
+                json=payload,
+            )
+            response.raise_for_status()
+            return response.json()
+
+    async def _call_model(
+        self,
+        model: str,
+        prompt: str,
+        response_schema: Dict[str, Any],
+        system_instruction: Optional[str],
+        timeout_seconds: float,
+    ) -> Dict[str, Any]:
+        payload = self._build_payload(prompt, response_schema, system_instruction, with_thinking_config=True)
+        try:
+            return await self._post_once(model, payload, timeout_seconds)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 400:
+                raise
+            # Model or API version does not accept thinkingConfig: retry the same model without it.
+            logger.warning(
+                "gemini_thinking_config_rejected model=%s http_status=400 body=%s",
+                model,
+                _safe_body_excerpt(exc.response, self.api_key),
+            )
+            plain = self._build_payload(prompt, response_schema, system_instruction, with_thinking_config=False)
+            return await self._post_once(model, plain, timeout_seconds)
+
+    def _log_failure(self, model: str, exc: Exception) -> None:
+        if isinstance(exc, httpx.TimeoutException):
+            logger.warning("gemini_call_failed model=%s kind=timeout error=%s", model, type(exc).__name__)
+        elif isinstance(exc, httpx.HTTPStatusError):
+            logger.warning(
+                "gemini_call_failed model=%s kind=http_status status=%s body=%s",
+                model,
+                exc.response.status_code,
+                _safe_body_excerpt(exc.response, self.api_key),
+            )
+        else:
+            logger.warning("gemini_call_failed model=%s kind=network error=%s", model, type(exc).__name__)
 
     async def generate_json(
         self,
@@ -171,38 +303,43 @@ class HttpxGeminiClient:
         response_schema: Dict[str, Any],
         system_instruction: Optional[str] = None,
     ) -> Dict[str, Any]:
-        url = f"{self.base_url}/models/{self.model}:generateContent"
-        payload: Dict[str, Any] = {
-            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.3,
-                "responseMimeType": "application/json",
-                "responseSchema": response_schema,
-            },
-        }
-        if system_instruction:
-            payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
-        timeout = httpx.Timeout(
-            connect=min(5.0, self.timeout_seconds),
-            read=self.timeout_seconds,
-            write=5.0,
-            pool=5.0,
-        )
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            response = await client.post(
-                url,
-                headers={"x-goog-api-key": self.api_key, "Content-Type": "application/json"},
-                json=payload,
-            )
-            response.raise_for_status()
-            data = response.json()
+        attempts = [(self.model, self.timeout_seconds)]
+        if self.fallback_model and self.fallback_model != self.model:
+            attempts.append((self.fallback_model, self.fallback_timeout_seconds))
+
+        last_error: Optional[GeminiCallError] = None
+        data: Optional[Dict[str, Any]] = None
+        for index, (model, timeout_s) in enumerate(attempts):
+            is_last = index == len(attempts) - 1
+            try:
+                data = await self._call_model(model, prompt, response_schema, system_instruction, timeout_s)
+                self.last_model_used = model
+                break
+            except httpx.TimeoutException as exc:
+                self._log_failure(model, exc)
+                last_error = GeminiCallError("timeout")
+            except httpx.HTTPStatusError as exc:
+                self._log_failure(model, exc)
+                status_code = exc.response.status_code
+                last_error = GeminiCallError("http_status", status_code)
+                if status_code not in GEMINI_RETRYABLE_STATUSES:
+                    raise last_error from exc
+            except httpx.TransportError as exc:
+                self._log_failure(model, exc)
+                last_error = GeminiCallError("network")
+            if not is_last:
+                logger.info("gemini_retry_on_fallback_model from=%s to=%s", model, attempts[index + 1][0])
+        if data is None:
+            raise last_error or GeminiCallError("network")
+
         candidates = data.get("candidates") or []
         if not candidates:
             raise ValueError("Gemini returned empty candidates list")
         parts = candidates[0].get("content", {}).get("parts") or []
-        if not parts or "text" not in parts[0]:
+        text_parts = [p["text"] for p in parts if isinstance(p, dict) and "text" in p and not p.get("thought")]
+        if not text_parts:
             raise ValueError("Gemini response missing text part")
-        return json.loads(parts[0]["text"])
+        return json.loads(text_parts[0])
 
 
 def get_gemini_client() -> Optional[GeminiAiClient]:
@@ -210,8 +347,43 @@ def get_gemini_client() -> Optional[GeminiAiClient]:
     if not api_key:
         return None
     model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
-    timeout_s = float(os.getenv("GEMINI_TIMEOUT_SECONDS", str(DEFAULT_GEMINI_TIMEOUT_SECONDS)))
-    return HttpxGeminiClient(api_key=api_key, model=model, timeout_seconds=timeout_s)
+    # Floor of 45 s: a legacy GEMINI_TIMEOUT_SECONDS=12 on Render caused gemini_http_error/timeouts in prod.
+    timeout_s = max(GEMINI_MIN_TIMEOUT_SECONDS, _env_float("GEMINI_TIMEOUT_SECONDS", DEFAULT_GEMINI_TIMEOUT_SECONDS))
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", DEFAULT_GEMINI_FALLBACK_MODEL).strip()
+    fallback_timeout_s = _env_float("GEMINI_FALLBACK_TIMEOUT_SECONDS", DEFAULT_GEMINI_FALLBACK_TIMEOUT_SECONDS)
+    return HttpxGeminiClient(
+        api_key=api_key,
+        model=model,
+        timeout_seconds=timeout_s,
+        fallback_model=fallback_model or None,
+        fallback_timeout_seconds=fallback_timeout_s,
+    )
+
+
+def _provider_label(gemini_client: GeminiAiClient) -> str:
+    used = getattr(gemini_client, "last_model_used", None) or gemini_client.model
+    return f"gemini:{used}"
+
+
+def _fallback_reason_for(exc: BaseException, feature: str) -> str:
+    """Maps a Gemini failure to a machine fallback_reason (never shown to users) and logs it without secrets."""
+    if isinstance(exc, GeminiCallError):
+        if exc.kind == "timeout":
+            reason = "gemini_timeout"
+        elif exc.kind == "http_status":
+            reason = "gemini_rate_limited" if exc.status_code == 429 else "gemini_http_error"
+        else:
+            reason = "gemini_network_error"
+    elif isinstance(exc, httpx.TimeoutException):
+        reason = "gemini_timeout"
+    elif isinstance(exc, httpx.HTTPStatusError):
+        reason = "gemini_rate_limited" if exc.response.status_code == 429 else "gemini_http_error"
+    elif isinstance(exc, ValidationError):
+        reason = "gemini_invalid_schema"
+    else:
+        reason = "gemini_error"
+    logger.warning("ai_fallback feature=%s reason=%s error=%s", feature, reason, type(exc).__name__)
+    return reason
 
 
 _AI_RESPONSE_CACHE: "OrderedDict[str, tuple[float, Dict[str, Any]]]" = OrderedDict()
@@ -245,6 +417,67 @@ def _cache_put(key: str, value: Dict[str, Any]) -> None:
         _AI_RESPONSE_CACHE.popitem(last=False)
 
 
+_REFUSAL_PATTERNS = (
+    re.compile(r"\b(i\s*(do\s*n[o']?t|dont|don't)\s*know|no\s*idea|not\s*sure|idk|dunno|i\s*have\s*no\s*clue)\b", re.I),
+    re.compile(r"(не\s*знаю|без\s*понятия|понятия\s*не\s*имею|хз|пропуск|не\s*помню)", re.I),
+)
+_VOWELS = set("aeiouyаеёиоуыэюя")
+_CONSONANT_RUN_RE = re.compile(r"[bcdfghjklmnpqrstvwxzбвгджзйклмнпрстфхцчшщ]{5,}", re.I)
+
+LOW_EFFORT_MIN_WORDS = 5
+
+
+def _looks_like_word(token: str) -> bool:
+    letters = "".join(ch for ch in token.lower() if ch.isalpha())
+    if not letters:
+        return False
+    if len(letters) == 1:
+        return letters in ("a", "i", "я", "в", "и", "с", "к", "о", "у")
+    if not any(ch in _VOWELS for ch in letters):
+        return False
+    return _CONSONANT_RUN_RE.search(letters) is None
+
+
+def classify_low_effort_answer(text: str) -> Optional[str]:
+    """Returns 'too_short', 'refusal' or 'gibberish' for answers that must score low, else None."""
+    clean = (text or "").strip()
+    words = [w for w in re.split(r"\s+", clean) if w]
+    if any(p.search(clean) for p in _REFUSAL_PATTERNS) and len(words) <= 8:
+        return "refusal"
+    if words:
+        real = sum(1 for w in words if _looks_like_word(w))
+        if real / len(words) < 0.6:
+            return "gibberish"
+    if len(words) < LOW_EFFORT_MIN_WORDS:
+        return "too_short"
+    return None
+
+
+_ROLE_MODEL_ANSWERS: Dict[str, str] = {
+    "backend": (
+        "I would make the operation idempotent with a client-generated idempotency key stored in the same "
+        "database transaction as the side effect, return the original result on retries, and monitor "
+        "p99 latency and error rates to verify it under load."
+    ),
+    "android": (
+        "I would keep state in a ViewModel exposed as StateFlow, launch work in viewModelScope so structured "
+        "concurrency cancels it automatically, and collect it with collectAsStateWithLifecycle to avoid leaks."
+    ),
+    "system_design": (
+        "I would start from the requirements and traffic estimates, choose the data model and partitioning "
+        "strategy, and explicitly discuss the trade-offs between consistency, latency and cost."
+    ),
+    "devops_sre": (
+        "I would restore service first, then run a blameless postmortem with a clear timeline, root cause, "
+        "impact on the error budget and concrete action items with owners and deadlines."
+    ),
+    "ml_ai": (
+        "I would monitor input feature distributions and prediction quality against a baseline, alert on "
+        "drift thresholds, and retrain or roll back the model through a controlled canary release."
+    ),
+}
+
+
 def _heuristic_interview_fallback(
     role: str,
     level: str,
@@ -268,25 +501,42 @@ def _heuristic_interview_fallback(
     }
     matched_terms = [w.strip(".,!?;:()").lower() for w in words if w.strip(".,!?;:()").lower() in tech_keywords]
     unique_tech = sorted(set(matched_terms))
+    low_effort = classify_low_effort_answer(sanitized_answer)
+    # The model answer is a fixed reference: the learner's raw text is never pasted into it.
+    improved_en = _ROLE_MODEL_ANSWERS.get(role_key, _ROLE_MODEL_ANSWERS["backend"])
 
-    english_score = min(98, max(55, 60 + min(25, word_count // 2) + (8 if "." in sanitized_answer else 0)))
-    technical_score = min(98, max(50, 55 + len(unique_tech) * 10 + min(15, word_count // 3)))
-
-    if unique_tech:
-        feedback_ru = (
-            f"Хорошее использование профильной лексики ({', '.join(unique_tech[:4])}). "
-            f"Для уровня {level.upper()} добавьте количественные метрики (SLA/p99 latency) и разбор trade-offs."
-        )
+    if low_effort is not None:
+        english_score = min(15, word_count * 3) if low_effort == "too_short" else 0
+        technical_score = min(15, len(unique_tech) * 5) if low_effort == "too_short" else 0
+        if low_effort == "refusal":
+            feedback_ru = (
+                "Ответа по существу нет. На интервью вместо «I don't know» лучше порассуждать вслух: "
+                "«I haven't used it in production, but I would start by…». Посмотрите пример ниже."
+            )
+        elif low_effort == "gibberish":
+            feedback_ru = (
+                "Текст не похож на ответ на английском. Сформулируйте 2–3 полных предложения по вопросу — "
+                "ориентируйтесь на пример ниже."
+            )
+        else:
+            feedback_ru = (
+                f"Ответ слишком короткий для оценки (меньше {LOW_EFFORT_MIN_WORDS} слов). Для уровня {level.upper()} "
+                "раскройте подход, назовите ключевые термины и trade-offs — пример ниже."
+            )
     else:
-        feedback_ru = (
-            f"Ответ понятен, но для уровня {level.upper()} рекомендуется использовать точные инженерные термины "
-            "(например: idempotency, latency trade-offs, graceful degradation, failure modes) и структурировать ответ по STAR."
-        )
-
-    improved_en = (
-        f"In production ({role_key} / {level}), I would address this by clearly defining failure modes and trade-offs: "
-        f"{sanitized_answer.rstrip('.')} Additionally, I would instrument p99 latency and error budgets to verify reliability."
-    )
+        english_score = min(98, max(40, 45 + min(30, word_count) + (8 if "." in sanitized_answer else 0)))
+        technical_score = min(98, max(30, 35 + len(unique_tech) * 12 + min(15, word_count // 3)))
+        if unique_tech:
+            feedback_ru = (
+                f"Хорошее использование профильной лексики ({', '.join(unique_tech[:4])}). "
+                f"Для уровня {level.upper()} добавьте количественные метрики (SLA/p99 latency) и разбор trade-offs."
+            )
+        else:
+            feedback_ru = (
+                f"Для уровня {level.upper()} не хватает точных инженерных терминов "
+                "(например: idempotency, latency trade-offs, graceful degradation, failure modes). "
+                "Структурируйте ответ: подход → trade-offs → как проверить в проде."
+            )
 
     return {
         "provider": "heuristic-fallback",
@@ -395,26 +645,14 @@ async def evaluate_interview_answer_async(
             gemini_client, prompt, _INTERVIEW_RESPONSE_SCHEMA, system_instruction
         )
         parsed = InterviewGeminiPayload.model_validate(raw_json)
-    except httpx.TimeoutException:
-        return _heuristic_interview_fallback(
-            role_key, level, effective_question, sanitized_answer, pii_scrubbed, turn_index, "gemini_timeout"
-        )
-    except httpx.HTTPStatusError as exc:
-        reason = "gemini_rate_limited" if exc.response.status_code == 429 else "gemini_http_error"
+    except Exception as exc:
+        reason = _fallback_reason_for(exc, "interview")
         return _heuristic_interview_fallback(
             role_key, level, effective_question, sanitized_answer, pii_scrubbed, turn_index, reason
         )
-    except ValidationError:
-        return _heuristic_interview_fallback(
-            role_key, level, effective_question, sanitized_answer, pii_scrubbed, turn_index, "gemini_invalid_schema"
-        )
-    except Exception:
-        return _heuristic_interview_fallback(
-            role_key, level, effective_question, sanitized_answer, pii_scrubbed, turn_index, "gemini_error"
-        )
 
     result = {
-        "provider": f"gemini:{gemini_client.model}",
+        "provider": _provider_label(gemini_client),
         "is_fallback": False,
         "fallback_reason": None,
         "cached": False,
@@ -465,18 +703,12 @@ async def review_pr_comment_async(
             gemini_client, prompt, _CODE_REVIEW_RESPONSE_SCHEMA, system_instruction
         )
         parsed = CodeReviewGeminiPayload.model_validate(raw_json)
-    except httpx.TimeoutException:
-        return _heuristic_code_review_fallback(sanitized, context, pii_scrubbed, "gemini_timeout")
-    except httpx.HTTPStatusError as exc:
-        reason = "gemini_rate_limited" if exc.response.status_code == 429 else "gemini_http_error"
+    except Exception as exc:
+        reason = _fallback_reason_for(exc, "code_review")
         return _heuristic_code_review_fallback(sanitized, context, pii_scrubbed, reason)
-    except ValidationError:
-        return _heuristic_code_review_fallback(sanitized, context, pii_scrubbed, "gemini_invalid_schema")
-    except Exception:
-        return _heuristic_code_review_fallback(sanitized, context, pii_scrubbed, "gemini_error")
 
     result = {
-        "provider": f"gemini:{gemini_client.model}",
+        "provider": _provider_label(gemini_client),
         "is_fallback": False,
         "fallback_reason": None,
         "cached": False,
@@ -662,22 +894,14 @@ async def explain_mistake_async(
             gemini_client, prompt, _EXPLAIN_MISTAKE_RESPONSE_SCHEMA, system_instruction
         )
         parsed = ExplainMistakeGeminiPayload.model_validate(raw_json)
-    except httpx.TimeoutException:
-        return _heuristic_explain_mistake_fallback(step_type, s_user, s_correct, locale, pii_scrubbed, "gemini_timeout")
-    except httpx.HTTPStatusError as exc:
-        reason = "gemini_rate_limited" if exc.response.status_code == 429 else "gemini_http_error"
+    except Exception as exc:
+        reason = _fallback_reason_for(exc, "explain_mistake")
         return _heuristic_explain_mistake_fallback(step_type, s_user, s_correct, locale, pii_scrubbed, reason)
-    except ValidationError:
-        return _heuristic_explain_mistake_fallback(
-            step_type, s_user, s_correct, locale, pii_scrubbed, "gemini_invalid_schema"
-        )
-    except Exception:
-        return _heuristic_explain_mistake_fallback(step_type, s_user, s_correct, locale, pii_scrubbed, "gemini_error")
 
     result: Dict[str, Any] = _compose_explanation(parsed.why_wrong, parsed.rule, parsed.example)
     result.update(
         {
-            "provider": f"gemini:{gemini_client.model}",
+            "provider": _provider_label(gemini_client),
             "is_fallback": False,
             "fallback_reason": None,
             "cached": False,

@@ -54,7 +54,20 @@ import javax.inject.Inject
 // 1. AI Mock Interviewer & AI Code/PR Reviewer ViewModel (ФТ-8.1–8.3)
 // =========================================================================
 
-const val AI_MENTOR_MIN_CHARS = 3
+// Must match the backend check in routers/ai.py (`len(text.strip()) < 5` -> HTTP 422).
+const val AI_MENTOR_MIN_CHARS = 5
+
+/** «5 символов», «3 символа», «1 символ» — for client-side length hints. */
+fun ruCharsWord(count: Int): String {
+    val mod100 = count % 100
+    val mod10 = count % 10
+    return when {
+        mod100 in 11..14 -> "символов"
+        mod10 == 1 -> "символ"
+        mod10 in 2..4 -> "символа"
+        else -> "символов"
+    }
+}
 
 @Immutable
 data class AiMentorUiState(
@@ -64,6 +77,8 @@ data class AiMentorUiState(
     val level: AiInterviewLevel = AiInterviewLevel.MIDDLE,
     val currentQuestionEn: String = "How do you ensure idempotency in a distributed payment API during network retries?",
     val interviewTurns: ImmutableList<AiInterviewTurn> = persistentListOf(),
+    /** Turn just evaluated for [currentQuestionEn]; the next question opens only via [AiMentorViewModel.advanceToNextQuestion]. */
+    val activeTurn: AiInterviewTurn? = null,
     val prReviewFeedback: AiPrReviewFeedback? = null,
     val remainingDailyQuota: Int = 15,
     val dailyLimit: Int = 15,
@@ -134,6 +149,7 @@ class AiMentorViewModel @Inject constructor(
             it.copy(
                 selectedTabIndex = 0,
                 currentQuestionEn = clean,
+                activeTurn = null,
                 errorMessage = null
             )
         }
@@ -156,7 +172,20 @@ class AiMentorViewModel @Inject constructor(
             AiInterviewRole.DEVOPS_SRE -> "How do you structure a blameless postmortem after a production database outage?"
             AiInterviewRole.ML_AI -> "How do you detect and mitigate data drift and concept drift in production ML pipelines?"
         }
-        internalState.update { it.copy(role = role, currentQuestionEn = starterQ, errorMessage = null) }
+        internalState.update {
+            it.copy(role = role, currentQuestionEn = starterQ, activeTurn = null, errorMessage = null)
+        }
+    }
+
+    fun advanceToNextQuestion() {
+        internalState.update { st ->
+            val turn = st.activeTurn ?: return@update st
+            st.copy(
+                currentQuestionEn = turn.nextQuestionEn.ifBlank { st.currentQuestionEn },
+                activeTurn = null,
+                errorMessage = null
+            )
+        }
     }
 
     fun selectLevel(level: AiInterviewLevel) {
@@ -191,9 +220,13 @@ class AiMentorViewModel @Inject constructor(
                 reportError("Сначала подтвердите согласие на отправку обезличенного текста в AI-ментор.")
                 return@launch
             }
+            if (current.activeTurn != null) {
+                reportError("Нажмите «Следующий вопрос», чтобы ответить на новый вопрос интервьюера.")
+                return@launch
+            }
             val cleanText = sanitizePii(rawAnswer)
             if (cleanText.length < AI_MENTOR_MIN_CHARS) {
-                reportError("Введите ответ минимум из $AI_MENTOR_MIN_CHARS символов (после очистки PII).")
+                reportError("Введите ответ минимум из $AI_MENTOR_MIN_CHARS ${ruCharsWord(AI_MENTOR_MIN_CHARS)} (после очистки PII).")
                 return@launch
             }
             if (!apiClient.isNetworkAvailable()) {
@@ -231,7 +264,8 @@ class AiMentorViewModel @Inject constructor(
                 internalState.update { st ->
                     st.copy(
                         interviewTurns = (listOf(turn) + st.interviewTurns).toImmutableList(),
-                        currentQuestionEn = res.nextQuestionEn.ifBlank { st.currentQuestionEn },
+                        // Keep the answered question on screen next to its review until «Следующий вопрос».
+                        activeTurn = turn,
                         remainingDailyQuota = res.remainingDailyQuota,
                         errorMessage = null,
                         interviewSubmitSuccessSeq = st.interviewSubmitSuccessSeq + 1
@@ -266,7 +300,7 @@ class AiMentorViewModel @Inject constructor(
             }
             val cleanText = sanitizePii(rawDraft)
             if (cleanText.length < AI_MENTOR_MIN_CHARS) {
-                reportError("Введите текст PR-комментария или коммита (минимум $AI_MENTOR_MIN_CHARS символа).")
+                reportError("Введите текст PR-комментария или коммита (минимум $AI_MENTOR_MIN_CHARS ${ruCharsWord(AI_MENTOR_MIN_CHARS)}).")
                 return@launch
             }
             if (!apiClient.isNetworkAvailable()) {

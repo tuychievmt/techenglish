@@ -758,7 +758,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Минимум 3 символа (0/3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Минимум 5 символов (0/5)").assertIsDisplayed()
         composeRule.onNodeWithText("Ваш ответ на английском...").performTextInput("Use Redis idempotency key")
         composeRule.onNodeWithText("Отправить →").performClick()
         // Error banner is displayed AND user input is NOT wiped on failure
@@ -769,7 +769,60 @@ class TechEnglishUiTest {
 
         // Switch to Code / PR Reviewer and verify identical min-length hint
         composeRule.onNodeWithText("Code / PR Reviewer").performClick()
-        composeRule.onNodeWithText("Минимум 3 символа (0/3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Минимум 5 символов (0/5)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `AI Mentor keeps answered question with review until explicit next question button`() {
+        val turn = com.techenglish.domain.model.AiInterviewTurn(
+            id = "turn-1",
+            questionEn = "How do you ensure idempotency?",
+            userAnswerEn = "I store idempotency keys in the same transaction.",
+            englishScore = 80,
+            technicalScore = 75,
+            feedbackRu = "Добавьте метрики.",
+            improvedAnswerEn = "I persist idempotency keys atomically with the payment.",
+            nextQuestionEn = "When would you choose optimistic locking?",
+            isFallback = true,
+            fallbackReason = "gemini_http_error"
+        )
+        var nextClicks = 0
+        composeRule.setContent {
+            TechEnglishTheme {
+                AiMentorContent(
+                    state = AiMentorUiState(
+                        consentAccepted = true,
+                        currentQuestionEn = turn.questionEn,
+                        interviewTurns = kotlinx.collections.immutable.persistentListOf(turn),
+                        activeTurn = turn,
+                        remainingDailyQuota = 14,
+                        dailyLimit = 15
+                    ),
+                    onBack = {},
+                    onAcceptConsent = {},
+                    onSelectTab = {},
+                    onSelectRole = {},
+                    onSelectLevel = {},
+                    onSubmitInterview = {},
+                    onSubmitPrReview = {},
+                    onNextQuestion = { nextClicks++ }
+                )
+            }
+        }
+        composeRule.onNodeWithText("AI-заряды: 14/15").assertIsDisplayed()
+        composeRule.onNodeWithText("Mock Interview").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("How do you ensure idempotency?"))
+        composeRule.onNodeWithText("How do you ensure idempotency?").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("I store idempotency keys in the same transaction."))
+        composeRule.onNodeWithText("I store idempotency keys in the same transaction.").assertIsDisplayed()
+        composeRule.onAllNodesWithText("gemini_http_error", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("PII", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("Разберите ответ и нажмите «Следующий вопрос»").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("СЛЕДУЮЩИЙ ВОПРОС"))
+        composeRule.onNodeWithText("СЛЕДУЮЩИЙ ВОПРОС").performClick()
+        assertEquals(1, nextClicks)
     }
 
     @Test

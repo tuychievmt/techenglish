@@ -562,6 +562,7 @@ class TechEnglishApiClient internal constructor(
         val base = resolveBaseUrl()
         tokenStore.getAccessToken() ?: error("Not authenticated")
         return httpClient.post("$base/v1/ai/interview") {
+            configureAiRequestTimeouts(this)
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireSuccess().body()
@@ -571,6 +572,7 @@ class TechEnglishApiClient internal constructor(
         val base = resolveBaseUrl()
         tokenStore.getAccessToken() ?: error("Not authenticated")
         return httpClient.post("$base/v1/ai/code-review") {
+            configureAiRequestTimeouts(this)
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireSuccess().body()
@@ -581,6 +583,7 @@ class TechEnglishApiClient internal constructor(
         val base = resolveBaseUrl()
         tokenStore.getAccessToken() ?: error("Not authenticated")
         return httpClient.post("$base/v1/ai/explain-mistake") {
+            configureAiRequestTimeouts(this)
             contentType(ContentType.Application.Json)
             setBody(body)
         }.requireSuccess().body()
@@ -675,6 +678,14 @@ class TechEnglishApiClient internal constructor(
         val base = resolveBaseUrl()
         tokenStore.getAccessToken() ?: error("Not authenticated")
         return httpClient.post("$base/v1/ws/ticket?scope=$cleanScope").requireSuccess().body()
+    }
+
+    /** Backend may spend 45 s on the primary Gemini model plus a fallback-model retry. */
+    internal fun configureAiRequestTimeouts(builder: HttpRequestBuilder) {
+        builder.timeout {
+            requestTimeoutMillis = AI_REQUEST_TIMEOUT_MS
+            socketTimeoutMillis = AI_REQUEST_TIMEOUT_MS
+        }
     }
 
     internal fun configureWebSocketRequestTimeouts(builder: HttpRequestBuilder) {
@@ -994,6 +1005,7 @@ class TechEnglishApiClient internal constructor(
         const val CALL_TIMEOUT_MS = 60_000L
         const val REQUEST_TIMEOUT_MS = CALL_TIMEOUT_MS
         const val SOCKET_TIMEOUT_MS = READ_TIMEOUT_MS
+        const val AI_REQUEST_TIMEOUT_MS = 90_000L
         const val MAX_SERVER_WAKE_RETRIES = 2
         const val SERVER_WAKE_RETRY_DELAY_MS = 3_500L
         const val WARM_UP_DEDUP_WINDOW_MS = 60_000L

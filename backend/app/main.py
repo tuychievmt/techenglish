@@ -104,7 +104,7 @@ def create_app() -> FastAPI:
     )
     _register_error_handlers(application)
 
-    @application.get("/health", tags=["system"])
+    @application.api_route("/health", methods=["GET", "HEAD"], tags=["system"])
     def health():
         return {"status": "ok", "service": "techenglish-api", "version": APP_VERSION}
 

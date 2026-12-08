@@ -21,11 +21,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -102,13 +102,13 @@ internal fun AiMentorTopBar(
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
+                        imageVector = Icons.Rounded.Bolt,
                         contentDescription = null,
-                        tint = palette.primaryGreen,
+                        tint = palette.accentGold,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "PII · ${state.remainingDailyQuota}/${state.dailyLimit}",
+                        text = aiChargesLabel(state),
                         style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                         color = palette.accentPurple
                     )
@@ -140,6 +140,14 @@ internal fun AiMentorTopBar(
     )
 }
 
+/** User-facing quota counter: «AI-заряды: 12/15». */
+internal fun aiChargesLabel(state: AiMentorUiState): String =
+    "AI-заряды: ${state.remainingDailyQuota}/${state.dailyLimit}"
+
+/** Fallback notice without internal machine codes such as `gemini_http_error`. */
+internal const val AI_FALLBACK_NOTICE_RU =
+    "AI сейчас перегружен — показан упрощённый автоматический разбор. Оценка приблизительная."
+
 @Composable
 internal fun AiTactileCard(
     modifier: Modifier = Modifier,
@@ -156,9 +164,14 @@ internal fun AiTactileCard(
 }
 
 @Composable
-internal fun AiTurnEvaluationCard(turn: AiInterviewTurn) {
+internal fun AiTurnEvaluationCard(turn: AiInterviewTurn, showQuestion: Boolean = false) {
     val palette = TactileTheme.palette
     AiTactileCard {
+        if (showQuestion) {
+            LabeledText(label = "ВОПРОС", text = turn.questionEn, emphasize = true)
+        }
+        LabeledText(label = "ВАШ ОТВЕТ", text = turn.userAnswerEn)
+        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -179,8 +192,7 @@ internal fun AiTurnEvaluationCard(turn: AiInterviewTurn) {
 
         if (turn.isFallback) {
             Text(
-                text = "Резервный эвристический разбор" +
-                    (turn.fallbackReason?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""),
+                text = AI_FALLBACK_NOTICE_RU,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.accentGold
             )
@@ -212,8 +224,7 @@ internal fun AiPrReviewEvaluationCard(feedback: AiPrReviewFeedback) {
     AiTactileCard {
         if (feedback.isFallback) {
             Text(
-                text = "Резервный эвристический разбор" +
-                    (feedback.fallbackReason?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""),
+                text = AI_FALLBACK_NOTICE_RU,
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.accentGold
             )
@@ -252,6 +263,27 @@ internal fun AiPrReviewEvaluationCard(feedback: AiPrReviewFeedback) {
         ImprovedPhrasingBlock(
             title = "КАК СКАЗАЛ БЫ SENIOR",
             text = feedback.improvedEnglishText
+        )
+    }
+}
+
+@Composable
+private fun LabeledText(label: String, text: String, emphasize: Boolean = false) {
+    val palette = TactileTheme.palette
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+            color = palette.textSecondary
+        )
+        Text(
+            text = text,
+            style = if (emphasize) {
+                MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
+            color = palette.textPrimary
         )
     }
 }

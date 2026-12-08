@@ -92,6 +92,7 @@ fun AiMentorScreen(
         onSelectLevel = viewModel::selectLevel,
         onSubmitInterview = viewModel::submitInterviewAnswer,
         onSubmitPrReview = viewModel::submitPrReview,
+        onNextQuestion = viewModel::advanceToNextQuestion,
         onDismissError = viewModel::dismissError,
         showBackButton = showBackButton
     )
@@ -109,6 +110,7 @@ fun AiMentorContent(
     onSelectLevel: (AiInterviewLevel) -> Unit,
     onSubmitInterview: (String) -> Unit,
     onSubmitPrReview: (String) -> Unit,
+    onNextQuestion: () -> Unit = {},
     onDismissError: () -> Unit = {},
     showBackButton: Boolean = false
 ) {
@@ -121,9 +123,12 @@ fun AiMentorContent(
     var hiddenTurnIds by remember { mutableStateOf(emptySet<String>()) }
     var resetPrSeq by remember { mutableIntStateOf(-1) }
 
+    val listState = rememberLazyListState()
     LaunchedEffect(state.interviewSubmitSuccessSeq) {
         if (state.interviewSubmitSuccessSeq > 0) {
             interviewInput = ""
+            // Bring the answered question + its review into view instead of leaving the list mid-scroll.
+            listState.animateScrollToItem(0)
         }
     }
 
@@ -144,16 +149,18 @@ fun AiMentorContent(
         }
     }
 
-    val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36
         }
     }
 
-    val visibleTurns = remember(state.interviewTurns, hiddenTurnIds) {
-        state.interviewTurns.filterNot { it.id in hiddenTurnIds }
+    val activeTurn = state.activeTurn?.takeIf { it.id !in hiddenTurnIds }
+    val visibleTurns = remember(state.interviewTurns, hiddenTurnIds, activeTurn) {
+        state.interviewTurns.filterNot { it.id in hiddenTurnIds || it.id == activeTurn?.id }
     }
+    val mentorReady = state.isSignedIn && state.consentAccepted
+    val awaitingNextQuestion = state.selectedTabIndex == 0 && activeTurn != null
     val visiblePrFeedback = if (state.prSubmitSuccessSeq > resetPrSeq) state.prReviewFeedback else null
 
     val activeInput = if (state.selectedTabIndex == 0) interviewInput else prDraftInput
@@ -167,7 +174,8 @@ fun AiMentorContent(
         topBar = {
             AiMentorTopBar(
                 state = state,
-                isScrolled = isScrolled,
+                // With fixed tabs the large header is gone, so the bar always shows the compact title.
+                isScrolled = isScrolled || mentorReady,
                 showBackButton = showBackButton,
                 onBack = onBack,
                 onResetDialog = {
@@ -196,12 +204,16 @@ fun AiMentorContent(
                     } else {
                         "Черновик комментария к PR..."
                     },
-                    canSubmit = trimmedLength >= minRequiredLength && !state.isBusy,
+                    canSubmit = trimmedLength >= minRequiredLength && !state.isBusy && !awaitingNextQuestion,
                     isBusy = state.isBusy,
                     isVoiceListening = isVoiceListening,
-                    validationHint = if (!state.isBusy && trimmedLength < minRequiredLength) {
-                        "Минимум $minRequiredLength символа ($trimmedLength/$minRequiredLength)"
-                    } else null,
+                    validationHint = when {
+                        state.isBusy -> null
+                        awaitingNextQuestion -> "Разберите ответ и нажмите «Следующий вопрос»"
+                        trimmedLength < minRequiredLength ->
+                            "Минимум $minRequiredLength ${ruCharsWord(minRequiredLength)} ($trimmedLength/$minRequiredLength)"
+                        else -> null
+                    },
                     submitLabel = if (state.selectedTabIndex == 0) "Отправить →" else "Проверить →",
                     onVoiceClick = {
                         if (isVoiceListening) {
@@ -240,6 +252,46 @@ fun AiMentorContent(
                 .background(palette.bgCanvas)
                 .padding(padding)
         ) {
+            // Banners sit above the list: inserting them as list items made LazyColumn keep its anchor
+            // and push them (and the tabs) off-screen under the top bar.
+            if (state.isOffline || state.errorMessage != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (state.isOffline) {
+                        OfflineModeBanner("Офлайн-режим: AI-прокси работает онлайн; локальные тренажёры доступны без сети.")
+                    }
+                    state.errorMessage?.let { errMsg ->
+                        AiMentorErrorBanner(message = errMsg, onDismiss = onDismissError)
+                    }
+                }
+            }
+            if (mentorReady) {
+                // Tabs live outside the LazyColumn so they can never scroll or get clipped under the top bar.
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.bgCanvas)
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (showBackButton) {
+                        Text(
+                            text = aiChargesLabel(state),
+                            style = MonoTagTextStyle,
+                            color = palette.accentPurple
+                        )
+                    }
+                    SegmentedPillToggle(
+                        options = listOf("Mock Interview", "Code / PR Reviewer"),
+                        selectedIndex = state.selectedTabIndex,
+                        onSelect = onSelectTab
+                    )
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -248,24 +300,12 @@ fun AiMentorContent(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item {
-                    TactileHeader(
-                        title = "AI Ментор",
-                        subtitle = "PII-фильтр активен · квота ${state.remainingDailyQuota}/${state.dailyLimit}"
-                    )
-                }
-
-                if (state.isOffline) {
-                    item {
-                        OfflineModeBanner("Офлайн-режим: AI-прокси работает онлайн; локальные тренажёры доступны без сети.")
+                if (!mentorReady) {
+                    item(key = "header") {
+                        TactileHeader(title = "AI Ментор", subtitle = aiChargesLabel(state))
                     }
                 }
 
-                state.errorMessage?.let { errMsg ->
-                    item {
-                        AiMentorErrorBanner(message = errMsg, onDismiss = onDismissError)
-                    }
-                }
 
                 if (!state.isSignedIn) {
                     item {
@@ -342,16 +382,8 @@ fun AiMentorContent(
                     return@LazyColumn
                 }
 
-                item {
-                    SegmentedPillToggle(
-                        options = listOf("Mock Interview", "Code / PR Reviewer"),
-                        selectedIndex = state.selectedTabIndex,
-                        onSelect = onSelectTab
-                    )
-                }
-
                 if (state.selectedTabIndex == 0) {
-                    item {
+                    item(key = "role_level") {
                         TactileCard(contentPadding = PaddingValues(vertical = 12.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 LazyRow(
@@ -414,7 +446,7 @@ fun AiMentorContent(
                         }
                     }
 
-                    item {
+                    item(key = "question") {
                         TactileCard(
                             modifier = Modifier.fillMaxWidth(),
                             borderColor = palette.accentPurple,
@@ -444,13 +476,39 @@ fun AiMentorContent(
                     }
 
                     if (state.isBusy) {
-                        item {
+                        item(key = "busy_interview") {
                             AiMentorBusyBanner(text = "AI-ментор анализирует ваш ответ…")
                         }
                     }
 
+                    activeTurn?.let { turn ->
+                        item(key = "active_${turn.id}") {
+                            AiTurnEvaluationCard(turn = turn)
+                        }
+                        item(key = "next_question") {
+                            Chunky3DButton(
+                                text = "СЛЕДУЮЩИЙ ВОПРОС",
+                                onClick = onNextQuestion,
+                                containerColor = palette.accentPurple,
+                                lipColor = palette.accentPurpleLip,
+                                contentColor = palette.onAccentPurple,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+                    if (visibleTurns.isNotEmpty()) {
+                        item(key = "history_title") {
+                            Text(
+                                text = "ПРЕДЫДУЩИЕ ОТВЕТЫ",
+                                style = MonoTagTextStyle,
+                                color = palette.textSecondary,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
                     items(visibleTurns, key = { it.id }) { turn ->
-                        AiTurnEvaluationCard(turn = turn)
+                        AiTurnEvaluationCard(turn = turn, showQuestion = true)
                     }
                 } else {
                     item {
@@ -471,7 +529,7 @@ fun AiMentorContent(
                     }
 
                     if (state.isBusy) {
-                        item {
+                        item(key = "busy_pr") {
                             AiMentorBusyBanner(text = "AI-ментор проверяет тон PR-комментария…")
                         }
                     }

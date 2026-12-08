@@ -108,7 +108,7 @@
 | **Admin** | `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_USERNAME` | `startup.py:35`, `cli_admin.py:38-52` | `""`, `""`, `root_admin` | Для создания первого `ADMIN` |
 | **SMTP** | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` | `email_sender.py:90-98` | `""`, `587`, `""`, `""`, `noreply@techenglish.app`, `true` | `SMTP_HOST` **обязательна** (`startup.py:17`) |
 | **OAuth** | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `OAUTH_ALLOWED_REDIRECT_URIS` | `oauth_provider.py:49,69-73,310-311` | `""`, base=`techenglish://auth/callback` | Нужны для входа через GitHub/Google |
-| **Gemini** | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `TECHENGLISH_AI_DAILY_LIMIT`, `AI_CACHE_TTL_SECONDS` | `ai_proxy.py:14-17,162-166` | `""`, `gemini-2.0-flash`, `12.0`, `15`, `1800` | Без ключа работает `heuristic-fallback` |
+| **Gemini** | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_SECONDS`, `TECHENGLISH_AI_DAILY_LIMIT`, `AI_CACHE_TTL_SECONDS` | `ai_proxy.py:14-17,162-166` | `""`, `gemini-2.0-flash`, `45` (минимум 45), `15`, `1800` | Без ключа работает `heuristic-fallback` |
 | **Voice S3** | `VOICE_STORAGE_ENDPOINT`, `VOICE_STORAGE_BUCKET`, `VOICE_STORAGE_ACCESS_KEY`, `VOICE_STORAGE_SECRET_KEY`, `VOICE_STORAGE_REGION`, `PEER_REVIEW_VOICE_TTL_DAYS`, `VOICE_STORAGE_LOCAL_DIR` | `voice_storage.py:13,165,202-211` (+ fallback `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`) | `""`, `techenglish-peer-voice`, `us-east-1`, `30` | `VOICE_STORAGE_ENDPOINT` + ключи обязательны для S3 (иначе локальный диск, а в `prod` нужна проверка в `startup.py`) |
 | **Play Integrity** | `PLAY_INTEGRITY_STRICT`, `PLAY_INTEGRITY_PACKAGE_NAME`, `PLAY_INTEGRITY_CERT_SHA256_DIGESTS`, `PLAY_INTEGRITY_API_ACCESS_TOKEN`, `PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON` | `config.py:16`, `integrity.py:205-218`, `startup.py:22-27` | `false`, `com.techenglish.app`, `""`, `""`, `""` | **Все обязательны** в `ENV=prod` (`startup.py:20-28`); `SERVICE_ACCOUNT_JSON` пока не читается в `integrity.py`! |
 | **FCM Push** | `FCM_PROJECT_ID`, `FCM_ACCESS_TOKEN` | `push_gateway.py:126-131` | `""`, `""` | Без них работает `FakePushNotificationGateway` |
@@ -418,7 +418,8 @@ OAUTH_ALLOWED_REDIRECT_URIS=techenglish://auth/callback
 # AI Proxy (Google AI Studio Free)
 GEMINI_API_KEY=<AI_STUDIO_KEY>
 GEMINI_MODEL=gemini-2.0-flash
-GEMINI_TIMEOUT_SECONDS=12.0
+GEMINI_TIMEOUT_SECONDS=45
+GEMINI_FALLBACK_MODEL=gemini-2.5-flash
 TECHENGLISH_AI_DAILY_LIMIT=10
 AI_CACHE_TTL_SECONDS=1800
 
