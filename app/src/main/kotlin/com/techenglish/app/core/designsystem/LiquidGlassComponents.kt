@@ -12,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,12 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,72 +62,55 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.max
 
+@Deprecated("Replaced by Flat Tactile Dark 4.0 surfaces; removed in Phase 5.")
 enum class AmbientTabAccent { PATH, DICTIONARY, PRACTICE, ARENA, MENTOR }
 
-/** Shared 1.dp top specular rim highlight (minSdk 26 safe Liquid Glass edge). */
+/** No-op compatibility shim: specular edges are banned in Flat Tactile Dark 4.0. */
 internal fun Modifier.topSpecularEdge(
     color: Color,
     horizontalInset: Dp = 12.dp
-): Modifier = drawWithContent {
-    drawContent()
-    val stroke = 1.dp.toPx()
-    val inset = horizontalInset.toPx().coerceAtMost(size.width * 0.4f)
-    drawLine(
-        brush = Brush.horizontalGradient(listOf(Color.Transparent, color, color, Color.Transparent)),
-        start = Offset(inset, stroke * 0.5f),
-        end = Offset((size.width - inset).coerceAtLeast(inset), stroke * 0.5f),
-        strokeWidth = stroke
-    )
-}
+): Modifier = this
 
-/** Shared 4.dp bottom 3D tactile lip drawn behind a button/tile container. */
+/** Compatibility delegate to [flatTactileLip]. */
 internal fun Modifier.tactile3DLip(
     lipColor: Color,
     cornerRadius: Dp,
     lipDepth: Dp = 4.dp
-): Modifier = drawBehind {
-    val lipPx = lipDepth.toPx()
-    val radiusPx = cornerRadius.toPx()
-    drawRoundRect(
-        color = lipColor,
-        topLeft = Offset(0f, lipPx),
-        size = Size(size.width, (size.height - lipPx).coerceAtLeast(0f)),
-        cornerRadius = CornerRadius(radiusPx, radiusPx)
-    )
-}.padding(bottom = lipDepth)
+): Modifier = flatTactileLip(lipColor = lipColor, cornerRadius = cornerRadius, lipDepth = lipDepth)
 
 /**
- * Translucent Liquid Glass card with 1.dp rim border, top specular edge, and soft shadow.
- * Safe on minSdk = 26 using translucent fill, specular highlight, and elevation shadow.
+ * Legacy compatibility wrapper rendered as a strictly opaque matte Flat Tactile Dark card
+ * with a crisp 2.dp border (no shadows, no blur, no translucent fill).
  */
+@Deprecated("Use Flat Tactile Dark surfaces with TactileTheme.palette; removed in Phase 5.")
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 22.dp,
+    cornerRadius: Dp = 16.dp,
     containerColor: Color? = null,
     borderColor: Color? = null,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = LocalLiquidGlassPalette.current
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
+    val palette = TactileTheme.palette
     val shape = RoundedCornerShape(cornerRadius)
-    val shadowColor = Color.Black.copy(alpha = if (isDark) 0.34f else 0.12f)
+    val resolvedBg = containerColor?.copy(alpha = 1f) ?: palette.surfaceCard
 
     Column(
         modifier = modifier
-            .shadow(if (isDark) 8.dp else 6.dp, shape, ambientColor = shadowColor, spotColor = shadowColor)
             .clip(shape)
-            .background(containerColor ?: palette.card)
-            .border(1.dp, borderColor ?: palette.border, shape)
-            .topSpecularEdge(palette.specular, horizontalInset = cornerRadius * 0.45f)
+            .background(resolvedBg)
+            .border(2.dp, borderColor ?: palette.borderSubtle, shape)
             .then(
                 if (onClick != null) {
-                    Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).clickable(role = Role.Button, onClick = onClick)
-                } else Modifier
+                    Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
             )
             .padding(contentPadding),
         content = content
@@ -141,41 +118,15 @@ fun GlassCard(
 }
 
 /**
- * Soft top radial ambient mesh glow that smoothly shifts hue per active tab (minSdk 26 safe).
+ * Legacy no-op compatibility wrapper: ambient radial glows are strictly removed in v4.0.0.
  */
+@Deprecated("AmbientTopGlow is banned in Flat Tactile Dark 4.0 and renders nothing; removed in Phase 5.")
 @Composable
 fun AmbientTopGlow(
     accent: AmbientTabAccent,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalLiquidGlassPalette.current
-    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 500
-    val (targetPrimary, targetSecondary) = when (accent) {
-        AmbientTabAccent.PATH -> Color(0xFF22C55E) to Color(0xFF38BDF8)
-        AmbientTabAccent.DICTIONARY -> Color(0xFF38BDF8) to Color(0xFF0EA5E9)
-        AmbientTabAccent.PRACTICE -> Color(0xFF0EA5E9) to Color(0xFF8B5CF6)
-        AmbientTabAccent.ARENA -> Color(0xFFF59E0B) to Color(0xFFF43F5E)
-        AmbientTabAccent.MENTOR -> Color(0xFF8B5CF6) to Color(0xFF38BDF8)
-    }
-    val primary by animateColorAsState(targetPrimary, tween(duration), label = "ambient_primary")
-    val secondary by animateColorAsState(targetSecondary, tween(duration), label = "ambient_secondary")
-    val opacity = palette.ambientOpacity
-
-    Canvas(modifier = modifier.fillMaxWidth().height(240.dp)) {
-        val center = Offset(size.width * 0.5f, -size.height * 0.12f)
-        val radius = max(size.width * 0.72f, size.height * 1.15f)
-        drawRect(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.0f to primary.copy(alpha = opacity),
-                    0.52f to secondary.copy(alpha = opacity * 0.52f),
-                    1.0f to Color.Transparent
-                ),
-                center = center,
-                radius = radius
-            )
-        )
-    }
+    // Intentionally empty: Flat Tactile Dark 4.0 forbids ambient glows and gradients.
 }
 
 @Immutable
@@ -187,44 +138,42 @@ data class GlassToastMessage(
 
 val LocalShowGlassToast = staticCompositionLocalOf<(String, Color?) -> Unit> { { _, _ -> } }
 
-/** Animated in-app glass toast pill placed below the top bar (never overlapping the status bar). */
+/** Legacy compatibility wrapper rendered as an opaque matte pill toast with 2.dp border. */
+@Deprecated("Use Flat Tactile Dark feedback banners; removed in Phase 5.")
 @Composable
 fun InAppGlassToast(
     message: GlassToastMessage?,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalLiquidGlassPalette.current
-    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 240
+    val palette = TactileTheme.palette
+    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 200
     var lastMessage by remember { mutableStateOf(message) }
     if (message != null) lastMessage = message
-    val shape = RoundedCornerShape(999.dp)
+    val shape = RoundedCornerShape(16.dp)
 
     AnimatedVisibility(
         visible = message != null,
         modifier = modifier,
-        enter = fadeIn(tween(duration)) + slideInVertically(tween(duration)) { -it / 2 } + scaleIn(tween(duration), 0.95f),
-        exit = fadeOut(tween(duration)) + slideOutVertically(tween(duration)) { -it / 2 } + scaleOut(tween(duration), 0.95f)
+        enter = fadeIn(tween(duration)) + slideInVertically(tween(duration)) { -it / 2 } + scaleIn(tween(duration), 0.96f),
+        exit = fadeOut(tween(duration)) + slideOutVertically(tween(duration)) { -it / 2 } + scaleOut(tween(duration), 0.96f)
     ) {
         val current = lastMessage ?: return@AnimatedVisibility
-        val shadowColor = Color.Black.copy(alpha = 0.36f)
         Row(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .widthIn(max = 360.dp)
-                .shadow(12.dp, shape, ambientColor = shadowColor, spotColor = shadowColor)
                 .clip(shape)
-                .background(palette.toastBg)
-                .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
-                .topSpecularEdge(Color.White.copy(alpha = 0.12f), horizontalInset = 18.dp)
+                .background(palette.surfaceCard)
+                .border(2.dp, palette.borderSubtle, shape)
                 .padding(horizontal = 15.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(current.accent ?: palette.cyan))
+            Box(Modifier.size(8.dp).clip(CircleShape).background(current.accent ?: palette.accentBlue))
             Text(
                 text = current.text,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                color = palette.toastText,
+                color = palette.textPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -232,7 +181,8 @@ fun InAppGlassToast(
     }
 }
 
-/** iOS-style sticky frosted glass top bar revealing [compactTitle] and frosted surface on scroll. */
+/** Legacy compatibility wrapper rendered as an opaque matte top bar with 2.dp bottom border. */
+@Deprecated("Use TopStatsBar or Flat Tactile Dark headers; removed in Phase 5.")
 @Composable
 fun FrostedLargeTitleTopBar(
     compactTitle: String,
@@ -241,10 +191,13 @@ fun FrostedLargeTitleTopBar(
     leadingContent: @Composable RowScope.() -> Unit = {},
     trailingContent: @Composable RowScope.() -> Unit = {}
 ) {
-    val palette = LocalLiquidGlassPalette.current
-    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 220
-    val barBg by animateColorAsState(if (isScrolled) palette.glassBar else Color.Transparent, tween(duration), label = "topbar_bg")
-    val hairline by animateColorAsState(if (isScrolled) palette.border else Color.Transparent, tween(duration), label = "topbar_border")
+    val palette = TactileTheme.palette
+    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 200
+    val hairline by animateColorAsState(
+        targetValue = if (isScrolled) palette.borderSubtle else Color.Transparent,
+        animationSpec = tween(duration),
+        label = "topbar_border"
+    )
     val titleAlpha by animateFloatAsState(if (isScrolled) 1f else 0f, tween(duration), label = "topbar_alpha")
     val titleShift by animateDpAsState(if (isScrolled) 0.dp else 4.dp, tween(duration), label = "topbar_shift")
 
@@ -252,9 +205,9 @@ fun FrostedLargeTitleTopBar(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .background(barBg)
+            .background(palette.bgCanvas)
             .drawBehind {
-                val stroke = 1.dp.toPx()
+                val stroke = 2.dp.toPx()
                 drawLine(hairline, Offset(0f, size.height - stroke * 0.5f), Offset(size.width, size.height - stroke * 0.5f), stroke)
             }
             .padding(horizontal = 14.dp, vertical = 4.dp),
@@ -279,7 +232,8 @@ fun FrostedLargeTitleTopBar(
     }
 }
 
-/** iOS-inspired 27.sp ExtraBold Large Title header with optional subtitle and trailing action. */
+/** Legacy compatibility wrapper rendered with Flat Tactile Dark typography and colors. */
+@Deprecated("Use Flat Tactile Dark headers; removed in Phase 5.")
 @Composable
 fun LargeTitleHeader(
     title: String,
@@ -287,7 +241,7 @@ fun LargeTitleHeader(
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null
 ) {
-    val palette = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -297,16 +251,23 @@ fun LargeTitleHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = InterFontFamily, fontWeight = FontWeight.ExtraBold,
-                    fontSize = 27.sp, lineHeight = 31.sp, letterSpacing = (-0.8).sp
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 27.sp,
+                    lineHeight = 31.sp,
+                    letterSpacing = (-0.8).sp
                 ),
-                color = palette.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis
+                color = palette.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = palette.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -322,13 +283,11 @@ fun resolveProfileAvatarInitial(displayName: String?, username: String?): String
     return source.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: GUEST_AVATAR_INITIAL
 }
 
-/** Avatar letter provided once by the nav shell so all 5 tabs show the same profile. */
+/** Avatar letter provided once by the nav shell so all tabs show the same profile. */
 val LocalProfileAvatarInitial = compositionLocalOf<String?> { null }
 
-/**
- * 48.dp touch target wrapping a 36.dp circular violet-glow profile avatar button.
- * The letter comes from [LocalProfileAvatarInitial] when the nav shell provides it; [initial] is only a fallback.
- */
+/** Legacy compatibility wrapper rendered as a flat opaque matte avatar button (48.dp hitbox). */
+@Deprecated("Use Flat Tactile Dark profile tab or TopStatsBar; removed in Phase 5.")
 @Composable
 fun ProfileAvatarButton(
     initial: String = GUEST_AVATAR_INITIAL,
@@ -336,7 +295,7 @@ fun ProfileAvatarButton(
     modifier: Modifier = Modifier,
     contentDescription: String = "Профиль и настройки"
 ) {
-    val palette = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     val displayInitial = (LocalProfileAvatarInitial.current ?: initial)
         .trim().take(1).uppercase().ifEmpty { GUEST_AVATAR_INITIAL }
 
@@ -351,22 +310,24 @@ fun ProfileAvatarButton(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .shadow(6.dp, CircleShape, ambientColor = palette.violetBtn, spotColor = palette.violetBtn)
                 .clip(CircleShape)
-                .background(palette.violetSoft)
-                .border(1.5.dp, palette.violet, CircleShape),
+                .background(palette.surfaceCard)
+                .border(2.dp, palette.accentPurple, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = displayInitial,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold),
-                color = palette.violet, maxLines = 1, softWrap = false
+                color = palette.accentPurple,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
 }
 
-/** 3D tactile Bento tile (minHeight = 118.dp, 4.dp bottom lip, 3.dp press travel). */
+/** Legacy compatibility wrapper rendered as a flat opaque matte 3D tactile tile. */
+@Deprecated("Use TactileOptionTile or Chunky3DButton; removed in Phase 5.")
 @Composable
 fun BentoTile(
     title: String,
@@ -377,17 +338,17 @@ fun BentoTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     val config = LocalTechInteractionConfig.current
     val view = LocalView.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressTravel by animateDpAsState(
-        targetValue = if (isPressed) 3.dp else 0.dp,
-        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 80),
+        targetValue = if (isPressed) 4.dp else 0.dp,
+        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 70),
         label = "bento_tile_press"
     )
-    val cornerRadius = 20.dp
+    val cornerRadius = 16.dp
     val shape = RoundedCornerShape(cornerRadius)
 
     Box(
@@ -397,7 +358,7 @@ fun BentoTile(
                 if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
-            .tactile3DLip(palette.keyLip, cornerRadius)
+            .flatTactileLip(palette.borderSubtle, cornerRadius, lipDepth = 4.dp)
     ) {
         Column(
             modifier = Modifier
@@ -405,9 +366,8 @@ fun BentoTile(
                 .sizeIn(minHeight = 118.dp)
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)
-                .background(palette.keySurface)
-                .border(1.5.dp, palette.keyBorder, shape)
-                .topSpecularEdge(palette.specular, horizontalInset = cornerRadius * 0.45f)
+                .background(palette.surfaceCard)
+                .border(2.dp, palette.borderSubtle, shape)
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -419,12 +379,16 @@ fun BentoTile(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, lineHeight = 18.sp),
-                    color = palette.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    color = palette.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 15.sp),
-                    color = palette.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
