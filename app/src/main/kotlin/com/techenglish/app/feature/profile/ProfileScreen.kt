@@ -66,6 +66,7 @@ import com.techenglish.app.core.designsystem.TactileTheme
 fun ProfileScreen(
     onOpenStatistics: () -> Unit,
     onOpenCloudSync: () -> Unit = {},
+    onOpenSignIn: () -> Unit = {},
     onOpenDeveloperCard: () -> Unit = {},
     onOpenCommunityArenaHub: () -> Unit = {},
     onOpenFriends: () -> Unit = {},
@@ -111,7 +112,7 @@ fun ProfileScreen(
                     onEditName = { showNameDialog = true },
                     onOpenFriends = onOpenFriends,
                     onOpenDeveloperCard = onOpenDeveloperCard,
-                    onOpenCloudSync = onOpenCloudSync,
+                    onOpenCloudSync = if (state.isSignedIn) onOpenCloudSync else onOpenSignIn,
                     onOpenCommunityArenaHub = onOpenCommunityArenaHub,
                     onOpenStatistics = onOpenStatistics
                 )
@@ -188,7 +189,12 @@ fun ProfileScreen(
     }
 
     if (showAboutLicensesDialog) {
-        ProfileAboutLicensesDialog(onDismiss = { showAboutLicensesDialog = false })
+        val apiBaseUrl by viewModel.apiBaseUrl.collectAsStateWithLifecycle()
+        ProfileAboutLicensesDialog(
+            onDismiss = { showAboutLicensesDialog = false },
+            apiBaseUrl = apiBaseUrl,
+            onSaveApiBaseUrl = viewModel::updateApiBaseUrl
+        )
     }
 }
 
@@ -374,7 +380,7 @@ private fun ProfileIdentityHeroCard(
                 ProfileQuickActionTile(
                     icon = Icons.Rounded.CloudSync,
                     tint = palette.accentBlue,
-                    label = stringResource(R.string.settings_cloud_sync),
+                    label = if (state.isSignedIn) stringResource(R.string.settings_cloud_sync) else "Войти в аккаунт",
                     onClick = onOpenCloudSync,
                     modifier = Modifier.weight(1f)
                 )

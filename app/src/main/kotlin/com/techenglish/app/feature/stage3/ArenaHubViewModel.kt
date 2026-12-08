@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.database.dao.SocialCacheDao
+import com.techenglish.app.core.security.AndroidKeystoreTokenStore
 import com.techenglish.domain.model.DailyQuest
 import com.techenglish.domain.model.DailyQuestType
 import com.techenglish.domain.model.LeagueTier
@@ -38,12 +39,14 @@ internal fun resolveArenaLeagueLabel(profileLeague: String?): String {
 @Immutable
 data class ArenaHubUiState(
     val leagueLabel: String = OFFLINE_ARENA_LEAGUE_LABEL,
-    val dailyQuests: ImmutableList<DailyQuest> = persistentListOf()
+    val dailyQuests: ImmutableList<DailyQuest> = persistentListOf(),
+    val isGuest: Boolean = true
 )
 
 @HiltViewModel
 class ArenaHubViewModel @Inject constructor(
     socialCacheDao: SocialCacheDao,
+    tokenStore: AndroidKeystoreTokenStore,
     observeDailyQuests: ObserveDailyQuestsUseCase,
     private val claimDailyQuestReward: ClaimDailyQuestRewardUseCase
 ) : ViewModel() {
@@ -53,11 +56,13 @@ class ArenaHubViewModel @Inject constructor(
 
     val uiState: StateFlow<ArenaHubUiState> = combine(
         socialCacheDao.observeProfile(),
-        observeDailyQuests()
-    ) { profile, questsState ->
+        observeDailyQuests(),
+        tokenStore.sessionFlow
+    ) { profile, questsState, session ->
         ArenaHubUiState(
             leagueLabel = resolveArenaLeagueLabel(profile?.league),
-            dailyQuests = questsState.quests.toImmutableList()
+            dailyQuests = questsState.quests.toImmutableList(),
+            isGuest = session.isGuest
         )
     }
         .catch { emit(ArenaHubUiState()) }

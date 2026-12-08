@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.profile
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,11 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.techenglish.app.BuildConfig
 
 @Composable
 internal fun ProfileNameDialog(
@@ -58,10 +62,17 @@ internal fun ProfileNameDialog(
     )
 }
 
+/** Taps on the version line in «О приложении» that open the hidden server-URL dialog (debug builds only). */
+internal const val DEBUG_SERVER_DIALOG_TAPS = 7
+
 @Composable
 internal fun ProfileAboutLicensesDialog(
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    apiBaseUrl: String = "",
+    onSaveApiBaseUrl: (String) -> Unit = {}
 ) {
+    var versionTaps by remember { mutableIntStateOf(0) }
+    var showServerDialog by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("О приложении TechEnglish") },
@@ -70,6 +81,21 @@ internal fun ProfileAboutLicensesDialog(
                 Text(
                     text = "TechEnglish — платформа изучения технического и академического английского языка для разработчиков (Offline-First).",
                     style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "Версия ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        versionTaps += 1
+                        if (BuildConfig.DEBUG && versionTaps >= DEBUG_SERVER_DIALOG_TAPS) {
+                            versionTaps = 0
+                            showServerDialog = true
+                        }
+                    }
                 )
                 HorizontalDivider()
                 Text(
@@ -95,6 +121,45 @@ internal fun ProfileAboutLicensesDialog(
             Button(onClick = onDismiss) {
                 Text("Закрыть")
             }
+        }
+    )
+
+    if (BuildConfig.DEBUG && showServerDialog) {
+        DebugServerUrlDialog(
+            initialUrl = apiBaseUrl,
+            onSave = onSaveApiBaseUrl,
+            onDismiss = { showServerDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun DebugServerUrlDialog(
+    initialUrl: String,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var urlInput by remember(initialUrl) { mutableStateOf(initialUrl) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Адрес сервера (debug)") },
+        text = {
+            OutlinedTextField(
+                value = urlInput,
+                onValueChange = { urlInput = it },
+                label = { Text("HTTPS URL или http://10.0.2.2:8000") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSave(urlInput)
+                onDismiss()
+            }) { Text("Сохранить") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена") }
         }
     )
 }

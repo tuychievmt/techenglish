@@ -17,8 +17,6 @@ import com.techenglish.app.core.database.entity.LeaderboardCacheEntity
 import com.techenglish.app.core.database.entity.LocalAccountLinkEntity
 import com.techenglish.app.core.database.entity.OtaContentMetaEntity
 import com.techenglish.app.core.database.entity.UserProfileCacheEntity
-import com.techenglish.app.core.network.LoginBodyDto
-import com.techenglish.app.core.network.RegisterBodyDto
 import com.techenglish.app.core.network.SyncBatchBodyDto
 import com.techenglish.app.core.network.SyncEventBodyDto
 import com.techenglish.app.core.network.TechEnglishApiClient
@@ -174,9 +172,7 @@ class CloudAccountSyncViewModel @Inject constructor(
     private val cloudSyncEngine: CloudSyncEngine,
     private val settingsRepository: SettingsRepository,
     private val updateSettings: UpdateSettingsUseCase,
-    private val validateSocialActions: ValidateSocialActionsUseCase,
-    private val oauthCallbackHandler: OAuthCallbackHandler,
-    private val guestProgressTransfer: GuestProgressTransfer
+    private val oauthCallbackHandler: OAuthCallbackHandler
 ) : ViewModel() {
 
     private val isBusyFlow = MutableStateFlow(false)
@@ -240,86 +236,6 @@ class CloudAccountSyncViewModel @Inject constructor(
         val failedCount: Int
     )
 
-    fun registerWithEmail(email: String, password: String, username: String, displayName: String) {
-        viewModelScope.launch {
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Нет подключения к сети. Продолжайте в гостевом офлайн-режиме.")
-                return@launch
-            }
-            val cleanUsername = validateSocialActions.validateUsername(username).getOrElse {
-                _events.emit(it.message ?: "Некорректный @username")
-                return@launch
-            }
-            if (password.length < 8) {
-                _events.emit("Пароль должен содержать минимум 8 символов.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            runCatching {
-                val res = apiClient.register(
-                    RegisterBodyDto(
-                        email = email.trim(),
-                        password = password,
-                        username = cleanUsername,
-                        displayName = displayName.trim().ifEmpty { cleanUsername },
-                        ageConfirmed16Plus = true
-                    )
-                )
-                tokenStore.saveTokensAndSession(
-                    accessToken = res.accessToken,
-                    refreshToken = res.refreshToken,
-                    userId = res.userId,
-                    username = res.username,
-                    email = email.trim(),
-                    provider = AuthProvider.EMAIL
-                )
-                socialCacheDao.upsertProfile(
-                    UserProfileCacheEntity(
-                        userId = res.userId,
-                        username = res.username,
-                        displayName = displayName.trim().ifEmpty { res.username },
-                        updatedAt = System.currentTimeMillis()
-                    )
-                )
-                cloudSyncEngine.scheduleBackgroundSync()
-                val summary = cloudSyncEngine.runFullSyncNow()
-                failedSyncEventsFlow.value = summary.failedEventsCount
-                _events.emit("Аккаунт @${res.username} создан. ${summary.messageRu}")
-            }.onFailure { err ->
-                _events.emit("Ошибка регистрации: ${err.toUserMessageRu()}")
-            }
-            isBusyFlow.value = false
-        }
-    }
-
-    fun loginWithEmail(email: String, password: String) {
-        viewModelScope.launch {
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: вход недоступен без сети.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            runCatching {
-                val res = apiClient.login(LoginBodyDto(email = email.trim(), password = password))
-                tokenStore.saveTokensAndSession(
-                    accessToken = res.accessToken,
-                    refreshToken = res.refreshToken,
-                    userId = res.userId,
-                    username = res.username,
-                    email = email.trim(),
-                    provider = AuthProvider.fromRaw(res.provider)
-                )
-                cloudSyncEngine.scheduleBackgroundSync()
-                val summary = cloudSyncEngine.runFullSyncNow()
-                failedSyncEventsFlow.value = summary.failedEventsCount
-                _events.emit("Выполнен вход как @${res.username}. ${summary.messageRu}")
-            }.onFailure { err ->
-                _events.emit("Ошибка входа: ${err.toUserMessageRu()}")
-            }
-            isBusyFlow.value = false
-        }
-    }
-
     /**
      * Prepares a server-side OAuth 2.0 Custom Tabs flow (SP1-03b / BUG-04):
      * persists random `client_state` in DataStore and launches Custom Tabs to `/v1/auth/oauth/{provider}/authorize`.
@@ -332,19 +248,6 @@ class CloudAccountSyncViewModel @Inject constructor(
             }
             val uri = oauthCallbackHandler.prepareAuthorizeUrl(provider)
             oauthCallbackHandler.launchCustomTab(context, uri)
-        }
-    }
-
-    fun linkGuestAccount() {
-        viewModelScope.launch {
-            if (uiState.value.session.isGuest) {
-                _events.emit("Сначала войдите или зарегистрируйтесь, чтобы привязать гостевой прогресс.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            val result = guestProgressTransfer.transfer()
-            _events.emit(result.messageRu)
-            isBusyFlow.value = false
         }
     }
 
@@ -369,33 +272,22 @@ class CloudAccountSyncViewModel @Inject constructor(
     fun checkOtaPacks() {
         viewModelScope.launch {
             if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: проверка OTA-пакетов требует интернет.")
+                _events.emit("Нет подключения к сети. Проверьте обновления позже.")
                 return@launch
             }
             isBusyFlow.value = true
             try {
                 val applied = cloudSyncEngine.syncOtaContentPacks()
                 _events.emit(
-                    if (applied > 0) "Установлено новых OTA-пакетов: $applied (SHA-256 подтверждён)."
-                    else "База контента актуальна, новых OTA-пакетов нет."
+                    if (applied > 0) "Загружено обновлений контента: $applied."
+                    else "Словарь и статьи актуальны."
                 )
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (err: Exception) {
-                _events.emit("Ошибка загрузки OTA: ${err.toUserMessageRu()}")
+                _events.emit("Не удалось загрузить обновления: ${err.toUserMessageRu()}")
             } finally {
                 isBusyFlow.value = false
-            }
-        }
-    }
-
-    fun updateApiBaseUrl(url: String) {
-        viewModelScope.launch {
-            val updated = tokenStore.setApiBaseUrl(url)
-            if (updated) {
-                _events.emit("Адрес сервера синхронизации обновлён.")
-            } else {
-                _events.emit("Не удалось обновить адрес: требуется корректный HTTPS (или локальный адрес в debug).")
             }
         }
     }

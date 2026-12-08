@@ -66,6 +66,7 @@ import com.techenglish.app.feature.lesson.LessonScreen
 import com.techenglish.app.feature.lesson.LessonViewModel
 import com.techenglish.app.feature.listening.ListeningScreen
 import com.techenglish.app.feature.onboarding.FirstStreakCelebrationScreen
+import com.techenglish.app.feature.auth.AuthScreen
 import com.techenglish.app.feature.onboarding.OnboardingAuthScreen
 import com.techenglish.app.feature.onboarding.OnboardingFlowScreen
 import com.techenglish.app.feature.onboarding.OnboardingGateViewModel
@@ -170,6 +171,9 @@ object Routes {
     // Stage 3 cloud, sync, social & OTA (ФТ-9 — ФТ-12, ФТ-14.5)
     const val COMMUNITY_ARENA_HUB = ARENA
     const val CLOUD_ACCOUNT_SYNC = "cloud_account_sync"
+
+    /** Clean OAuth-only sign-in (Google / GitHub); every «Войти в аккаунт» button leads here. */
+    const val AUTH = "auth"
     const val DEVELOPER_CARD = "developer_card"
     const val LEADERBOARDS = "leaderboards"
     const val FRIENDS_HUB = "friends_hub"
@@ -434,7 +438,7 @@ fun TechEnglishNavShell(
                             navigateBackOrHome()
                         }
                     },
-                    onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) }
+                    onOpenSignIn = { navigateSafe(Routes.AUTH) }
                 )
             }
 
@@ -622,6 +626,7 @@ fun TechEnglishNavShell(
                 ProfileScreen(
                     onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                     onOpenCloudSync = { navController.navigate(Routes.CLOUD_ACCOUNT_SYNC) },
+                    onOpenSignIn = { navigateSafe(Routes.AUTH) },
                     onOpenDeveloperCard = { navController.navigate(Routes.DEVELOPER_CARD) },
                     onOpenCommunityArenaHub = { navController.navigate(Routes.COMMUNITY_ARENA_HUB) },
                     onOpenFriends = { navController.navigate(Routes.FRIENDS_HUB) }
@@ -639,7 +644,8 @@ fun TechEnglishNavShell(
                     onOpenCrowdsourcePr = { navController.navigate(Routes.CROWDSOURCE_PR) },
                     onOpenThematicRooms = { navController.navigate(Routes.THEMATIC_ROOMS) },
                     onOpenPvpDuel = { navController.navigate(Routes.PVP_DUEL) },
-                    onOpenPeerReview = { navController.navigate(Routes.PEER_REVIEW_ARENA) }
+                    onOpenPeerReview = { navController.navigate(Routes.PEER_REVIEW_ARENA) },
+                    onOpenSignIn = { navigateSafe(Routes.AUTH) }
                 )
             }
 
@@ -668,7 +674,25 @@ fun TechEnglishNavShell(
             }
 
             screen(Routes.CLOUD_ACCOUNT_SYNC) {
-                CloudAccountSyncScreen(onBack = { navController.popBackStack() })
+                CloudAccountSyncScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSignIn = { navigateSafe(Routes.AUTH) }
+                )
+            }
+
+            screen(Routes.AUTH) {
+                AuthScreen(
+                    onBack = { safePopBack() },
+                    onSignedIn = { message ->
+                        // Back to the screen that opened sign-in; the toast lives above the NavHost and survives the pop.
+                        if (navController.currentBackStackEntry?.destination?.route == Routes.AUTH &&
+                            !navController.popBackStack()
+                        ) {
+                            navigateTopLevel(Routes.PATH)
+                        }
+                        showTactileToast(message, null)
+                    }
+                )
             }
 
             screen(Routes.DEVELOPER_CARD) {
@@ -703,7 +727,7 @@ fun TechEnglishNavShell(
                 if (enabled) {
                     AiMentorScreen(
                         onBack = { navigateBackOrHome() },
-                        onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) }
+                        onOpenSignIn = { navigateSafe(Routes.AUTH) }
                     )
                 } else {
                     FeatureDisabledFallback(onBack = { navigateBackOrHome() })
@@ -724,7 +748,7 @@ fun TechEnglishNavShell(
                 if (enabled) {
                     AiMentorScreen(
                         onBack = { safePopBack() },
-                        onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) },
+                        onOpenSignIn = { navigateSafe(Routes.AUTH) },
                         explainPrompt = prompt,
                         showBackButton = true
                     )

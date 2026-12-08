@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.config.FeatureFlags
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.TactileActionTile
 import com.techenglish.app.core.designsystem.TactileCard
@@ -86,6 +87,7 @@ fun CommunityArenaHubScreen(
     onOpenThematicRooms: () -> Unit,
     onOpenPvpDuel: () -> Unit,
     onOpenPeerReview: () -> Unit,
+    onOpenSignIn: () -> Unit = {},
     viewModel: ArenaHubViewModel = hiltViewModel()
 ) {
     val stage4bEnabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
@@ -111,7 +113,9 @@ fun CommunityArenaHubScreen(
         onOpenCrowdsourcePr = onOpenCrowdsourcePr,
         onOpenThematicRooms = onOpenThematicRooms,
         onOpenPvpDuel = onOpenPvpDuel,
-        onOpenPeerReview = onOpenPeerReview
+        onOpenPeerReview = onOpenPeerReview,
+        isGuest = arenaState.isGuest,
+        onOpenSignIn = onOpenSignIn
     )
 }
 
@@ -129,7 +133,9 @@ internal fun CommunityArenaHubContent(
     onOpenCrowdsourcePr: () -> Unit,
     onOpenThematicRooms: () -> Unit,
     onOpenPvpDuel: () -> Unit,
-    onOpenPeerReview: () -> Unit
+    onOpenPeerReview: () -> Unit,
+    isGuest: Boolean = false,
+    onOpenSignIn: () -> Unit = {}
 ) {
     val palette = TactileTheme.palette
     val listState = rememberLazyListState()
@@ -233,6 +239,10 @@ internal fun CommunityArenaHubContent(
                     title = "Арена",
                     subtitle = "Сообщество и Арена"
                 )
+            }
+
+            if (isGuest) {
+                item { ArenaGuestSignInCard(onOpenSignIn = onOpenSignIn) }
             }
 
             // Block 1: Daily Quests
@@ -381,5 +391,32 @@ private fun CommunityHubRow(
             tint = palette.textSecondary,
             modifier = Modifier.size(18.dp)
         )
+    }
+}
+
+/** Guests see one CTA to the clean OAuth screen: leagues, PvP and squads need a cloud account. */
+@Composable
+private fun ArenaGuestSignInCard(onOpenSignIn: () -> Unit) {
+    val palette = TactileTheme.palette
+    TactileCard(
+        modifier = Modifier.fillMaxWidth(),
+        borderColor = palette.borderSubtle,
+        contentPadding = PaddingValues(16.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "Лиги, дуэли и рейтинг доступны после входа в аккаунт.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.textSecondary
+            )
+            Chunky3DButton(
+                text = "ВОЙТИ В АККАУНТ",
+                onClick = onOpenSignIn,
+                containerColor = palette.accentBlue,
+                lipColor = palette.accentBlueLip,
+                contentColor = palette.onAccentBlue,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

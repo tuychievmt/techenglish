@@ -83,7 +83,7 @@
     <string name="settings_tts_title">Синтез речи (TTS) и офлайн-режим</string>
     <string name="settings_about_licenses">О приложении и лицензии (SIL OFL)</string>
     <string name="settings_community_arena">Сообщество и Арена</string>
-    <string name="settings_cloud_sync">Облако и Sync (OAuth · OTA)</string>
+    <string name="settings_cloud_sync">Аккаунт и синхронизация</string>
     <string name="settings_detailed_stats">Подробная статистика</string>
 
     <!-- Update Gate -->

@@ -55,6 +55,10 @@ data class ProfileUiState(
 ) {
     val displayUsername: String?
         get() = cloudUsername ?: settings.localUsername.trim().takeIf { it.isNotBlank() }
+
+    /** Guests see «Войти в аккаунт» (OAuth screen); signed-in users see «Аккаунт и синхронизация». */
+    val isSignedIn: Boolean
+        get() = cloudUsername != null
 }
 
 @HiltViewModel
@@ -67,7 +71,7 @@ class ProfileViewModel @Inject constructor(
     private val vocabularyRepository: VocabularyRepository,
     private val notificationScheduler: NotificationScheduler,
     private val notificationHelper: NotificationHelper,
-    tokenStore: AndroidKeystoreTokenStore,
+    private val tokenStore: AndroidKeystoreTokenStore,
     val audioController: TechAudioController
 ) : ViewModel() {
 
@@ -119,8 +123,25 @@ class ProfileViewModel @Inject constructor(
         initialValue = ProfileUiState()
     )
 
+    /** Only for the hidden debug server-URL dialog (7 taps on the version in «О приложении»). */
+    val apiBaseUrl: StateFlow<String> = tokenStore.apiBaseUrlFlow.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000L),
+        initialValue = AndroidKeystoreTokenStore.DEFAULT_API_BASE_URL
+    )
+
     init {
         audioController.ensureInitialized()
+    }
+
+    fun updateApiBaseUrl(url: String) {
+        viewModelScope.launch {
+            val updated = tokenStore.setApiBaseUrl(url)
+            _events.emit(
+                if (updated) "Адрес сервера обновлён."
+                else "Не удалось обновить адрес: нужен корректный HTTPS (или локальный адрес в debug)."
+            )
+        }
     }
 
     fun setUserName(name: String) {
