@@ -147,11 +147,14 @@ class TactileDesignSystem4Test {
         val checkedFiles = listOf(
             "TactileTheme4.kt",
             "TactileComponents4.kt",
+            "TactileSurface4.kt",
             "TactileLessonControls4.kt",
             "TechBars4.kt",
-            "TechMascotBadge4.kt",
-            "LiquidGlassComponents.kt"
+            "TechMascotBadge4.kt"
         )
+        assertFalse("LiquidGlassComponents.kt must be deleted in Phase 5", File(dsDir, "LiquidGlassComponents.kt").exists())
+        val navTerminalSrc = File(dsDir, "TechNavigationAndTerminal.kt").readText()
+        assertFalse("FloatingCapsuleNavDock must be deleted in Phase 5", navTerminalSrc.contains("FloatingCapsuleNavDock"))
         for (name in checkedFiles) {
             val text = File(dsDir, name).readText()
             assertFalse("$name must not use Modifier.blur", text.contains(".blur("))

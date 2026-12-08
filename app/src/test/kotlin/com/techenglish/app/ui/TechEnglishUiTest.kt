@@ -19,10 +19,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.techenglish.app.core.designsystem.AmbientTabAccent
 import com.techenglish.app.core.designsystem.GUEST_AVATAR_INITIAL
 import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TechBottomBar
 import com.techenglish.app.core.designsystem.TechBottomBarItem
 import com.techenglish.app.core.designsystem.defaultTechBottomBarItems
@@ -30,7 +29,6 @@ import com.techenglish.app.core.designsystem.techBottomBarItemTestTag as dockIte
 import com.techenglish.app.core.designsystem.resolveProfileAvatarInitial
 import com.techenglish.app.core.navigation.NAV_DESTINATION_SURFACE_TAG
 import com.techenglish.app.core.navigation.OpaqueDestinationSurface
-import com.techenglish.app.core.navigation.resolveAmbientAccent
 import com.techenglish.app.core.network.ApiHttpException
 import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.core.network.isServerWakeRetryable
@@ -976,7 +974,7 @@ class TechEnglishUiTest {
                     ) {
                         BottomNavTab.entries.forEach { tab ->
                             composable(tab.route) {
-                                OpaqueDestinationSurface(accent = resolveAmbientAccent(tab.route)) {
+                                OpaqueDestinationSurface {
                                     Text("screen:${tab.route}")
                                 }
                             }
@@ -1009,7 +1007,6 @@ class TechEnglishUiTest {
         }
         // Only the destination on screen is composed: no ghost of the previous tab remains.
         composeRule.onAllNodesWithTag(NAV_DESTINATION_SURFACE_TAG).assertCountEquals(1)
-        assertEquals(AmbientTabAccent.MENTOR, resolveAmbientAccent(Routes.AI_MENTOR))
     }
 
     @Test
@@ -1024,8 +1021,8 @@ class TechEnglishUiTest {
             TechEnglishTheme {
                 CompositionLocalProvider(LocalProfileAvatarInitial provides "A") {
                     Column {
-                        ProfileAvatarButton(initial = "D", onClick = {}, contentDescription = "avatar_vocabulary")
-                        ProfileAvatarButton(onClick = {}, contentDescription = "avatar_home")
+                        TactileAvatarBadge(initial = "D", onClick = {}, contentDescription = "avatar_vocabulary")
+                        TactileAvatarBadge(onClick = {}, contentDescription = "avatar_home")
                     }
                 }
             }

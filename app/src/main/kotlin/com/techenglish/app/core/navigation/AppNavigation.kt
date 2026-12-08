@@ -46,13 +46,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.techenglish.app.core.config.FeatureFlags
-import com.techenglish.app.core.designsystem.AmbientTabAccent
-import com.techenglish.app.core.designsystem.GlassToastMessage
-import com.techenglish.app.core.designsystem.InAppGlassToast
 import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileToastBanner
+import com.techenglish.app.core.designsystem.TactileToastMessage
 import com.techenglish.app.core.designsystem.TechBottomBar
 import com.techenglish.app.core.designsystem.TechBottomBarItem
 import com.techenglish.app.core.designsystem.TechEmptyView
@@ -62,7 +61,7 @@ import com.techenglish.app.feature.academic.AcademicSrsScreen
 import com.techenglish.app.feature.academic.AcademicTermDetailScreen
 import com.techenglish.app.feature.documentation.DocReaderScreen
 import com.techenglish.app.feature.documentation.DocumentationListScreen
-import com.techenglish.app.feature.home.HomeScreen
+import com.techenglish.app.feature.home.HomePathScreen
 import com.techenglish.app.feature.lesson.LessonScreen
 import com.techenglish.app.feature.lesson.LessonViewModel
 import com.techenglish.app.feature.listening.ListeningScreen
@@ -100,8 +99,10 @@ import com.techenglish.app.feature.stage4c.PvpDuelScreen
 import com.techenglish.app.feature.stage4c.ThematicRoomsScreen
 import com.techenglish.app.feature.statistics.StatisticsScreen
 import com.techenglish.app.feature.vocabulary.FlashcardsScreen
-import com.techenglish.app.feature.vocabulary.VocabularyScreen
+import com.techenglish.app.feature.vocabulary.ReferenceHubScreen
+import com.techenglish.domain.catalog.TrackCatalog
 import com.techenglish.domain.model.LearningTrackId
+import com.techenglish.domain.model.PathNodeType
 
 object LessonRoute {
     const val ARG_TRACK_ID = LessonViewModel.ARG_TRACK_ID
@@ -179,6 +180,7 @@ object Routes {
 
     // Stage 4B AI Mentor Proxy, Squads & Dictionary Crowdsourcing (ФТ-8.1–8.3, ФТ-14.3–14.4)
     const val AI_MENTOR = MENTOR
+    const val AI_MENTOR_EXPLAIN = "mentor/explain?explainPrompt={explainPrompt}"
 
     /** v3 push / shortcut destination string of the mentor tab. */
     const val LEGACY_AI_MENTOR = "ai_mentor"
@@ -211,6 +213,9 @@ object Routes {
     fun scenarioExercise(scenarioId: Int): String = "scenario_exercise/$scenarioId"
     fun lesson(trackId: LearningTrackId, nodeId: String, isOnboarding: Boolean = false): String =
         LessonRoute.create(trackId, nodeId, isOnboarding)
+
+    fun mentorExplain(prompt: String): String =
+        "mentor/explain?explainPrompt=${android.net.Uri.encode(prompt)}"
 }
 
 val LocalOpenProfileSheet = staticCompositionLocalOf<() -> Unit> { {} }
@@ -237,43 +242,6 @@ enum class BottomNavTab(
 fun resolveStartDestination(isInitialSetupCompleted: Boolean): String =
     if (isInitialSetupCompleted) Routes.PATH else Routes.ONBOARDING
 
-internal fun resolveAmbientAccent(route: String?): AmbientTabAccent = when (route) {
-    Routes.VOCABULARY,
-    Routes.ACADEMIC_DICTIONARY,
-    Routes.ACADEMIC_TERM_DETAIL,
-    Routes.ACADEMIC_SRS,
-    Routes.DECK_IMPORT_EXPORT,
-    Routes.COMMUNITY_DECKS -> AmbientTabAccent.DICTIONARY
-
-    Routes.PRACTICE,
-    Routes.LANGUAGES,
-    Routes.LANGUAGE_DETAIL,
-    Routes.CODE_BREAKDOWN,
-    Routes.LANGUAGE_COMPARE,
-    Routes.DOCS_LIST,
-    Routes.DOC_READER,
-    Routes.SCENARIO_EXERCISE,
-    Routes.LISTENING,
-    Routes.READ_OWN_DOCS,
-    Routes.DEBUG_THE_LOG,
-    Routes.PRONUNCIATION_TRAINER,
-    Routes.TIME_ATTACK -> AmbientTabAccent.PRACTICE
-
-    Routes.COMMUNITY_ARENA_HUB,
-    Routes.LEADERBOARDS,
-    Routes.FRIENDS_HUB,
-    Routes.SQUADS_HUB,
-    Routes.CROWDSOURCE_PR,
-    Routes.THEMATIC_ROOMS,
-    Routes.PVP_DUEL,
-    Routes.PEER_REVIEW_ARENA,
-    Routes.COMMENTS -> AmbientTabAccent.ARENA
-
-    Routes.AI_MENTOR -> AmbientTabAccent.MENTOR
-
-    else -> AmbientTabAccent.PATH
-}
-
 @Composable
 fun TechEnglishNavShell(
     startDestination: String = Routes.PATH,
@@ -289,10 +257,10 @@ fun TechEnglishNavShell(
     val palette = TactileTheme.palette
     val reduceMotion = LocalTechInteractionConfig.current.reduceMotionEnabled
 
-    var currentToast by remember { mutableStateOf<GlassToastMessage?>(null) }
-    val showGlassToast: (String, Color?) -> Unit = remember {
+    var currentToast by remember { mutableStateOf<TactileToastMessage?>(null) }
+    val showTactileToast: (String, Color?) -> Unit = remember {
         { text, accent ->
-            currentToast = GlassToastMessage(
+            currentToast = TactileToastMessage(
                 id = System.nanoTime(),
                 text = text,
                 accent = accent
@@ -390,7 +358,7 @@ fun TechEnglishNavShell(
     val avatarInitial by avatarViewModel.avatarInitial.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
-        LocalShowGlassToast provides showGlassToast,
+        LocalShowTactileToast provides showTactileToast,
         LocalOpenProfileSheet provides { navigateTopLevel(Routes.PROFILE) },
         LocalProfileAvatarInitial provides avatarInitial
     ) {
@@ -466,9 +434,13 @@ fun TechEnglishNavShell(
                             navigateBackOrHome()
                         }
                     },
-                    onOpenAiMentor = { _ ->
+                    onOpenAiMentor = { prompt ->
                         if (FeatureFlags.stage4bEnabled) {
-                            navigateSafe(Routes.AI_MENTOR)
+                            if (prompt.isNotBlank()) {
+                                navigateSafe(Routes.mentorExplain(prompt))
+                            } else {
+                                navigateSafe(Routes.AI_MENTOR)
+                            }
                         }
                     }
                 )
@@ -512,28 +484,30 @@ fun TechEnglishNavShell(
             }
 
             screen(Routes.HOME) {
-                HomeScreen(
-                    onStartLearning = { navigateSafe(Routes.flashcards()) },
-                    onOpenVocabulary = { navigateTopLevel(Routes.VOCABULARY) },
-                    onOpenAcademicDictionary = { navigateSafe(Routes.ACADEMIC_DICTIONARY) },
-                    onOpenLanguages = { navigateSafe(Routes.LANGUAGES) },
-                    onOpenCompare = { navigateSafe(Routes.languageCompare(1, 8)) },
-                    onOpenDocs = { navigateSafe(Routes.DOCS_LIST) },
-                    onOpenScenarios = { navigateSafe(Routes.PRACTICE) },
-                    onOpenListening = { navigateSafe(Routes.LISTENING) },
+                HomePathScreen(
+                    onOpenLesson = { trackId, nodeId ->
+                        navigateSafe(Routes.lesson(trackId, nodeId, isOnboarding = false))
+                    },
                     onOpenStatistics = { navigateSafe(Routes.STATISTICS) },
-                    onOpenLeaderboards = { navigateSafe(Routes.LEADERBOARDS) },
-                    onOpenFriends = { navigateSafe(Routes.FRIENDS_HUB) }
+                    onOpenMentor = { navigateTopLevel(Routes.MENTOR) }
                 )
             }
 
             screen(Routes.VOCABULARY) {
-                VocabularyScreen(
+                ReferenceHubScreen(
+                    onStartSm2Lesson = {
+                        val defaultTrack = TrackCatalog.track(LearningTrackId.DEFAULT)
+                        val sm2Node = defaultTrack.allNodes.firstOrNull { it.type == PathNodeType.SM2_PRACTICE }
+                            ?: defaultTrack.allNodes.first()
+                        navigateSafe(Routes.lesson(defaultTrack.id, sm2Node.id, isOnboarding = false))
+                    },
                     onStartFlashcards = { catId -> navController.navigate(Routes.flashcards(catId)) },
                     onOpenAcademicDictionary = { navController.navigate(Routes.ACADEMIC_DICTIONARY) },
-                    onOpenLanguages = { navigateSafe(Routes.LANGUAGES) },
                     onOpenDeckImportExport = { navController.navigate(Routes.DECK_IMPORT_EXPORT) },
-                    onOpenCommunityDecks = { navController.navigate(Routes.COMMUNITY_DECKS) }
+                    onOpenCommunityDecks = { navController.navigate(Routes.COMMUNITY_DECKS) },
+                    onOpenLanguage = { id -> navController.navigate(Routes.languageDetail(id)) },
+                    onOpenCompare = { a, b -> navController.navigate(Routes.languageCompare(a, b)) },
+                    onOpenDocArticle = { id -> navController.navigate(Routes.docReader(id)) }
                 )
             }
 
@@ -657,7 +631,8 @@ fun TechEnglishNavShell(
                     onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                     onOpenCloudSync = { navController.navigate(Routes.CLOUD_ACCOUNT_SYNC) },
                     onOpenDeveloperCard = { navController.navigate(Routes.DEVELOPER_CARD) },
-                    onOpenCommunityArenaHub = { navController.navigate(Routes.COMMUNITY_ARENA_HUB) }
+                    onOpenCommunityArenaHub = { navController.navigate(Routes.COMMUNITY_ARENA_HUB) },
+                    onOpenFriends = { navController.navigate(Routes.FRIENDS_HUB) }
                 )
             }
 
@@ -740,6 +715,28 @@ fun TechEnglishNavShell(
                 }
             }
 
+            screen(
+                route = Routes.AI_MENTOR_EXPLAIN,
+                arguments = listOf(
+                    navArgument("explainPrompt") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    }
+                )
+            ) { entry ->
+                val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
+                val prompt = entry.arguments?.getString("explainPrompt").orEmpty()
+                if (enabled) {
+                    AiMentorScreen(
+                        onBack = { safePopBack() },
+                        explainPrompt = prompt,
+                        showBackButton = true
+                    )
+                } else {
+                    FeatureDisabledFallback(onBack = { safePopBack() })
+                }
+            }
+
             screen(Routes.SQUADS_HUB) {
                 val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
@@ -787,7 +784,7 @@ fun TechEnglishNavShell(
         }
     }
 
-            InAppGlassToast(
+            TactileToastBanner(
                 message = currentToast,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -820,15 +817,13 @@ private fun NavGraphBuilder.screen(
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit
 ) {
-    val accent = resolveAmbientAccent(route)
     composable(route = route, arguments = arguments) { entry ->
-        OpaqueDestinationSurface(accent = accent) { content(entry) }
+        OpaqueDestinationSurface { content(entry) }
     }
 }
 
 @Composable
 internal fun OpaqueDestinationSurface(
-    @Suppress("UNUSED_PARAMETER") accent: AmbientTabAccent,
     content: @Composable () -> Unit
 ) {
     Box(

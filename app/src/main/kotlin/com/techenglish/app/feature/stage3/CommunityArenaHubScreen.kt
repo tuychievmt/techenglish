@@ -1,11 +1,12 @@
 package com.techenglish.app.feature.stage3
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -32,9 +34,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,16 +53,20 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.config.FeatureFlags
-import com.techenglish.app.core.designsystem.BentoTile
-import com.techenglish.app.core.designsystem.FrostedLargeTitleTopBar
-import com.techenglish.app.core.designsystem.GlassCard
-import com.techenglish.app.core.designsystem.LargeTitleHeader
-import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
-import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
+import com.techenglish.app.core.designsystem.TactileActionTile
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
+import com.techenglish.domain.model.DailyQuest
+import com.techenglish.domain.model.DailyQuestType
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
-private data class ArenaBentoEntry(
+private data class ArenaModeEntry(
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
@@ -87,11 +93,19 @@ fun CommunityArenaHubScreen(
     val stage4bEnabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
     val stage4cEnabled by FeatureFlags.stage4cEnabledFlow.collectAsStateWithLifecycle()
     val arenaState by viewModel.uiState.collectAsStateWithLifecycle()
+    val showToast = LocalShowTactileToast.current
+    val palette = TactileTheme.palette
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { msg -> showToast(msg, palette.accentGold) }
+    }
 
     CommunityArenaHubContent(
         leagueLabel = arenaState.leagueLabel,
+        dailyQuests = arenaState.dailyQuests,
         stage4bEnabled = stage4bEnabled,
         stage4cEnabled = stage4cEnabled,
+        onClaimQuest = viewModel::claimQuest,
         onOpenLeaderboards = onOpenLeaderboards,
         onOpenFriends = onOpenFriends,
         onOpenCommunityDecks = onOpenCommunityDecks,
@@ -106,8 +120,10 @@ fun CommunityArenaHubScreen(
 @Composable
 internal fun CommunityArenaHubContent(
     leagueLabel: String,
+    dailyQuests: ImmutableList<DailyQuest> = persistentListOf(),
     stage4bEnabled: Boolean,
     stage4cEnabled: Boolean,
+    onClaimQuest: (DailyQuestType) -> Unit = {},
     onOpenLeaderboards: () -> Unit,
     onOpenFriends: () -> Unit,
     onOpenCommunityDecks: () -> Unit,
@@ -117,56 +133,52 @@ internal fun CommunityArenaHubContent(
     onOpenPvpDuel: () -> Unit,
     onOpenPeerReview: () -> Unit
 ) {
-    val glass = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     val openProfileSheet = LocalOpenProfileSheet.current
     val listState = rememberLazyListState()
-    val isScrolled by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0
-        }
-    }
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
-    val bentoItems = buildList {
+    val competitiveModes = buildList {
         if (stage4cEnabled) {
             add(
-                ArenaBentoEntry(
+                ArenaModeEntry(
                     title = "PvP 1v1 Дуэли",
                     subtitle = "Дуэль · 60 сек",
                     icon = Icons.Rounded.Bolt,
-                    tint = glass.amber,
-                    bg = glass.amberSoft,
+                    tint = palette.accentGold,
+                    bg = palette.bgCanvas,
                     onClick = onOpenPvpDuel
                 )
             )
             add(
-                ArenaBentoEntry(
+                ArenaModeEntry(
                     title = "Тематические комнаты",
                     subtitle = "Чаты WS · 4 канала",
                     icon = Icons.Rounded.Forum,
-                    tint = glass.cyan,
-                    bg = glass.cyanSoft,
+                    tint = palette.accentBlue,
+                    bg = palette.bgCanvas,
                     onClick = onOpenThematicRooms
                 )
             )
             add(
-                ArenaBentoEntry(
+                ArenaModeEntry(
                     title = "Peer Review Arena",
                     subtitle = "Кейс дня · голос",
                     icon = Icons.Rounded.RateReview,
-                    tint = glass.rose,
-                    bg = glass.roseSoft,
+                    tint = palette.dangerRed,
+                    bg = palette.bgCanvas,
                     onClick = onOpenPeerReview
                 )
             )
         }
         if (stage4bEnabled) {
             add(
-                ArenaBentoEntry(
+                ArenaModeEntry(
                     title = "Отряды (Squads)",
                     subtitle = "Команда · XP бонус",
                     icon = Icons.Rounded.Groups,
-                    tint = glass.violet,
-                    bg = glass.violetSoft,
+                    tint = palette.accentPurple,
+                    bg = palette.bgCanvas,
                     onClick = onOpenSquads
                 )
             )
@@ -174,46 +186,43 @@ internal fun CommunityArenaHubContent(
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            FrostedLargeTitleTopBar(
+            TactileTopBar(
                 compactTitle = "Арена",
                 isScrolled = isScrolled,
+                modifier = Modifier.statusBarsPadding(),
                 trailingContent = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = glass.amberSoft,
-                            border = BorderStroke(1.dp, glass.amber.copy(alpha = 0.28f)),
+                        Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(palette.surfaceCard)
+                                .border(2.dp, palette.accentGold, RoundedCornerShape(12.dp))
                                 .clickable(role = Role.Button, onClick = onOpenLeaderboards)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.EmojiEvents,
-                                    contentDescription = null,
-                                    tint = glass.amber,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "Лига: $leagueLabel",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = glass.amber,
-                                    maxLines = 1
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.EmojiEvents,
+                                contentDescription = null,
+                                tint = palette.accentGold,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Лига: $leagueLabel",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = palette.accentGold,
+                                maxLines = 1
+                            )
                         }
-                        ProfileAvatarButton(onClick = openProfileSheet)
+                        TactileAvatarBadge(onClick = openProfileSheet)
                     }
                 }
             )
@@ -223,27 +232,42 @@ internal fun CommunityArenaHubContent(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
-            contentPadding = navigationBarContentPadding(horizontal = 16.dp, top = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                LargeTitleHeader(
+                TactileHeader(
                     title = "Арена",
                     subtitle = "Сообщество и Арена"
                 )
             }
 
-            if (bentoItems.isNotEmpty()) {
+            // Block 1: Daily Quests
+            item {
+                DailyQuestsSection(
+                    quests = dailyQuests,
+                    onClaimQuest = onClaimQuest
+                )
+            }
+
+            // Block 2: Competitive modes grid
+            if (competitiveModes.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        bentoItems.chunked(2).forEach { pair ->
+                        Text(
+                            text = "Соревнования и режимы",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = palette.textPrimary
+                        )
+                        competitiveModes.chunked(2).forEach { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 pair.forEach { entry ->
-                                    BentoTile(
+                                    TactileActionTile(
                                         title = entry.title,
                                         subtitle = entry.subtitle,
                                         icon = entry.icon,
@@ -262,49 +286,45 @@ internal fun CommunityArenaHubContent(
                 }
             }
 
+            // Block 2 continued: Rankings & Community list
             item {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = "Рейтинги и сообщество",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = glass.textPrimary
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = palette.textPrimary
                     )
                     Spacer(modifier = Modifier.size(6.dp))
                     CommunityHubRow(
                         icon = Icons.Rounded.EmojiEvents,
-                        tint = glass.amber,
-                        iconBg = glass.amberSoft,
+                        tint = palette.accentGold,
                         title = "Лидерборды",
-                        subtitle = "Top-10 и недельные лиги • офлайн-кэш",
+                        subtitle = "Top-10 и недельные лиги · офлайн-кэш",
                         onClick = onOpenLeaderboards
                     )
-                    HorizontalDivider(color = glass.border)
+                    HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                     CommunityHubRow(
                         icon = Icons.Rounded.Group,
-                        tint = glass.green,
-                        iconBg = glass.greenSoft,
+                        tint = palette.primaryGreen,
                         title = "Друзья и лента",
                         subtitle = "Поиск по @username, QR-код, пинги и реакции",
                         onClick = onOpenFriends
                     )
-                    HorizontalDivider(color = glass.border)
+                    HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                     CommunityHubRow(
                         icon = Icons.AutoMirrored.Rounded.LibraryBooks,
-                        tint = glass.violet,
-                        iconBg = glass.violetSoft,
+                        tint = palette.accentPurple,
                         title = "Колоды сообщества",
                         subtitle = "Публикация, рейтинг и скачивание в 1 тап",
                         onClick = onOpenCommunityDecks
                     )
                     if (stage4bEnabled) {
-                        HorizontalDivider(color = glass.border)
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                         CommunityHubRow(
                             icon = Icons.Rounded.WorkspacePremium,
-                            tint = glass.green,
-                            iconBg = glass.greenSoft,
+                            tint = palette.accentBlue,
                             title = "Краудсорсинг PR",
-                            subtitle = "Вклад в словарь • Middle+ • бейдж Contributor",
+                            subtitle = "Предложить новый термин и заработать +20 XP",
                             onClick = onOpenCrowdsourcePr
                         )
                     }
@@ -318,64 +338,56 @@ internal fun CommunityArenaHubContent(
 private fun CommunityHubRow(
     icon: ImageVector,
     tint: Color,
-    iconBg: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
-    val glass = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .heightIn(min = 58.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(palette.bgCanvas)
+                .border(2.dp, palette.borderSubtle, RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = glass.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = glass.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(19.dp)
+            )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
             contentDescription = null,
-            tint = glass.textMuted,
+            tint = palette.textSecondary,
             modifier = Modifier.size(18.dp)
         )
     }

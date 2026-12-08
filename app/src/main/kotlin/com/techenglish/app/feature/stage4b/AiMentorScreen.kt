@@ -5,8 +5,9 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -41,22 +42,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.AuroraScreenContainer
-import com.techenglish.app.core.designsystem.GlassCard
-import com.techenglish.app.core.designsystem.LargeTitleHeader
-import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.Chunky3DButton
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SegmentedPillToggle
-import com.techenglish.app.core.designsystem.Tactile3DButton
-import com.techenglish.app.core.designsystem.TactileButtonTone
-import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.AiInterviewLevel
@@ -65,6 +63,8 @@ import com.techenglish.domain.model.AiInterviewRole
 @Composable
 fun AiMentorScreen(
     onBack: () -> Unit = {},
+    explainPrompt: String? = null,
+    showBackButton: Boolean = false,
     viewModel: AiMentorViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,6 +72,12 @@ fun AiMentorScreen(
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    LaunchedEffect(explainPrompt) {
+        if (!explainPrompt.isNullOrBlank()) {
+            viewModel.submitExplainMistake(explainPrompt)
+        }
     }
 
     AiMentorContent(
@@ -84,7 +90,8 @@ fun AiMentorScreen(
         onSelectLevel = viewModel::selectLevel,
         onSubmitInterview = viewModel::submitInterviewAnswer,
         onSubmitPrReview = viewModel::submitPrReview,
-        onDismissError = viewModel::dismissError
+        onDismissError = viewModel::dismissError,
+        showBackButton = showBackButton
     )
 }
 
@@ -102,8 +109,8 @@ fun AiMentorContent(
     onDismissError: () -> Unit = {},
     showBackButton: Boolean = false
 ) {
-    val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val palette = TactileTheme.palette
+    val showToast = LocalShowTactileToast.current
     val openProfileSheet = LocalOpenProfileSheet.current
 
     var interviewInput by remember { mutableStateOf("") }
@@ -151,310 +158,295 @@ fun AiMentorContent(
     val trimmedLength = activeInput.trim().length
     val minRequiredLength = AI_MENTOR_MIN_CHARS
 
-    AuroraScreenContainer {
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                AiMentorTopBar(
-                    state = state,
-                    isScrolled = isScrolled,
-                    showBackButton = showBackButton,
-                    onBack = onBack,
-                    onResetDialog = {
-                        hiddenTurnIds = state.interviewTurns.map { it.id }.toSet()
-                        resetPrSeq = state.prSubmitSuccessSeq
-                        interviewInput = ""
-                        prDraftInput = ""
-                        isVoiceListening = false
-                        onDismissError()
-                        onSelectRole(state.role)
-                        showToast("Начат новый диалог", glass.violet)
+    Scaffold(
+        containerColor = palette.bgCanvas,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            AiMentorTopBar(
+                state = state,
+                isScrolled = isScrolled,
+                showBackButton = showBackButton,
+                onBack = onBack,
+                onResetDialog = {
+                    hiddenTurnIds = state.interviewTurns.map { it.id }.toSet()
+                    resetPrSeq = state.prSubmitSuccessSeq
+                    interviewInput = ""
+                    prDraftInput = ""
+                    isVoiceListening = false
+                    onDismissError()
+                    onSelectRole(state.role)
+                    showToast("Начат новый диалог", palette.accentPurple)
+                },
+                onOpenProfile = openProfileSheet,
+                modifier = Modifier.statusBarsPadding()
+            )
+        },
+        bottomBar = {
+            if (state.consentAccepted) {
+                AiComposerBottomBar(
+                    value = activeInput,
+                    onValueChange = {
+                        if (state.errorMessage != null) onDismissError()
+                        if (state.selectedTabIndex == 0) interviewInput = it else prDraftInput = it
                     },
-                    onOpenProfile = openProfileSheet
-                )
-            },
-            bottomBar = {
-                if (state.consentAccepted) {
-                    AiComposerBottomBar(
-                        value = activeInput,
-                        onValueChange = {
-                            if (state.errorMessage != null) onDismissError()
-                            if (state.selectedTabIndex == 0) interviewInput = it else prDraftInput = it
-                        },
-                        placeholder = if (state.selectedTabIndex == 0) {
-                            "Ваш ответ на английском..."
+                    placeholder = if (state.selectedTabIndex == 0) {
+                        "Ваш ответ на английском..."
+                    } else {
+                        "Черновик комментария к PR..."
+                    },
+                    canSubmit = trimmedLength >= minRequiredLength && !state.isBusy,
+                    isBusy = state.isBusy,
+                    isVoiceListening = isVoiceListening,
+                    validationHint = if (!state.isBusy && trimmedLength < minRequiredLength) {
+                        "Минимум $minRequiredLength символа ($trimmedLength/$minRequiredLength)"
+                    } else null,
+                    submitLabel = if (state.selectedTabIndex == 0) "Отправить →" else "Проверить →",
+                    onVoiceClick = {
+                        if (isVoiceListening) {
+                            isVoiceListening = false
+                            showToast("Голосовой ввод остановлен", palette.textSecondary)
                         } else {
-                            "Черновик комментария к PR..."
-                        },
-                        canSubmit = trimmedLength >= minRequiredLength && !state.isBusy,
-                        isBusy = state.isBusy,
-                        isVoiceListening = isVoiceListening,
-                        validationHint = if (!state.isBusy && trimmedLength < minRequiredLength) {
-                            "Минимум $minRequiredLength символа ($trimmedLength/$minRequiredLength)"
-                        } else null,
-                        submitLabel = if (state.selectedTabIndex == 0) "Отправить →" else "Проверить →",
-                        onVoiceClick = {
-                            if (isVoiceListening) {
-                                isVoiceListening = false
-                                showToast("Голосовой ввод остановлен", glass.textSecondary)
-                            } else {
-                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
-                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak in English")
-                                }
-                                isVoiceListening = true
-                                val launched = runCatching { speechLauncher.launch(intent) }.isSuccess
-                                if (launched) {
-                                    showToast("Слушаю английскую речь…", glass.rose)
-                                } else {
-                                    isVoiceListening = false
-                                    showToast("Голосовой ввод недоступен на устройстве", glass.amber)
-                                }
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak in English")
                             }
-                        },
-                        onSubmit = {
-                            if (state.selectedTabIndex == 0) {
-                                onSubmitInterview(interviewInput)
+                            isVoiceListening = true
+                            val launched = runCatching { speechLauncher.launch(intent) }.isSuccess
+                            if (launched) {
+                                showToast("Слушаю английскую речь…", palette.dangerRed)
                             } else {
-                                onSubmitPrReview(prDraftInput)
+                                isVoiceListening = false
+                                showToast("Голосовой ввод недоступен на устройстве", palette.accentGold)
                             }
                         }
+                    },
+                    onSubmit = {
+                        if (state.selectedTabIndex == 0) {
+                            onSubmitInterview(interviewInput)
+                        } else {
+                            onSubmitPrReview(prDraftInput)
+                        }
+                    }
+                )
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.bgCanvas)
+                .padding(padding)
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    TactileHeader(
+                        title = "AI Ментор",
+                        subtitle = "PII-фильтр активен · квота ${state.remainingDailyQuota}/${state.dailyLimit}"
                     )
                 }
-            }
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = if (!state.consentAccepted) {
-                        navigationBarContentPadding(top = 8.dp)
-                    } else {
-                        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
-                    },
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+
+                if (state.isOffline) {
                     item {
-                        LargeTitleHeader(
-                            title = "AI Ментор",
-                            subtitle = "PII-фильтр активен · квота ${state.remainingDailyQuota}/${state.dailyLimit}"
-                        )
+                        OfflineModeBanner("Офлайн-режим: AI-прокси работает онлайн; локальные тренажёры доступны без сети.")
                     }
+                }
 
-                    if (state.isOffline) {
-                        item {
-                            OfflineModeBanner("Офлайн-режим: AI-прокси работает онлайн; локальные тренажёры доступны без сети.")
-                        }
-                    }
-
-                    state.errorMessage?.let { errMsg ->
-                        item {
-                            AiMentorErrorBanner(message = errMsg, onDismiss = onDismissError)
-                        }
-                    }
-
-                    if (!state.consentAccepted) {
-                        item {
-                            GlassCard(
-                                borderColor = glass.violet.copy(alpha = 0.40f),
-                                contentPadding = PaddingValues(16.dp)
-                            ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PrivacyTip,
-                                            contentDescription = null,
-                                            tint = glass.violet
-                                        )
-                                        Text(
-                                            text = "Согласие на обработку текста AI-прокси (ФТ-8.3)",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = glass.textPrimary
-                                        )
-                                    }
-                                    Text(
-                                        text = "• Запросы идут строго через серверный FastAPI-прокси (без API-ключей в приложении).\n" +
-                                            "• Персональные данные профиля (email, username, ссылки) автоматически удаляются.\n" +
-                                            "• Голосовой ввод распознаётся на устройстве — аудиозаписи НЕ сохраняются и не отправляются.\n" +
-                                            "• Действует серверный дневной лимит (${state.dailyLimit} запросов/день).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = glass.textSecondary
-                                    )
-                                    Tactile3DButton(
-                                        text = "Принять условия и включить AI-ментора",
-                                        tone = TactileButtonTone.VIOLET,
-                                        onClick = onAcceptConsent,
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                }
-                            }
-                        }
-                        return@LazyColumn
-                    }
-
+                state.errorMessage?.let { errMsg ->
                     item {
-                        SegmentedPillToggle(
-                            options = listOf("Mock Interview", "Code / PR Reviewer"),
-                            selectedIndex = state.selectedTabIndex,
-                            onSelect = onSelectTab
-                        )
+                        AiMentorErrorBanner(message = errMsg, onDismiss = onDismissError)
                     }
+                }
 
-                    if (state.selectedTabIndex == 0) {
-                        item {
-                            GlassCard(contentPadding = PaddingValues(vertical = 12.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    LazyRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentPadding = PaddingValues(horizontal = 14.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        items(AiInterviewRole.entries, key = { it.name }) { role ->
-                                            val selected = state.role == role
-                                            Surface(
-                                                onClick = { onSelectRole(role) },
-                                                shape = RoundedCornerShape(50),
-                                                color = if (selected) glass.violetSoft else glass.elevated,
-                                                border = BorderStroke(
-                                                    width = 1.dp,
-                                                    color = if (selected) glass.violet.copy(alpha = 0.60f) else glass.border
-                                                ),
-                                                modifier = Modifier.minimumInteractiveComponentSize()
-                                            ) {
-                                                Text(
-                                                    text = role.labelRu,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                    color = if (selected) glass.violet else glass.textSecondary,
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 14.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        AiInterviewLevel.entries.forEach { lvl ->
-                                            val selected = state.level == lvl
-                                            Surface(
-                                                onClick = { onSelectLevel(lvl) },
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = if (selected) glass.cyanSoft else glass.elevated,
-                                                border = BorderStroke(
-                                                    width = 1.dp,
-                                                    color = if (selected) glass.cyan.copy(alpha = 0.55f) else glass.border
-                                                ),
-                                                modifier = Modifier.minimumInteractiveComponentSize()
-                                            ) {
-                                                Text(
-                                                    text = lvl.labelRu,
-                                                    style = MonoTagTextStyle,
-                                                    color = if (selected) glass.cyan else glass.textSecondary,
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(22.dp),
-                                color = glass.cardSolid,
-                                border = BorderStroke(1.5.dp, glass.violet.copy(alpha = 0.40f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            Brush.linearGradient(
-                                                listOf(
-                                                    glass.violet.copy(alpha = 0.14f),
-                                                    glass.cyan.copy(alpha = 0.06f)
-                                                )
-                                            )
-                                        )
-                                        .padding(16.dp)
+                if (!state.consentAccepted) {
+                    item {
+                        TactileCard(
+                            borderColor = palette.accentPurple,
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = glass.violetSoft,
-                                            border = BorderStroke(1.dp, glass.violet.copy(alpha = 0.35f))
+                                    Icon(
+                                        imageVector = Icons.Rounded.PrivacyTip,
+                                        contentDescription = null,
+                                        tint = palette.accentPurple
+                                    )
+                                    Text(
+                                        text = "Согласие на обработку текста AI-прокси (ФТ-8.3)",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = palette.textPrimary
+                                    )
+                                }
+                                Text(
+                                    text = "• Запросы идут строго через серверный FastAPI-прокси (без API-ключей в приложении).\n" +
+                                        "• Персональные данные профиля (email, username, ссылки) автоматически удаляются.\n" +
+                                        "• Голосовой ввод распознаётся на устройстве — аудиозаписи НЕ сохраняются и не отправляются.\n" +
+                                        "• Действует серверный дневной лимит (${state.dailyLimit} запросов/день).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
+                                )
+                                Chunky3DButton(
+                                    text = "Принять условия и включить AI-ментора",
+                                    onClick = onAcceptConsent,
+                                    containerColor = palette.accentPurple,
+                                    lipColor = palette.accentPurpleLip,
+                                    contentColor = palette.onAccentPurple,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                    return@LazyColumn
+                }
+
+                item {
+                    SegmentedPillToggle(
+                        options = listOf("Mock Interview", "Code / PR Reviewer"),
+                        selectedIndex = state.selectedTabIndex,
+                        onSelect = onSelectTab
+                    )
+                }
+
+                if (state.selectedTabIndex == 0) {
+                    item {
+                        TactileCard(contentPadding = PaddingValues(vertical = 12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                LazyRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(AiInterviewRole.entries, key = { it.name }) { role ->
+                                        val selected = state.role == role
+                                        val shape = RoundedCornerShape(12.dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .clip(shape)
+                                                .background(if (selected) palette.surfaceElevated else palette.bgCanvas)
+                                                .border(2.dp, if (selected) palette.accentPurple else palette.borderSubtle, shape)
+                                                .clickable(role = Role.Button) { onSelectRole(role) }
+                                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                                            contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "ВОПРОС ИНТЕРВЬЮЕРА · EN",
-                                                style = MonoTagTextStyle,
-                                                color = glass.violet,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                text = role.labelRu,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+                                                ),
+                                                color = if (selected) palette.accentPurple else palette.textSecondary,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
-                                        Text(
-                                            text = state.currentQuestionEn,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = glass.textPrimary
-                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    AiInterviewLevel.entries.forEach { lvl ->
+                                        val selected = state.level == lvl
+                                        val shape = RoundedCornerShape(10.dp)
+                                        Box(
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .clip(shape)
+                                                .background(if (selected) palette.selectedTileSurface else palette.bgCanvas)
+                                                .border(2.dp, if (selected) palette.accentBlue else palette.borderSubtle, shape)
+                                                .clickable(role = Role.Button) { onSelectLevel(lvl) }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = lvl.labelRu,
+                                                style = MonoTagTextStyle,
+                                                color = if (selected) palette.accentBlue else palette.textSecondary
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
+                    }
 
-                        if (state.isBusy) {
-                            item {
-                                AiMentorBusyBanner(text = "AI-ментор анализирует ваш ответ…")
-                            }
-                        }
-
-                        items(visibleTurns, key = { it.id }) { turn ->
-                            AiTurnEvaluationCard(turn = turn)
-                        }
-                    } else {
-                        item {
-                            GlassCard(contentPadding = PaddingValues(16.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item {
+                        TactileCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            borderColor = palette.accentPurple,
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.bgCanvas)
+                                        .border(2.dp, palette.accentPurple, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                ) {
                                     Text(
-                                        text = "Code / PR Reviewer",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = glass.textPrimary
-                                    )
-                                    Text(
-                                        text = "Введите черновик комментария к Pull Request в поле ниже — AI-ментор оценит тон и предложит более вежливую и точную формулировку.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = glass.textSecondary
+                                        text = "ВОПРОС ИНТЕРВЬЮЕРА · EN",
+                                        style = MonoTagTextStyle,
+                                        color = palette.accentPurple
                                     )
                                 }
+                                Text(
+                                    text = state.currentQuestionEn,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = palette.textPrimary
+                                )
                             }
                         }
+                    }
 
-                        if (state.isBusy) {
-                            item {
-                                AiMentorBusyBanner(text = "AI-ментор проверяет тон PR-комментария…")
+                    if (state.isBusy) {
+                        item {
+                            AiMentorBusyBanner(text = "AI-ментор анализирует ваш ответ…")
+                        }
+                    }
+
+                    items(visibleTurns, key = { it.id }) { turn ->
+                        AiTurnEvaluationCard(turn = turn)
+                    }
+                } else {
+                    item {
+                        TactileCard(contentPadding = PaddingValues(16.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "Code / PR Reviewer",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = palette.textPrimary
+                                )
+                                Text(
+                                    text = "Введите черновик комментария к Pull Request в поле ниже — AI-ментор оценит тон и предложит более вежливую и точную формулировку.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
+                                )
                             }
                         }
+                    }
 
-                        visiblePrFeedback?.let { fb ->
-                            item {
-                                AiPrReviewEvaluationCard(feedback = fb)
-                            }
+                    if (state.isBusy) {
+                        item {
+                            AiMentorBusyBanner(text = "AI-ментор проверяет тон PR-комментария…")
+                        }
+                    }
+
+                    visiblePrFeedback?.let { fb ->
+                        item {
+                            AiPrReviewEvaluationCard(feedback = fb)
                         }
                     }
                 }

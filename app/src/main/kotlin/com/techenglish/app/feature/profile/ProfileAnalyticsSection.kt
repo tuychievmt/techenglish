@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoMetricTextStyle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
@@ -96,7 +96,7 @@ internal fun ProfileAnalyticsSection(
         val weekly = stats?.weeklyActivity ?: yearly.takeLast(7)
         val monthly = stats?.monthlyActivity ?: yearly.takeLast(30)
 
-        BentoGlassCard {
+        TactileCard {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -173,7 +173,7 @@ private fun ProfileKpiTile(
     badgeBg: Color,
     modifier: Modifier = Modifier
 ) {
-    BentoGlassCard(modifier = modifier) {
+    TactileCard(modifier = modifier) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
