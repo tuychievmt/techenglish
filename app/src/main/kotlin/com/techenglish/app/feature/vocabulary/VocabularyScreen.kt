@@ -2,6 +2,8 @@ package com.techenglish.app.feature.vocabulary
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,9 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ImportExport
-import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -57,14 +57,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.audio.TtsVoiceStatus
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.ConfirmDialog
 import com.techenglish.app.core.designsystem.EmptyStateView
@@ -77,8 +84,6 @@ import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.ProfileAvatarButton
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
-import com.techenglish.app.core.designsystem.Tactile3DButton
-import com.techenglish.app.core.designsystem.TactileButtonTone
 import com.techenglish.app.core.designsystem.TermTitleTextStyle
 import com.techenglish.app.core.designsystem.TtsVoiceStatusBanner
 import com.techenglish.app.core.designsystem.categoryIconVector
@@ -86,7 +91,6 @@ import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.Word
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VocabularyScreen(
     onStartFlashcards: (categoryId: Int?) -> Unit,
@@ -99,6 +103,62 @@ fun VocabularyScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val voiceStatus by viewModel.voiceStatus.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { snackbarHostState.showSnackbar(it) }
+    }
+
+    VocabularyContent(
+        state = state,
+        voiceStatus = voiceStatus,
+        snackbarHostState = snackbarHostState,
+        onStartFlashcards = onStartFlashcards,
+        onOpenAcademicDictionary = onOpenAcademicDictionary,
+        onOpenLanguages = onOpenLanguages,
+        onOpenDeckImportExport = onOpenDeckImportExport,
+        onOpenCommunityDecks = onOpenCommunityDecks,
+        onQueryChange = viewModel::onQueryChange,
+        onQuickFilterSelect = viewModel::onQuickFilterSelect,
+        onCategorySelect = viewModel::onCategorySelect,
+        onSpeak = viewModel::onSpeak,
+        onToggleFavorite = viewModel::onToggleFavorite,
+        onSaveCustomWord = viewModel::onSaveCustomWord,
+        onDeleteCustomWord = viewModel::onDeleteCustomWord,
+        installTtsIntentProvider = { viewModel.audioController.buildInstallTtsVoiceIntent() },
+        onRecheckTtsVoice = { viewModel.audioController.recheckVoiceStatus() }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun VocabularyContent(
+    state: VocabularyUiState,
+    voiceStatus: TtsVoiceStatus,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onStartFlashcards: (categoryId: Int?) -> Unit,
+    onOpenAcademicDictionary: () -> Unit,
+    onOpenLanguages: () -> Unit,
+    onOpenDeckImportExport: () -> Unit,
+    onOpenCommunityDecks: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onQuickFilterSelect: (VocabQuickFilter) -> Unit,
+    onCategorySelect: (Int?) -> Unit,
+    onSpeak: (String) -> Unit,
+    onToggleFavorite: (Word) -> Unit,
+    onSaveCustomWord: (
+        editingWord: Word?,
+        term: String,
+        transcription: String,
+        translation: String,
+        example: String,
+        explanationRu: String,
+        categoryId: Int?,
+        languageId: Int?
+    ) -> Unit,
+    onDeleteCustomWord: (Word) -> Unit,
+    installTtsIntentProvider: () -> android.content.Intent = { android.content.Intent() },
+    onRecheckTtsVoice: () -> Unit = {}
+) {
     val glass = LocalLiquidGlassPalette.current
     val showToast = LocalShowGlassToast.current
     val openProfileSheet = LocalOpenProfileSheet.current
@@ -108,16 +168,11 @@ fun VocabularyScreen(
     var editingWord by remember { mutableStateOf<Word?>(null) }
     var wordPendingDelete by remember { mutableStateOf<Word?>(null) }
     var showToolsSheet by remember { mutableStateOf(false) }
-    var tipDismissed by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { snackbarHostState.showSnackbar(it) }
-    }
 
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36
+            listState.firstVisibleItemIndex > 0
         }
     }
     val fabExpanded by remember {
@@ -135,6 +190,41 @@ fun VocabularyScreen(
                 FrostedLargeTitleTopBar(
                     compactTitle = "Словарь",
                     isScrolled = isScrolled,
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(50))
+                                .clickable(role = Role.Button) { onStartFlashcards(state.selectedCategoryId) }
+                                .semantics { contentDescription = "Повторить карточки SM-2 (${state.dueCount})" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = glass.greenSoft,
+                                border = BorderStroke(1.dp, glass.green.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Style,
+                                        contentDescription = null,
+                                        tint = glass.green,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "SM-2 · ${state.dueCount}",
+                                        style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
+                                        color = glass.green,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    },
                     trailingContent = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -161,7 +251,6 @@ fun VocabularyScreen(
                                 }
                             }
                             ProfileAvatarButton(
-                                initial = "D",
                                 onClick = openProfileSheet,
                                 contentDescription = "Профиль и настройки"
                             )
@@ -223,265 +312,112 @@ fun VocabularyScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(top = 6.dp, bottom = 148.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 1. iOS Large Title Header
-                item {
-                    val subtitleText = buildString {
-                        append(formatCountSpaced(state.words.size))
-                        append(" терминов · к повторению ")
-                        append(state.dueCount)
-                    }
+                // 1. Compact Large Title Header with term count pill
+                item(key = "vocab_header") {
                     LargeTitleHeader(
                         title = "Словарь",
-                        subtitle = subtitleText,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        trailing = {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = glass.cyanSoft,
+                                border = BorderStroke(1.dp, glass.cyan.copy(alpha = 0.28f))
+                            ) {
+                                Text(
+                                    text = "${formatCountSpaced(state.words.size)} слов",
+                                    style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                    color = glass.cyan,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    )
+                }
+
+                // 2. Compact 3-segment mode switcher: Базовый / Академический / Языки
+                item(key = "vocab_mode_switcher") {
+                    DictionaryModeSwitcher(
+                        onOpenAcademicDictionary = onOpenAcademicDictionary,
+                        onOpenLanguages = onOpenLanguages,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
 
-                // 2. Quick SM-2 Review CTA
-                item {
-                    Tactile3DButton(
-                        text = "Повторить карточки",
-                        trailingText = "${state.dueCount}",
-                        leadingIcon = Icons.Rounded.Style,
-                        tone = TactileButtonTone.GREEN,
-                        onClick = { onStartFlashcards(state.selectedCategoryId) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    )
-                }
-
-                // 3. Liquid Glass Search Field with 48.dp Clear Button
-                item {
+                // 3. Compact Liquid Glass Search Field
+                item(key = "vocab_search") {
                     LiquidGlassSearchField(
                         value = state.query,
-                        onValueChange = viewModel::onQueryChange,
+                        onValueChange = onQueryChange,
                         placeholderText = "Поиск термина, перевода или IPA...",
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
 
-                // 4. Horizontal Scrollable Quick & Domain Filters
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        LazyRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(VocabQuickFilter.entries, key = { it.name }) { filter ->
-                                val selected = state.quickFilter == filter
-                                val label = if (filter == VocabQuickFilter.DUE) {
-                                    "${filter.labelRu} (${state.dueCount})"
-                                } else {
-                                    filter.labelRu
-                                }
-                                LiquidGlassFilterChip(
-                                    label = label,
-                                    selected = selected,
-                                    accentColor = glass.cyan,
-                                    accentSoft = glass.cyanSoft,
-                                    onClick = { viewModel.onQuickFilterSelect(filter) }
-                                )
-                            }
-                        }
-
-                        if (state.categories.isNotEmpty()) {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(state.categories, key = { it.id }) { cat ->
-                                    val selected = state.selectedCategoryId == cat.id
-                                    LiquidGlassFilterChip(
-                                        label = cat.name,
-                                        selected = selected,
-                                        accentColor = glass.violet,
-                                        accentSoft = glass.violetSoft,
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = categoryIconVector(cat.icon),
-                                                contentDescription = null,
-                                                tint = if (selected) glass.violet else glass.textSecondary,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                        },
-                                        onClick = { viewModel.onCategorySelect(cat.id) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 5. Academic Technical Dictionary & Languages Strips
-                item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // 4. Single Horizontally Scrollable Filter Chips Row (Quick + Categories)
+                item(key = "vocab_filters") {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        GlassCard(
-                            onClick = onOpenAcademicDictionary,
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = glass.cyanSoft,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.School,
-                                            contentDescription = null,
-                                            tint = glass.cyan,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Academic Technical Dictionary",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = glass.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${formatCountSpaced(state.academicTermCount)} терминов · FTS4",
-                                        style = MonoTagTextStyle,
-                                        color = glass.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = glass.cyan,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                        items(VocabQuickFilter.entries, key = { "quick_${it.name}" }) { filter ->
+                            val selected = state.quickFilter == filter
+                            val label = if (filter == VocabQuickFilter.DUE) {
+                                "${filter.labelRu} (${state.dueCount})"
+                            } else {
+                                filter.labelRu
                             }
+                            LiquidGlassFilterChip(
+                                label = label,
+                                selected = selected,
+                                accentColor = glass.cyan,
+                                accentSoft = glass.cyanSoft,
+                                onClick = { onQuickFilterSelect(filter) }
+                            )
                         }
-
-                        GlassCard(
-                            onClick = onOpenLanguages,
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = glass.violetSoft,
-                                    modifier = Modifier.size(36.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Code,
-                                            contentDescription = null,
-                                            tint = glass.violet,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Языки программирования",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = glass.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${state.languages.size.coerceAtLeast(19)} языков · синтаксис и термины",
-                                        style = MonoTagTextStyle,
-                                        color = glass.textSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = glass.violet,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 6. TTS Voice Status Banner
-                item {
-                    TtsVoiceStatusBanner(
-                        voiceStatus = voiceStatus,
-                        installIntentProvider = { viewModel.audioController.buildInstallTtsVoiceIntent() },
-                        onRecheck = { viewModel.audioController.recheckVoiceStatus() },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                // 7. Dismissible Guide Tip
-                if (!tipDismissed) {
-                    item {
-                        GlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            borderColor = glass.cyan.copy(alpha = 0.35f),
-                            contentPadding = PaddingValues(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = null,
-                                    tint = glass.cyan,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "Нажмите на значок динамика для быстрой озвучки или на карточку для примера и SM-2.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = glass.textSecondary,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = { tipDismissed = true },
-                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                ) {
+                        items(state.categories, key = { "cat_${it.id}" }) { cat ->
+                            val selected = state.selectedCategoryId == cat.id
+                            LiquidGlassFilterChip(
+                                label = cat.name,
+                                selected = selected,
+                                accentColor = glass.violet,
+                                accentSoft = glass.violetSoft,
+                                leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Скрыть подсказку",
-                                        tint = glass.textMuted,
-                                        modifier = Modifier.size(18.dp)
+                                        imageVector = categoryIconVector(cat.icon),
+                                        contentDescription = null,
+                                        tint = if (selected) glass.violet else glass.textSecondary,
+                                        modifier = Modifier.size(15.dp)
                                     )
-                                }
-                            }
+                                },
+                                onClick = { onCategorySelect(cat.id) }
+                            )
                         }
                     }
                 }
 
-                // 8. Term Cards
+                // 5. TTS Voice Status Banner (only shown when voice data needs attention)
+                if (voiceStatus is TtsVoiceStatus.MissingVoiceData ||
+                    voiceStatus is TtsVoiceStatus.Error ||
+                    voiceStatus is TtsVoiceStatus.ReadyOnlineOnly
+                ) {
+                    item(key = "vocab_tts_banner") {
+                        TtsVoiceStatusBanner(
+                            voiceStatus = voiceStatus,
+                            installIntentProvider = installTtsIntentProvider,
+                            onRecheck = onRecheckTtsVoice,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                }
+
+                // 6. Term Cards (starts cleanly in upper half of first screen)
                 if (state.words.isEmpty()) {
-                    item {
+                    item(key = "vocab_empty") {
                         EmptyStateView(
                             title = "Слова не найдены",
                             subtitle = "Попробуйте изменить запрос или добавьте собственный технический термин.",
@@ -499,10 +435,10 @@ fun VocabularyScreen(
                             word = word,
                             onClick = { selectedWord = word },
                             onSpeak = {
-                                viewModel.onSpeak(word.term)
+                                onSpeak(word.term)
                                 showToast("Озвучка: ${word.term}", glass.cyan)
                             },
-                            onToggleFavorite = { viewModel.onToggleFavorite(word) },
+                            onToggleFavorite = { onToggleFavorite(word) },
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
@@ -584,15 +520,15 @@ fun VocabularyScreen(
             WordDetailSheetContent(
                 word = word,
                 onSpeakTerm = {
-                    viewModel.onSpeak(word.term)
+                    onSpeak(word.term)
                     showToast("Озвучка: ${word.term}", glass.cyan)
                 },
                 onSpeakExample = {
-                    viewModel.onSpeak(word.example)
+                    onSpeak(word.example)
                     showToast("Озвучка примера", glass.cyan)
                 },
                 onToggleFavorite = {
-                    viewModel.onToggleFavorite(word)
+                    onToggleFavorite(word)
                     selectedWord = word.copy(isFavorite = !word.isFavorite)
                 },
                 onEdit = if (word.isCustom) {
@@ -619,7 +555,7 @@ fun VocabularyScreen(
             languages = state.languages,
             onDismiss = { showWordEditor = false },
             onSave = { term, ipa, ru, ex, expl, catId, langId ->
-                viewModel.onSaveCustomWord(editingWord, term, ipa, ru, ex, expl, catId, langId)
+                onSaveCustomWord(editingWord, term, ipa, ru, ex, expl, catId, langId)
                 showWordEditor = false
             }
         )
@@ -630,10 +566,83 @@ fun VocabularyScreen(
             title = "Удалить термин?",
             message = "Термин «${target.term}» будет удалён из пользовательского словаря. История занятий сохранится.",
             onConfirm = {
-                viewModel.onDeleteCustomWord(target)
+                onDeleteCustomWord(target)
                 wordPendingDelete = null
             },
             onDismiss = { wordPendingDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun DictionaryModeSwitcher(
+    onOpenAcademicDictionary: () -> Unit,
+    onOpenLanguages: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glass = LocalLiquidGlassPalette.current
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = glass.card,
+        border = BorderStroke(1.dp, glass.border)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ModeSegmentPill(
+                label = "Базовый",
+                isActive = true,
+                onClick = {},
+                modifier = Modifier.weight(1f)
+            )
+            ModeSegmentPill(
+                label = "Академический",
+                isActive = false,
+                onClick = onOpenAcademicDictionary,
+                modifier = Modifier.weight(1f)
+            )
+            ModeSegmentPill(
+                label = "Языки",
+                isActive = false,
+                onClick = onOpenLanguages,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModeSegmentPill(
+    label: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glass = LocalLiquidGlassPalette.current
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = 38.dp)
+            .clip(shape)
+            .background(if (isActive) glass.cyanSoft else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { selected = isActive },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+            color = if (isActive) glass.cyan else glass.textSecondary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
         )
     }
 }
@@ -651,8 +660,8 @@ private fun LiquidGlassSearchField(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        shape = RoundedCornerShape(16.dp),
+            .heightIn(min = 44.dp),
+        shape = RoundedCornerShape(14.dp),
         color = glass.cardSolid,
         border = BorderStroke(
             width = if (isFocused) 1.5.dp else 1.dp,
@@ -662,7 +671,7 @@ private fun LiquidGlassSearchField(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 4.dp),
+                .padding(start = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -670,12 +679,12 @@ private fun LiquidGlassSearchField(
                 imageVector = Icons.Rounded.Search,
                 contentDescription = null,
                 tint = if (isFocused) glass.cyan else glass.textMuted,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 10.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 if (value.isEmpty()) {

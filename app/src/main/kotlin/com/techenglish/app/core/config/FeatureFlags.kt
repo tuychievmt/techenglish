@@ -1,17 +1,20 @@
 package com.techenglish.app.core.config
 
-import com.techenglish.app.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Runtime and remote-toggleable feature flags gating experimental Stage 4B/4C capabilities.
- * Enabled by default in [BuildConfig.DEBUG] so QA/debug builds can exercise all features.
+ * Runtime and remote-toggleable feature flags for Stage 4B/4C modules.
+ * All production-ready sections are enabled by default in both debug and release builds
+ * and can still be disabled remotely via [applyRemoteConfig].
  */
 object FeatureFlags {
-    private val _stage4bEnabled = MutableStateFlow(BuildConfig.DEBUG)
-    private val _stage4cEnabled = MutableStateFlow(BuildConfig.DEBUG)
+    const val DEFAULT_STAGE_4B_ENABLED = true
+    const val DEFAULT_STAGE_4C_ENABLED = true
+
+    private val _stage4bEnabled = MutableStateFlow(DEFAULT_STAGE_4B_ENABLED)
+    private val _stage4cEnabled = MutableStateFlow(DEFAULT_STAGE_4C_ENABLED)
 
     val stage4bEnabledFlow: StateFlow<Boolean> = _stage4bEnabled.asStateFlow()
     val stage4cEnabledFlow: StateFlow<Boolean> = _stage4cEnabled.asStateFlow()
@@ -36,7 +39,7 @@ object FeatureFlags {
     }
 
     fun resetToDefaults() {
-        _stage4bEnabled.value = BuildConfig.DEBUG
-        _stage4cEnabled.value = BuildConfig.DEBUG
+        _stage4bEnabled.value = DEFAULT_STAGE_4B_ENABLED
+        _stage4cEnabled.value = DEFAULT_STAGE_4C_ENABLED
     }
 }

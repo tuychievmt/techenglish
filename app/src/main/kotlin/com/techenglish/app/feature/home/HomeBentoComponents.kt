@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,14 +43,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,8 +63,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,15 +85,11 @@ import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
 import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.SparklineWaveCanvas
 import com.techenglish.app.core.designsystem.Tactile3DButton
 import com.techenglish.app.core.designsystem.TactileButtonTone
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
-import com.techenglish.app.core.designsystem.categoryIconVector
-import com.techenglish.domain.model.CategoryProgress
 import com.techenglish.domain.model.DailyProgress
-import com.techenglish.domain.model.DayActivity
 import com.techenglish.domain.model.Word
 
 internal enum class JourneyNodeKind { DONE, ACTIVE, SECONDARY, CHEST }
@@ -274,36 +269,137 @@ internal fun ActivityRingCanvas(
     }
 }
 
+internal data class SPathCubicSegment(
+    val x1: Float,
+    val y1: Float,
+    val cx1: Float,
+    val cy1: Float,
+    val cx2: Float,
+    val cy2: Float,
+    val x2: Float,
+    val y2: Float
+)
+
+/**
+ * Builds smooth, strictly bounded S-curve cubic Bezier segments in local Canvas coordinates.
+ * Control points sit at `(x1, midY)` and `(x2, midY)` so by the convex hull property the curve
+ * never overshoots or loops outside the node column.
+ */
+internal fun computeSPathSegments(
+    centers: List<Offset>,
+    canvasWidth: Float,
+    horizontalMarginPx: Float = 0f
+): List<SPathCubicSegment> {
+    if (centers.size < 2 || canvasWidth <= 0f) return emptyList()
+    val minX = horizontalMarginPx.coerceIn(0f, canvasWidth / 2f)
+    val maxX = (canvasWidth - minX).coerceAtLeast(minX)
+    return buildList(centers.size - 1) {
+        for (i in 0 until centers.size - 1) {
+            val p1 = centers[i]
+            val p2 = centers[i + 1]
+            val x1 = p1.x.coerceIn(minX, maxX)
+            val x2 = p2.x.coerceIn(minX, maxX)
+            val midY = (p1.y + p2.y) / 2f
+            add(
+                SPathCubicSegment(
+                    x1 = x1,
+                    y1 = p1.y,
+                    cx1 = x1,
+                    cy1 = midY,
+                    cx2 = x2,
+                    cy2 = midY,
+                    x2 = x2,
+                    y2 = p2.y
+                )
+            )
+        }
+    }
+}
+
+private class SPathLocalCoordsCache {
+    var containerCoords: LayoutCoordinates? = null
+    val nodeCoords = mutableMapOf<Int, LayoutCoordinates>()
+    val localCenters = mutableMapOf<Int, Offset>()
+    var version by mutableIntStateOf(0)
+
+    fun updateContainer(coords: LayoutCoordinates, nodeCount: Int) {
+        containerCoords = coords
+        recomputeAll(nodeCount)
+    }
+
+    fun updateNode(index: Int, coords: LayoutCoordinates) {
+        nodeCoords[index] = coords
+        val container = containerCoords ?: return
+        if (!container.isAttached || !coords.isAttached) return
+        val localCenter = container.localPositionOf(
+            coords,
+            Offset(coords.size.width / 2f, coords.size.height / 2f)
+        )
+        val prev = localCenters[index]
+        if (prev == null || (prev - localCenter).getDistanceSquared() > 0.25f) {
+            localCenters[index] = localCenter
+            version++
+        }
+    }
+
+    fun recomputeAll(nodeCount: Int) {
+        val container = containerCoords ?: return
+        if (!container.isAttached) return
+        var changed = false
+        nodeCoords.keys.filter { it >= nodeCount }.forEach {
+            nodeCoords.remove(it)
+            if (localCenters.remove(it) != null) changed = true
+        }
+        for (idx in 0 until nodeCount) {
+            val coords = nodeCoords[idx] ?: continue
+            if (!coords.isAttached) continue
+            val localCenter = container.localPositionOf(
+                coords,
+                Offset(coords.size.width / 2f, coords.size.height / 2f)
+            )
+            val prev = localCenters[idx]
+            if (prev == null || (prev - localCenter).getDistanceSquared() > 0.25f) {
+                localCenters[idx] = localCenter
+                changed = true
+            }
+        }
+        if (changed) version++
+    }
+}
+
 @Composable
 internal fun SPathJourneyMap(
     nodes: List<JourneyNodeSpec>,
     modifier: Modifier = Modifier
 ) {
     val glass = LocalLiquidGlassPalette.current
-    var containerRootPos by remember { mutableStateOf(Offset.Zero) }
-    val nodeRootCenters = remember { mutableStateMapOf<Int, Offset>() }
+    val coordsCache = remember { SPathLocalCoordsCache() }
+    LaunchedEffect(nodes.size) {
+        coordsCache.recomputeAll(nodes.size)
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(top = 14.dp, bottom = 8.dp)
-            .onGloballyPositioned { coords ->
-                val root = coords.positionInRoot()
-                if (containerRootPos != root) containerRootPos = root
-            }
+            .clipToBounds()
+            .onPlaced { coords -> coordsCache.updateContainer(coords, nodes.size) }
     ) {
         Canvas(modifier = Modifier.matchParentSize()) {
-            val points = nodes.indices.mapNotNull { idx ->
-                nodeRootCenters[idx]?.let { centerRoot -> centerRoot - containerRootPos }
-            }
-            if (points.size >= 2) {
+            // Read only inside draw scope so layout coordinate updates invalidate draw, never composition.
+            @Suppress("UNUSED_VARIABLE")
+            val version = coordsCache.version
+            val points = (0 until nodes.size).mapNotNull { idx -> coordsCache.localCenters[idx] }
+            val segments = computeSPathSegments(
+                centers = points,
+                canvasWidth = size.width,
+                horizontalMarginPx = 36.dp.toPx()
+            )
+            if (segments.isNotEmpty()) {
                 val path = Path().apply {
-                    moveTo(points[0].x, points[0].y)
-                    for (i in 0 until points.size - 1) {
-                        val p1 = points[i]
-                        val p2 = points[i + 1]
-                        val midY = (p1.y + p2.y) / 2f
-                        cubicTo(p1.x, midY, p2.x, midY, p2.x, p2.y)
+                    moveTo(segments[0].x1, segments[0].y1)
+                    segments.forEach { seg ->
+                        cubicTo(seg.cx1, seg.cy1, seg.cx2, seg.cy2, seg.x2, seg.y2)
                     }
                 }
                 drawPath(
@@ -326,12 +422,7 @@ internal fun SPathJourneyMap(
             nodes.forEachIndexed { index, spec ->
                 JourneyPathNodeRow(
                     spec = spec,
-                    onNodeCenterPositioned = { rootCenter ->
-                        val prev = nodeRootCenters[index]
-                        if (prev == null || (prev - rootCenter).getDistanceSquared() > 0.25f) {
-                            nodeRootCenters[index] = rootCenter
-                        }
-                    }
+                    onNodePlaced = { nodeCoords -> coordsCache.updateNode(index, nodeCoords) }
                 )
             }
         }
@@ -341,7 +432,7 @@ internal fun SPathJourneyMap(
 @Composable
 private fun JourneyPathNodeRow(
     spec: JourneyNodeSpec,
-    onNodeCenterPositioned: (Offset) -> Unit
+    onNodePlaced: (LayoutCoordinates) -> Unit
 ) {
     val glass = LocalLiquidGlassPalette.current
     val reduceMotion = LocalTechInteractionConfig.current.reduceMotionEnabled
@@ -429,10 +520,7 @@ private fun JourneyPathNodeRow(
         Box(
             modifier = Modifier
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .onGloballyPositioned { coords ->
-                    val root = coords.positionInRoot()
-                    onNodeCenterPositioned(Offset(root.x + coords.size.width / 2f, root.y + coords.size.height / 2f))
-                },
+                .onPlaced(onNodePlaced),
             contentAlignment = Alignment.Center
         ) {
             if (isActive && pulseAlpha > 0.01f) {
@@ -504,101 +592,6 @@ private fun JourneyPathNodeRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@Composable
-internal fun StreakBentoTile(
-    streakDays: Int,
-    bestStreak: Int,
-    last7Days: List<DayActivity>,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-    val fallbackLabels = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
-
-    GlassCard(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        borderColor = glass.amber.copy(alpha = 0.28f),
-        onClick = onClick,
-        contentPadding = PaddingValues(14.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("СЕРИЯ", style = MonoTagTextStyle, color = glass.amber)
-                Surface(shape = CircleShape, color = glass.amberSoft, modifier = Modifier.size(28.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = glass.amber, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("$streakDays дн.", style = MaterialTheme.typography.headlineMedium, color = glass.textPrimary)
-                Text("Рекорд: $bestStreak дн.", style = MaterialTheme.typography.bodySmall, color = glass.textSecondary)
-            }
-
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                for (idx in 0 until 7) {
-                    val day = last7Days.getOrNull(idx)
-                    val label = day?.dayLabel ?: fallbackLabels[idx]
-                    val active = day?.count?.let { it > 0 } ?: (idx < streakDays.coerceAtMost(6))
-                    val isToday = idx == 6
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .width(8.dp)
-                                .height(18.dp)
-                                .clip(CircleShape)
-                                .background(when { active -> glass.amber; isToday -> glass.amberSoft; else -> glass.elevated })
-                                .then(if (isToday && !active) Modifier.border(1.5.dp, glass.amber, CircleShape) else Modifier)
-                        )
-                        Text(label, style = MaterialTheme.typography.labelSmall, color = if (isToday) glass.amber else glass.textSecondary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MasteredBentoTile(
-    learnedCount: Int,
-    weeklyDelta: Int,
-    accuracyPercent: Int,
-    sparkValues: List<Float>,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-
-    GlassCard(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        borderColor = glass.green.copy(alpha = 0.28f),
-        onClick = onClick,
-        contentPadding = PaddingValues(14.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("ОСВОЕНО", style = MonoTagTextStyle, color = glass.green)
-                Surface(shape = RoundedCornerShape(50), color = glass.greenSoft) {
-                    Text("+$weeklyDelta/нед", style = MonoTagTextStyle, color = glass.green, modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp))
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("$learnedCount", style = MaterialTheme.typography.headlineMedium, color = glass.textPrimary)
-                Text("$accuracyPercent% точность", style = MaterialTheme.typography.bodySmall, color = glass.textSecondary)
-            }
-
-            SparklineWaveCanvas(
-                values = sparkValues,
-                lineStartColor = glass.green,
-                lineEndColor = glass.cyan,
-                modifier = Modifier.fillMaxWidth().height(40.dp)
-            )
-        }
     }
 }
 
@@ -718,86 +711,5 @@ internal fun resolveTerminalFileName(word: Word?): String {
         cat.contains("devops") || cat.contains("docker") || cat.contains("cloud") || cat.contains("ci") -> "deploy.yaml"
         cat.contains("test") || cat.contains("qa") || cat.contains("тест") -> "spec.test.ts"
         else -> "example.txt"
-    }
-}
-
-@Composable
-internal fun OfflinePackBentoCard(
-    pack: CategoryProgress,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-    GlassCard(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-        onClick = onClick,
-        contentPadding = PaddingValues(14.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.16f), modifier = Modifier.size(32.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(categoryIconVector(pack.categoryIcon), contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                    }
-                }
-                Surface(shape = RoundedCornerShape(6.dp), color = glass.greenSoft) {
-                    Text("OFFLINE", style = MonoTagTextStyle, color = glass.green, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(pack.categoryName, style = MaterialTheme.typography.titleSmall, color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${pack.learnedWords} / ${pack.totalWords} слов", style = IpaTextStyle, color = glass.textSecondary)
-            }
-            Spacer(Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(glass.elevated)) {
-                Box(modifier = Modifier.fillMaxWidth(pack.progressFraction.coerceIn(0.08f, 1f)).fillMaxHeight().clip(CircleShape).background(accent))
-            }
-        }
-    }
-}
-
-@Composable
-internal fun OfflinePackFallbackCard(
-    title: String,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OfflinePackBentoCard(CategoryProgress(0, title, "code", 100, 80, 60), accent, onClick, modifier)
-}
-
-@Composable
-internal fun CompactModuleTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-    GlassCard(
-        modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 56.dp),
-        cornerRadius = 18.dp,
-        onClick = onClick,
-        contentPadding = PaddingValues(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(shape = RoundedCornerShape(10.dp), color = accent.copy(alpha = 0.16f), modifier = Modifier.size(34.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = glass.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = glass.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
     }
 }

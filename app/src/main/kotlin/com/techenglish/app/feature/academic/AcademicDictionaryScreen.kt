@@ -1,11 +1,8 @@
 package com.techenglish.app.feature.academic
 
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,9 +33,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,11 +53,10 @@ import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
-import com.techenglish.domain.model.AcademicStudyFilter
 
 // ==================== 1. ACADEMIC TECHNICAL DICTIONARY MAIN SCREEN ====================
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcademicDictionaryScreen(
     onBack: () -> Unit,
@@ -145,10 +141,10 @@ fun AcademicDictionaryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
-                contentPadding = navigationBarContentPadding(horizontal = 0.dp, top = 16.dp, extraBottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = navigationBarContentPadding(horizontal = 0.dp, top = 8.dp, extraBottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // 1. Dashboard Summary Header (Total, Studied, Difficult, Favorites, Due, SRS CTA)
+                // 1. Compact Dashboard Summary Strip
                 dashboard?.let { dash ->
                     item {
                         BentoGlassCard(
@@ -156,100 +152,43 @@ fun AcademicDictionaryScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(vertical = 14.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = "База: ${formatCountSpaced(dash.totalVerifiedTerms)} терминов",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "10 категорий · 30 областей · SM-2",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    FilledTonalButton(
-                                        onClick = onOpenAcademicSrs,
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = "SRS (${dash.dueSrsCount})",
-                                            style = MonoTagTextStyle,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-
-                                FlowRow(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 14.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    FilterChip(
-                                        selected = state.filter.onlyFavorites,
-                                        onClick = viewModel::toggleOnlyFavorites,
-                                        label = {
-                                            Text("Избранное (${dash.favoritesCount})", maxLines = 1, softWrap = false)
-                                        }
-                                    )
-                                    FilterChip(
-                                        selected = state.filter.onlyDue,
-                                        onClick = viewModel::toggleOnlyDue,
-                                        label = {
-                                            Text("К повторению (${dash.dueSrsCount})", maxLines = 1, softWrap = false)
-                                        }
-                                    )
-                                    FilterChip(
-                                        selected = state.filter.onlyDifficult,
-                                        onClick = viewModel::toggleOnlyDifficult,
-                                        label = {
-                                            Text("Сложные", maxLines = 1, softWrap = false)
-                                        }
-                                    )
-                                }
-
-                                if (dash.recentlyStudied.isNotEmpty()) {
                                     Text(
-                                        text = "Недавно изученные:",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
+                                        text = "База: ${formatCountSpaced(dash.totalVerifiedTerms)} терминов",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    LazyRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentPadding = PaddingValues(horizontal = 14.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        items(dash.recentlyStudied, key = { it.id }) { recent ->
-                                            AssistChip(
-                                                onClick = { onOpenTermDetail(recent.id) },
-                                                label = {
-                                                    Text(recent.term, style = MonoTagTextStyle, maxLines = 1, softWrap = false)
-                                                }
-                                            )
-                                        }
-                                    }
+                                    Text(
+                                        text = "10 категорий · 30 областей · SM-2",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                FilledTonalButton(
+                                    onClick = onOpenAcademicSrs,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        text = "SRS (${dash.dueSrsCount})",
+                                        style = MonoTagTextStyle,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                         }
@@ -266,7 +205,7 @@ fun AcademicDictionaryScreen(
                     )
                 }
 
-                // 3. Major Categories Horizontal Selector (Edge-to-edge)
+                // 3. Single Horizontally Scrollable Filter Row (Quick + Major Categories)
                 dashboard?.let { dash ->
                     item {
                         LazyRow(
@@ -274,6 +213,33 @@ fun AcademicDictionaryScreen(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            item(key = "quick_favorites") {
+                                FilterChip(
+                                    selected = state.filter.onlyFavorites,
+                                    onClick = viewModel::toggleOnlyFavorites,
+                                    label = {
+                                        Text("Избранное (${dash.favoritesCount})", maxLines = 1, softWrap = false)
+                                    }
+                                )
+                            }
+                            item(key = "quick_due") {
+                                FilterChip(
+                                    selected = state.filter.onlyDue,
+                                    onClick = viewModel::toggleOnlyDue,
+                                    label = {
+                                        Text("К повторению (${dash.dueSrsCount})", maxLines = 1, softWrap = false)
+                                    }
+                                )
+                            }
+                            item(key = "quick_difficult") {
+                                FilterChip(
+                                    selected = state.filter.onlyDifficult,
+                                    onClick = viewModel::toggleOnlyDifficult,
+                                    label = {
+                                        Text("Сложные", maxLines = 1, softWrap = false)
+                                    }
+                                )
+                            }
                             items(dash.majorCategories, key = { it.categoryId }) { cat ->
                                 FilterChip(
                                     selected = state.filter.majorCategory == cat.majorCategory,
@@ -291,8 +257,26 @@ fun AcademicDictionaryScreen(
                     }
                 }
 
-                // 4. Collapsible Advanced Filters (30 Domains, Difficulty, CEFR, POS, Studied/Not Studied)
+                // 4. Collapsible Advanced Filters & Recently Studied
                 if (state.showAdvancedFilters) {
+                    dashboard?.recentlyStudied?.takeIf { it.isNotEmpty() }?.let { recentList ->
+                        item {
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(recentList, key = { it.id }) { recent ->
+                                    AssistChip(
+                                        onClick = { onOpenTermDetail(recent.id) },
+                                        label = {
+                                            Text(recent.term, style = MonoTagTextStyle, maxLines = 1, softWrap = false)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
                     item {
                         AcademicAdvancedFiltersCard(
                             filter = state.filter,

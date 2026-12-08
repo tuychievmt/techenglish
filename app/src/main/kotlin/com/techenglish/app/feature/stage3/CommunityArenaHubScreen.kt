@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.LibraryBooks
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Forum
@@ -44,10 +43,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.config.FeatureFlags
 import com.techenglish.app.core.designsystem.BentoTile
@@ -68,6 +69,7 @@ private data class ArenaBentoEntry(
     val onClick: () -> Unit
 )
 
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun CommunityArenaHubScreen(
     onBack: () -> Unit,
@@ -79,16 +81,48 @@ fun CommunityArenaHubScreen(
     onOpenCrowdsourcePr: () -> Unit,
     onOpenThematicRooms: () -> Unit,
     onOpenPvpDuel: () -> Unit,
-    onOpenPeerReview: () -> Unit
+    onOpenPeerReview: () -> Unit,
+    viewModel: ArenaHubViewModel = hiltViewModel()
 ) {
     val stage4bEnabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
     val stage4cEnabled by FeatureFlags.stage4cEnabledFlow.collectAsStateWithLifecycle()
+    val arenaState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    CommunityArenaHubContent(
+        leagueLabel = arenaState.leagueLabel,
+        stage4bEnabled = stage4bEnabled,
+        stage4cEnabled = stage4cEnabled,
+        onOpenLeaderboards = onOpenLeaderboards,
+        onOpenFriends = onOpenFriends,
+        onOpenCommunityDecks = onOpenCommunityDecks,
+        onOpenSquads = onOpenSquads,
+        onOpenCrowdsourcePr = onOpenCrowdsourcePr,
+        onOpenThematicRooms = onOpenThematicRooms,
+        onOpenPvpDuel = onOpenPvpDuel,
+        onOpenPeerReview = onOpenPeerReview
+    )
+}
+
+@Composable
+internal fun CommunityArenaHubContent(
+    leagueLabel: String,
+    stage4bEnabled: Boolean,
+    stage4cEnabled: Boolean,
+    onOpenLeaderboards: () -> Unit,
+    onOpenFriends: () -> Unit,
+    onOpenCommunityDecks: () -> Unit,
+    onOpenSquads: () -> Unit,
+    onOpenCrowdsourcePr: () -> Unit,
+    onOpenThematicRooms: () -> Unit,
+    onOpenPvpDuel: () -> Unit,
+    onOpenPeerReview: () -> Unit
+) {
     val glass = LocalLiquidGlassPalette.current
     val openProfileSheet = LocalOpenProfileSheet.current
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24
+            listState.firstVisibleItemIndex > 0
         }
     }
 
@@ -96,7 +130,7 @@ fun CommunityArenaHubScreen(
         if (stage4cEnabled) {
             add(
                 ArenaBentoEntry(
-                    title = "PvP 1v1",
+                    title = "PvP 1v1 Дуэли",
                     subtitle = "Дуэль · 60 сек",
                     icon = Icons.Rounded.Bolt,
                     tint = glass.amber,
@@ -104,21 +138,19 @@ fun CommunityArenaHubScreen(
                     onClick = onOpenPvpDuel
                 )
             )
-        }
-        add(
-            ArenaBentoEntry(
-                title = "Лидерборды",
-                subtitle = "Top-10 и Лиги",
-                icon = Icons.Rounded.EmojiEvents,
-                tint = glass.amber,
-                bg = glass.amberSoft,
-                onClick = onOpenLeaderboards
-            )
-        )
-        if (stage4cEnabled) {
             add(
                 ArenaBentoEntry(
-                    title = "Peer Review",
+                    title = "Тематические комнаты",
+                    subtitle = "Чаты WS · 4 канала",
+                    icon = Icons.Rounded.Forum,
+                    tint = glass.cyan,
+                    bg = glass.cyanSoft,
+                    onClick = onOpenThematicRooms
+                )
+            )
+            add(
+                ArenaBentoEntry(
+                    title = "Peer Review Arena",
                     subtitle = "Кейс дня · голос",
                     icon = Icons.Rounded.RateReview,
                     tint = glass.rose,
@@ -130,12 +162,12 @@ fun CommunityArenaHubScreen(
         if (stage4bEnabled) {
             add(
                 ArenaBentoEntry(
-                    title = "AI-ментор",
-                    subtitle = "Интервью и PR",
-                    icon = Icons.Rounded.AutoAwesome,
+                    title = "Отряды (Squads)",
+                    subtitle = "Команда · XP бонус",
+                    icon = Icons.Rounded.Groups,
                     tint = glass.violet,
                     bg = glass.violetSoft,
-                    onClick = onOpenAiMentor
+                    onClick = onOpenSquads
                 )
             )
         }
@@ -156,7 +188,10 @@ fun CommunityArenaHubScreen(
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = glass.amberSoft,
-                            border = BorderStroke(1.dp, glass.amber.copy(alpha = 0.28f))
+                            border = BorderStroke(1.dp, glass.amber.copy(alpha = 0.28f)),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(role = Role.Button, onClick = onOpenLeaderboards)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -170,7 +205,7 @@ fun CommunityArenaHubScreen(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
-                                    text = "Лиги · 16+",
+                                    text = "Лига: $leagueLabel",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = glass.amber,
@@ -189,7 +224,7 @@ fun CommunityArenaHubScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = navigationBarContentPadding(horizontal = 16.dp, top = 4.dp),
+            contentPadding = navigationBarContentPadding(horizontal = 16.dp, top = 10.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
@@ -227,63 +262,10 @@ fun CommunityArenaHubScreen(
                 }
             }
 
-            if (stage4bEnabled || stage4cEnabled) {
-                item {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Арена, WebSockets и AI-практика",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = glass.textPrimary
-                        )
-                        Spacer(modifier = Modifier.size(6.dp))
-                        if (stage4bEnabled) {
-                            CommunityHubRow(
-                                icon = Icons.Rounded.AutoAwesome,
-                                tint = glass.violet,
-                                iconBg = glass.violetSoft,
-                                title = "AI-ментор (Интервью и PR Review)",
-                                subtitle = "Через серверный прокси • Согласие, лимиты, без PII",
-                                onClick = onOpenAiMentor
-                            )
-                        }
-                        if (stage4cEnabled) {
-                            if (stage4bEnabled) HorizontalDivider(color = glass.border)
-                            CommunityHubRow(
-                                icon = Icons.Rounded.Bolt,
-                                tint = glass.amber,
-                                iconBg = glass.amberSoft,
-                                title = "1v1 PvP-дуэли в реальном времени",
-                                subtitle = "60 секунд • 8 серверных вопросов • тренировочный фолбэк 15 с",
-                                onClick = onOpenPvpDuel
-                            )
-                            HorizontalDivider(color = glass.border)
-                            CommunityHubRow(
-                                icon = Icons.Rounded.RateReview,
-                                tint = glass.rose,
-                                iconBg = glass.roseSoft,
-                                title = "Peer Review Arena (Кейс дня)",
-                                subtitle = "Текст или голос ≤ 20 с (TTL 30 дн. в S3/MinIO) и разбор от коллег",
-                                onClick = onOpenPeerReview
-                            )
-                            HorizontalDivider(color = glass.border)
-                            CommunityHubRow(
-                                icon = Icons.Rounded.Forum,
-                                tint = glass.cyan,
-                                iconBg = glass.cyanSoft,
-                                title = "Тематические комнаты (WebSockets)",
-                                subtitle = "#code-review-practice, #daily-standup, #interviews, #backend-english",
-                                onClick = onOpenThematicRooms
-                            )
-                        }
-                    }
-                }
-            }
-
             item {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Рейтинги, друзья и вклад в словарь (16+)",
+                        text = "Рейтинги и сообщество",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = glass.textPrimary
@@ -293,8 +275,8 @@ fun CommunityArenaHubScreen(
                         icon = Icons.Rounded.EmojiEvents,
                         tint = glass.amber,
                         iconBg = glass.amberSoft,
-                        title = "Лидерборды Top-10 и Лиги",
-                        subtitle = "Неделя, Лига, Друзья, Стек • кэш работает офлайн",
+                        title = "Лидерборды",
+                        subtitle = "Top-10 и недельные лиги • офлайн-кэш",
                         onClick = onOpenLeaderboards
                     )
                     HorizontalDivider(color = glass.border)
@@ -302,28 +284,17 @@ fun CommunityArenaHubScreen(
                         icon = Icons.Rounded.Group,
                         tint = glass.green,
                         iconBg = glass.greenSoft,
-                        title = "Друзья, QR-код и лента",
-                        subtitle = "Поиск по @username, пинги 1/24ч, реакции и модерация",
+                        title = "Друзья и лента",
+                        subtitle = "Поиск по @username, QR-код, пинги и реакции",
                         onClick = onOpenFriends
                     )
-                    if (stage4bEnabled) {
-                        HorizontalDivider(color = glass.border)
-                        CommunityHubRow(
-                            icon = Icons.Rounded.Groups,
-                            tint = glass.cyan,
-                            iconBg = glass.cyanSoft,
-                            title = "Учебные отряды (Squads 5–10)",
-                            subtitle = "Недельная цель XP и нерейтинговый бонус-множитель",
-                            onClick = onOpenSquads
-                        )
-                    }
                     HorizontalDivider(color = glass.border)
                     CommunityHubRow(
                         icon = Icons.AutoMirrored.Rounded.LibraryBooks,
                         tint = glass.violet,
                         iconBg = glass.violetSoft,
-                        title = "Колоды сообщества (Community Decks)",
-                        subtitle = "Публикация из «Мои слова», рейтинг и скачивание в 1 тап",
+                        title = "Колоды сообщества",
+                        subtitle = "Публикация, рейтинг и скачивание в 1 тап",
                         onClick = onOpenCommunityDecks
                     )
                     if (stage4bEnabled) {
@@ -332,8 +303,8 @@ fun CommunityArenaHubScreen(
                             icon = Icons.Rounded.WorkspacePremium,
                             tint = glass.green,
                             iconBg = glass.greenSoft,
-                            title = "PR в словарь (Краудсорсинг)",
-                            subtitle = "Допуск Middle+ / 14 дн. / 100 слов • Бейдж Contributor",
+                            title = "Краудсорсинг PR",
+                            subtitle = "Вклад в словарь • Middle+ • бейдж Contributor",
                             onClick = onOpenCrowdsourcePr
                         )
                     }
