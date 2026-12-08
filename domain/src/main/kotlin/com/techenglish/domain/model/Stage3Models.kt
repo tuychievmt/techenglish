@@ -42,7 +42,8 @@ enum class SyncEventType(val canonicalXp: Int, val maxDurationMs: Long = 3_600_0
     CUSTOM_WORD_UPSERT(canonicalXp = 0),
     FAVORITE_TOGGLE(canonicalXp = 0),
     LESSON_NODE_COMPLETED(canonicalXp = 20),
-    DAILY_QUEST_CLAIMED(canonicalXp = 0);
+    DAILY_QUEST_CLAIMED(canonicalXp = 0),
+    TRACK_CHANGED(canonicalXp = 0);
 
     companion object {
         fun fromRaw(raw: String): SyncEventType =

@@ -14,6 +14,7 @@ from app.ai_proxy import (
     MAX_AI_REQUESTS_PER_DAY,
     GeminiAiClient,
     evaluate_interview_answer_async,
+    explain_mistake_async,
     get_daily_ai_limit,
     get_gemini_client,
     review_pr_comment_async,
@@ -22,6 +23,7 @@ from app.config import is_prod_env
 from app.deps import get_current_user, get_db, now_ms, utc_day_str
 from app.models import AiUsageLogRow, UserRow
 from app.redis_client import get_redis_client
+from app.schemas.ai import ExplainMistakeRequest
 from app.schemas.realtime import AiCodeReviewRequest, AiInterviewRequest
 
 router = APIRouter(tags=['ai'])
@@ -235,4 +237,43 @@ async def ai_code_review(
         current_used = redis_count
 
     result["remaining_daily_quota"] = max(0, limit - current_used)
+    return result
+
+
+@router.post("/v1/ai/explain-mistake")
+async def ai_explain_mistake(
+    body: ExplainMistakeRequest,
+    user: UserRow = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    gemini_client: Optional[GeminiAiClient] = Depends(get_gemini_client),
+    redis_client: Any = Depends(get_redis_client),
+):
+    """4.0.0 «Почему? (AI)»: 3–4 sentences on a lesson mistake, under the shared AI rate limits."""
+    limit = get_daily_ai_limit()
+    day = utc_day_str()
+    used_redis, redis_count = _acquire_ai_quota(redis_client, user.id, day, limit)
+    if not used_redis:
+        used_db = await run_in_threadpool(_ai_used_today, db, user.id, day)
+        if used_db >= limit:
+            raise HTTPException(status_code=429, detail="Daily AI request quota exceeded (ФТ-8.3).")
+        redis_count = used_db + 1
+
+    result = await explain_mistake_async(
+        track_id=body.track_id,
+        step_type=body.step_type,
+        prompt_text=body.prompt,
+        user_answer=body.user_answer,
+        correct_answer=body.correct_answer,
+        locale=body.locale,
+        gemini_client=gemini_client,
+    )
+    if _is_fallback_result(result):
+        current_used = _release_ai_quota(redis_client, user.id, day) if used_redis else (redis_count - 1)
+    else:
+        await run_in_threadpool(_record_ai_usage, db, user.id, "EXPLAIN_MISTAKE", day)
+        current_used = redis_count
+
+    result["remaining_daily_quota"] = max(0, limit - current_used)
+    result["track_id"] = body.track_id
+    result["step_type"] = body.step_type
     return result

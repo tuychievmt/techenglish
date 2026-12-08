@@ -52,6 +52,8 @@ class UserRow(Base):
     token_version = Column(Integer, nullable=False, default=0)
     pvp_rating = Column(Integer, nullable=False, default=1000)
     last_active_day = Column(String(16), nullable=False, default="")
+    # 4.0.0: IT track the user follows on the «Путь» tab (restored on a new device via /v1/sync/state).
+    active_track_id = Column(String(32), nullable=True, default="BACKEND", server_default="BACKEND")
     created_at_ms = Column(BigInteger, nullable=False)
 
 
@@ -395,6 +397,42 @@ class ActivityFeedReactionRow(Base):
     event_id = Column(String(64), ForeignKey("activity_feed.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     created_at_ms = Column(BigInteger, nullable=False)
+
+
+class UserTrackNodeProgressRow(Base):
+    """4.0.0: one completed «Путь» node per (user, track, node); fed by LESSON_NODE_COMPLETED sync events."""
+
+    __tablename__ = "user_track_node_progress"
+    __table_args__ = (
+        UniqueConstraint("user_id", "track_id", "node_id", name="uq_track_node_progress_user_track_node"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    track_id = Column(String(32), nullable=False)
+    node_id = Column(String(64), nullable=False)
+    best_accuracy = Column(Integer, nullable=False, default=0)
+    # Epoch milliseconds of the first completion (client time, clamped to server receipt + skew).
+    completed_at = Column(BigInteger, nullable=False)
+    # Epoch milliseconds of the latest completion; drives the once-per-day XP rule for replays.
+    last_completed_at = Column(BigInteger, nullable=False)
+
+
+class UserDailyQuestRow(Base):
+    """4.0.0: daily quest state per (user, quest_date, quest_type); fed by DAILY_QUEST_CLAIMED sync events."""
+
+    __tablename__ = "user_daily_quests"
+    __table_args__ = (
+        UniqueConstraint("user_id", "quest_date", "quest_type", name="uq_daily_quests_user_date_type"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    quest_date = Column(String(10), nullable=False)
+    quest_type = Column(String(32), nullable=False)
+    progress = Column(Integer, nullable=False, default=0)
+    target = Column(Integer, nullable=False, default=1)
+    claimed = Column(Boolean, nullable=False, default=False)
 
 
 def normalize_database_url(database_url: str) -> str:
