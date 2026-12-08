@@ -84,6 +84,69 @@ class ProfileAvatarViewModel @Inject constructor(
 }
 
 // =========================================================================
+// 0. Guest → cloud account progress transfer (ФТ-9.1, TechEnglish 4.0 deferred OAuth)
+// =========================================================================
+
+/** [queuedForBackgroundSync]: the link could not run now, the events stay PENDING in `sync_queue`. */
+data class GuestProgressTransferResult(
+    val transferredEvents: Int,
+    val awardedXp: Int,
+    val queuedForBackgroundSync: Boolean,
+    val messageRu: String
+)
+
+/**
+ * Moves everything a guest earned offline (the lesson-first onboarding lesson, XP, streak, SM-2) into the
+ * freshly signed-in cloud account: sends the pending `sync_queue` outbox to `/v1/auth/guest/link`, retrying
+ * while Render + Neon wake up (502/503/504, «Пробуждаем сервер…»). When the link cannot run now, nothing is
+ * lost: the events stay PENDING and the background sync delivers them.
+ */
+class GuestProgressTransfer @Inject constructor(
+    private val tokenStore: AndroidKeystoreTokenStore,
+    private val syncQueueDao: SyncQueueDao,
+    private val socialCacheDao: SocialCacheDao,
+    private val apiClient: TechEnglishApiClient,
+    private val cloudSyncEngine: CloudSyncEngine
+) {
+
+    suspend fun transfer(nowMillis: Long = System.currentTimeMillis()): GuestProgressTransferResult {
+        val session = tokenStore.sessionFlow.first()
+        if (session.isGuest) {
+            return GuestProgressTransferResult(0, 0, true, "Сначала войдите в аккаунт, чтобы перенести прогресс.")
+        }
+        if (!apiClient.isNetworkAvailable()) {
+            cloudSyncEngine.scheduleBackgroundSync()
+            return GuestProgressTransferResult(0, 0, true, "Офлайн-режим: прогресс перенесётся при появлении сети.")
+        }
+        return try {
+            val pending = syncQueueDao.getPendingSyncEventsBatch(limit = LINK_BATCH_LIMIT)
+            val batch = SyncBatchBodyDto(
+                events = pending.map { row ->
+                    val type = SyncEventType.fromRaw(row.eventType)
+                    SyncEventBodyDto(row.eventId, type.name, type.canonicalXp, row.createdAt, payloadJson = row.payloadJson)
+                }
+            )
+            val res = apiClient.withServerWakeRetry { apiClient.linkGuestProgress(batch) }
+            val doneIds = (res.acceptedEventIds + res.duplicateEventIds).distinct()
+            if (doneIds.isNotEmpty()) syncQueueDao.markSynced(doneIds)
+            socialCacheDao.upsertAccountLink(LocalAccountLinkEntity("guest_local", session.userId, session.provider.name, nowMillis))
+            cloudSyncEngine.scheduleBackgroundSync()
+            GuestProgressTransferResult(doneIds.size, res.awardedXp, false, "Гостевой прогресс объединён (+${res.awardedXp} XP на сервере).")
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (err: Exception) {
+            cloudSyncEngine.scheduleBackgroundSync()
+            val reason = err.toUserMessageRu()
+            GuestProgressTransferResult(0, 0, true, "Не удалось объединить гостевой прогресс: $reason. Он сохранён и синхронизируется позже.")
+        }
+    }
+
+    companion object {
+        const val LINK_BATCH_LIMIT: Int = 100
+    }
+}
+
+// =========================================================================
 // 1. Cloud Account, Outbox Sync, Guest Link & OTA Delivery (ФТ-9.1, 9.2, 9.4, 14.5)
 // =========================================================================
 
@@ -112,7 +175,8 @@ class CloudAccountSyncViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val updateSettings: UpdateSettingsUseCase,
     private val validateSocialActions: ValidateSocialActionsUseCase,
-    private val oauthCallbackHandler: OAuthCallbackHandler
+    private val oauthCallbackHandler: OAuthCallbackHandler,
+    private val guestProgressTransfer: GuestProgressTransfer
 ) : ViewModel() {
 
     private val isBusyFlow = MutableStateFlow(false)
@@ -273,47 +337,13 @@ class CloudAccountSyncViewModel @Inject constructor(
 
     fun linkGuestAccount() {
         viewModelScope.launch {
-            val session = uiState.value.session
-            if (session.isGuest) {
+            if (uiState.value.session.isGuest) {
                 _events.emit("Сначала войдите или зарегистрируйтесь, чтобы привязать гостевой прогресс.")
                 return@launch
             }
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: привязка выполнится при появлении сети.")
-                return@launch
-            }
             isBusyFlow.value = true
-            runCatching {
-                val pending = syncQueueDao.getPendingSyncEventsBatch(limit = 100)
-                val batch = SyncBatchBodyDto(
-                    events = pending.map { row ->
-                        val type = SyncEventType.fromRaw(row.eventType)
-                        SyncEventBodyDto(
-                            eventId = row.eventId,
-                            eventType = type.name,
-                            clientReportedXp = type.canonicalXp,
-                            clientTimestampMs = row.createdAt,
-                            payloadJson = row.payloadJson
-                        )
-                    }
-                )
-                val res = apiClient.linkGuestProgress(batch)
-                val doneIds = (res.acceptedEventIds + res.duplicateEventIds).distinct()
-                if (doneIds.isNotEmpty()) {
-                    syncQueueDao.markSynced(doneIds)
-                }
-                socialCacheDao.upsertAccountLink(
-                    LocalAccountLinkEntity(
-                        localUserId = "guest_local",
-                        remoteUserId = session.userId,
-                        provider = session.provider.name,
-                        linkedAt = System.currentTimeMillis()
-                    )
-                )
-                _events.emit("Гостевой прогресс объединён (+${res.awardedXp} XP на сервере).")
-            }.onFailure { err ->
-                _events.emit("Не удалось объединить гостевой прогресс: ${err.toUserMessageRu()}")
-            }
+            val result = guestProgressTransfer.transfer()
+            _events.emit(result.messageRu)
             isBusyFlow.value = false
         }
     }

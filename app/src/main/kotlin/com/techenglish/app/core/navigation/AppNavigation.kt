@@ -1,35 +1,23 @@
 package com.techenglish.app.core.navigation
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Route
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -41,11 +29,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,18 +45,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.techenglish.app.R
 import com.techenglish.app.core.config.FeatureFlags
 import com.techenglish.app.core.designsystem.AmbientTabAccent
-import com.techenglish.app.core.designsystem.AmbientTopGlow
-import com.techenglish.app.core.designsystem.CapsuleDockItem
-import com.techenglish.app.core.designsystem.FloatingCapsuleNavDock
 import com.techenglish.app.core.designsystem.GlassToastMessage
 import com.techenglish.app.core.designsystem.InAppGlassToast
-import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
 import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
 import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TechBottomBar
+import com.techenglish.app.core.designsystem.TechBottomBarItem
 import com.techenglish.app.core.designsystem.TechEmptyView
 import kotlinx.coroutines.delay
 import com.techenglish.app.feature.academic.AcademicDictionaryScreen
@@ -81,8 +64,14 @@ import com.techenglish.app.feature.documentation.DocReaderScreen
 import com.techenglish.app.feature.documentation.DocumentationListScreen
 import com.techenglish.app.feature.home.HomeScreen
 import com.techenglish.app.feature.listening.ListeningScreen
+import com.techenglish.app.feature.onboarding.FirstStreakCelebrationScreen
+import com.techenglish.app.feature.onboarding.LessonRoute
 import com.techenglish.app.feature.onboarding.OnboardingAuthScreen
+import com.techenglish.app.feature.onboarding.OnboardingFlowScreen
+import com.techenglish.app.feature.onboarding.OnboardingGateViewModel
+import com.techenglish.app.feature.onboarding.OnboardingLessonBridgeScreen
 import com.techenglish.app.feature.onboarding.OnboardingProfileSetupScreen
+import com.techenglish.app.feature.onboarding.SaveProgressAuthScreen
 import com.techenglish.app.feature.profile.ProfileScreen
 import com.techenglish.app.feature.programming.CodeBreakdownScreen
 import com.techenglish.app.feature.programming.LanguageComparisonScreen
@@ -114,14 +103,28 @@ import com.techenglish.app.feature.vocabulary.FlashcardsScreen
 import com.techenglish.app.feature.vocabulary.VocabularyScreen
 
 object Routes {
+    // TechEnglish 4.0 lesson-first onboarding (Фаза 3)
+    const val ONBOARDING = "onboarding"
+    const val FIRST_STREAK = "first_streak?xp={xp}&streak={streak}"
+    const val SAVE_PROGRESS = "save_progress"
+    const val LESSON = LessonRoute.PATTERN
+
+    // Legacy sign-in for «У МЕНЯ УЖЕ ЕСТЬ АККАУНТ» and the v3 profile form
     const val ONBOARDING_AUTH = "onboarding_auth"
     const val ONBOARDING_PROFILE_SETUP = "onboarding_profile_setup"
 
-    const val HOME = "home"
-    const val VOCABULARY = "vocabulary"
+    // 5 tabs of the flat TechBottomBar (docs/techenglish_4_0_0.md §1 «Информационная архитектура»)
+    const val PATH = "path"
+    const val REFERENCE = "reference"
+    const val ARENA = "arena"
+    const val MENTOR = "mentor"
+    const val PROFILE = "profile"
+
+    // v3 names kept for the screens and tests that still use them
+    const val HOME = PATH
+    const val VOCABULARY = REFERENCE
     const val LANGUAGES = "languages"
     const val PRACTICE = "practice"
-    const val PROFILE = "profile"
 
     const val FLASHCARDS = "flashcards?categoryId={categoryId}"
     const val LANGUAGE_DETAIL = "language_detail/{languageId}"
@@ -144,7 +147,7 @@ object Routes {
     const val DECK_IMPORT_EXPORT = "deck_import_export"
 
     // Stage 3 cloud, sync, social & OTA (ФТ-9 — ФТ-12, ФТ-14.5)
-    const val COMMUNITY_ARENA_HUB = "community_arena_hub"
+    const val COMMUNITY_ARENA_HUB = ARENA
     const val CLOUD_ACCOUNT_SYNC = "cloud_account_sync"
     const val DEVELOPER_CARD = "developer_card"
     const val LEADERBOARDS = "leaderboards"
@@ -155,7 +158,10 @@ object Routes {
     const val COMMUNITY_DECKS = "community_decks"
 
     // Stage 4B AI Mentor Proxy, Squads & Dictionary Crowdsourcing (ФТ-8.1–8.3, ФТ-14.3–14.4)
-    const val AI_MENTOR = "ai_mentor"
+    const val AI_MENTOR = MENTOR
+
+    /** v3 push / shortcut destination string of the mentor tab. */
+    const val LEGACY_AI_MENTOR = "ai_mentor"
     const val SQUADS_HUB = "squads_hub"
     const val CROWDSOURCE_PR = "crowdsource_pr"
 
@@ -163,6 +169,10 @@ object Routes {
     const val THEMATIC_ROOMS = "thematic_rooms"
     const val PVP_DUEL = "pvp_duel"
     const val PEER_REVIEW_ARENA = "peer_review_arena"
+
+    val ONBOARDING_ROUTES: Set<String> = setOf(ONBOARDING, FIRST_STREAK, SAVE_PROGRESS, LESSON, ONBOARDING_AUTH, ONBOARDING_PROFILE_SETUP)
+
+    fun firstStreak(xp: Int, streakDays: Int): String = "first_streak?xp=$xp&streak=$streakDays"
 
     fun comments(targetType: String, targetId: Int, targetTitle: String = ""): String =
         "comments/$targetType/$targetId?targetTitle=${android.net.Uri.encode(targetTitle)}"
@@ -186,18 +196,24 @@ val LocalOpenProfileSheet = staticCompositionLocalOf<() -> Unit> { {} }
 enum class BottomNavTab(
     val route: String,
     val labelRu: String,
-    @StringRes val labelRes: Int,
     val icon: ImageVector
 ) {
-    HOME(Routes.HOME, "Путь", R.string.nav_home, Icons.Rounded.Route),
-    VOCABULARY(Routes.VOCABULARY, "Словарь", R.string.nav_vocabulary, Icons.Rounded.MenuBook),
-    PRACTICE(Routes.PRACTICE, "Практика", R.string.nav_practice, Icons.Rounded.Code),
-    ARENA(Routes.COMMUNITY_ARENA_HUB, "Арена", R.string.nav_arena, Icons.Rounded.EmojiEvents),
-    MENTOR(Routes.AI_MENTOR, "Ментор", R.string.nav_mentor, Icons.Rounded.AutoAwesome)
+    PATH(Routes.PATH, "Путь", Icons.Rounded.Route),
+    REFERENCE(Routes.REFERENCE, "Справочник", Icons.AutoMirrored.Rounded.MenuBook),
+    ARENA(Routes.ARENA, "Арена", Icons.Rounded.EmojiEvents),
+    MENTOR(Routes.MENTOR, "Ментор", Icons.Rounded.SmartToy),
+    PROFILE(Routes.PROFILE, "Профиль", Icons.Rounded.Person);
+
+    fun toBarItem(): TechBottomBarItem = TechBottomBarItem(route = route, label = labelRu, icon = icon)
 }
 
+/**
+ * New users start the lesson-first onboarding (OAuth is offered only after the first lesson and streak);
+ * users with a finished setup go straight to «Путь», where [OnboardingGateViewModel] asks v3.2.2 users
+ * without an IT track the single track question.
+ */
 fun resolveStartDestination(isInitialSetupCompleted: Boolean): String =
-    if (isInitialSetupCompleted) Routes.HOME else Routes.ONBOARDING_AUTH
+    if (isInitialSetupCompleted) Routes.PATH else Routes.ONBOARDING
 
 internal fun resolveAmbientAccent(route: String?): AmbientTabAccent = when (route) {
     Routes.VOCABULARY,
@@ -236,10 +252,9 @@ internal fun resolveAmbientAccent(route: String?): AmbientTabAccent = when (rout
     else -> AmbientTabAccent.PATH
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TechEnglishNavShell(
-    startDestination: String = Routes.HOME,
+    startDestination: String = Routes.PATH,
     openFlashcardsOnLaunch: Boolean = false,
     pendingDestination: String? = null,
     onDestinationConsumed: () -> Unit = {}
@@ -249,10 +264,9 @@ fun TechEnglishNavShell(
     val currentDestination = backStackEntry?.destination
     val topLevelRoutes = remember { BottomNavTab.entries.map { it.route }.toSet() }
     val showBottomBar = currentDestination?.route in topLevelRoutes
-    val glass = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     val reduceMotion = LocalTechInteractionConfig.current.reduceMotionEnabled
 
-    var showProfileSheet by remember { mutableStateOf(false) }
     var currentToast by remember { mutableStateOf<GlassToastMessage?>(null) }
     val showGlassToast: (String, Color?) -> Unit = remember {
         { text, accent ->
@@ -271,25 +285,9 @@ fun TechEnglishNavShell(
         }
     }
 
-    val bgScale by animateFloatAsState(
-        targetValue = if (showProfileSheet && !reduceMotion) 0.93f else 1f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f),
-        label = "profile_sheet_bg_scale"
-    )
-    val bgCorner by animateDpAsState(
-        targetValue = if (showProfileSheet && !reduceMotion) 26.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f),
-        label = "profile_sheet_bg_corner"
-    )
-    val bgTranslateY by animateFloatAsState(
-        targetValue = if (showProfileSheet && !reduceMotion) 10f else 0f,
-        animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f),
-        label = "profile_sheet_bg_translate_y"
-    )
-
     LaunchedEffect(openFlashcardsOnLaunch, pendingDestination, currentDestination?.route) {
         val currentRoute = currentDestination?.route ?: return@LaunchedEffect
-        if (currentRoute == Routes.ONBOARDING_AUTH || currentRoute == Routes.ONBOARDING_PROFILE_SETUP) {
+        if (currentRoute in Routes.ONBOARDING_ROUTES) {
             return@LaunchedEffect
         }
         val target = pendingDestination ?: if (openFlashcardsOnLaunch) "flashcards" else null
@@ -300,19 +298,20 @@ fun TechEnglishNavShell(
                 Routes.FRIENDS_HUB -> navController.navigate(Routes.FRIENDS_HUB) { launchSingleTop = true }
                 Routes.PVP_DUEL -> if (FeatureFlags.stage4cEnabled) navController.navigate(Routes.PVP_DUEL) { launchSingleTop = true }
                 Routes.THEMATIC_ROOMS -> if (FeatureFlags.stage4cEnabled) navController.navigate(Routes.THEMATIC_ROOMS) { launchSingleTop = true }
-                Routes.AI_MENTOR -> if (FeatureFlags.stage4bEnabled) navController.navigate(Routes.AI_MENTOR) { launchSingleTop = true }
+                Routes.MENTOR, Routes.LEGACY_AI_MENTOR ->
+                    if (FeatureFlags.stage4bEnabled) navController.navigate(Routes.MENTOR) { launchSingleTop = true }
             }
             onDestinationConsumed()
         }
     }
 
     fun navigateTopLevel(route: String) {
-        // After onboarding the graph start (onboarding_auth) is no longer on the back stack, and popUpTo
+        // After onboarding the graph start is no longer on the back stack, and popUpTo
         // to it would be ignored: anchor the tabs on «Путь» instead so every tab switch behaves the same.
-        val homeOnBackStack = runCatching { navController.getBackStackEntry(Routes.HOME) }.isSuccess
+        val pathOnBackStack = runCatching { navController.getBackStackEntry(Routes.PATH) }.isSuccess
         navController.navigate(route) {
-            if (homeOnBackStack) {
-                popUpTo(Routes.HOME) { saveState = true }
+            if (pathOnBackStack) {
+                popUpTo(Routes.PATH) { saveState = true }
             } else {
                 popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             }
@@ -323,6 +322,14 @@ fun TechEnglishNavShell(
 
     fun navigateSafe(route: String) {
         navController.navigate(route) { launchSingleTop = true }
+    }
+
+    /** Leaves the onboarding for good: «Путь» becomes the only entry of the back stack. */
+    fun navigateToPathClearingStack() {
+        navController.navigate(Routes.PATH) {
+            popUpTo(navController.graph.id) { inclusive = true }
+            launchSingleTop = true
+        }
     }
 
     fun safePopBack() {
@@ -338,29 +345,23 @@ fun TechEnglishNavShell(
             current?.lifecycle?.currentState == androidx.lifecycle.Lifecycle.State.RESUMED &&
             navController.popBackStack()
         if (!popped) {
-            navigateTopLevel(Routes.HOME)
+            navigateTopLevel(Routes.PATH)
         }
     }
 
-    val dockLabels = BottomNavTab.entries.map { stringResource(it.labelRes) }
-    val dockItems = remember(dockLabels, glass) {
-        BottomNavTab.entries.mapIndexed { idx, tab ->
-            val activeColor = when (tab) {
-                BottomNavTab.HOME -> glass.green
-                BottomNavTab.VOCABULARY -> glass.cyan
-                BottomNavTab.PRACTICE -> glass.cyan
-                BottomNavTab.ARENA -> glass.amber
-                BottomNavTab.MENTOR -> glass.violet
+    // v3.2.2 users land on «Путь» with a finished setup: ask only for the IT track when none is chosen yet.
+    val onboardingGate: OnboardingGateViewModel = hiltViewModel()
+    LaunchedEffect(currentDestination?.route) {
+        if (currentDestination?.route == Routes.PATH && onboardingGate.needsTrackPick()) {
+            navController.navigate(Routes.ONBOARDING) {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
             }
-            CapsuleDockItem(
-                route = tab.route,
-                label = dockLabels[idx],
-                icon = tab.icon,
-                activeColor = activeColor
-            )
         }
     }
-    val activeDockRoute = BottomNavTab.entries
+
+    val barItems = remember { BottomNavTab.entries.map { it.toBarItem() } }
+    val activeTabRoute = BottomNavTab.entries
         .firstOrNull { tab -> currentDestination?.hierarchy?.any { it.route == tab.route } == true }
         ?.route
     val avatarViewModel: ProfileAvatarViewModel = hiltViewModel()
@@ -368,36 +369,24 @@ fun TechEnglishNavShell(
 
     CompositionLocalProvider(
         LocalShowGlassToast provides showGlassToast,
-        LocalOpenProfileSheet provides { showProfileSheet = true },
+        LocalOpenProfileSheet provides { navigateTopLevel(Routes.PROFILE) },
         LocalProfileAvatarInitial provides avatarInitial
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(glass.canvas)
+                .background(palette.bgCanvas)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = bgScale
-                        scaleY = bgScale
-                        translationY = bgTranslateY * density
-                        shape = RoundedCornerShape(bgCorner)
-                        clip = showProfileSheet || bgCorner > 0.5.dp
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                    }
-                    .background(glass.canvas)
-            ) {
                 Scaffold(
-                    containerColor = Color.Transparent,
+                    containerColor = palette.bgCanvas,
                     bottomBar = {
-                        FloatingCapsuleNavDock(
-                            items = dockItems,
-                            selectedRoute = activeDockRoute,
-                            onSelect = { item -> navigateTopLevel(item.route) },
-                            visible = showBottomBar
-                        )
+                        if (showBottomBar) {
+                            TechBottomBar(
+                                items = barItems,
+                                selectedRoute = activeTabRoute,
+                                onSelect = { item -> navigateTopLevel(item.route) }
+                            )
+                        }
                     }
                 ) { innerPadding ->
                     NavHost(
@@ -412,27 +401,78 @@ fun TechEnglishNavShell(
                         popEnterTransition = { navEnterTransition(reduceMotion) },
                         popExitTransition = { navExitTransition(reduceMotion) }
                     ) {
-            screen(Routes.ONBOARDING_AUTH) {
-                OnboardingAuthScreen(
-                    onNavigateToProfileSetup = { navigateSafe(Routes.ONBOARDING_PROFILE_SETUP) },
-                    onNavigateToHome = {
-                        navController.navigate(Routes.HOME) {
-                            popUpTo(Routes.ONBOARDING_AUTH) { inclusive = true }
+            screen(Routes.ONBOARDING) {
+                OnboardingFlowScreen(
+                    onNavigateToLesson = { route -> navigateSafe(route) },
+                    onNavigateToSignIn = { navigateSafe(Routes.ONBOARDING_AUTH) },
+                    onNavigateToSaveProgress = {
+                        navController.navigate(Routes.SAVE_PROGRESS) {
+                            popUpTo(Routes.ONBOARDING) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPath = { navigateToPathClearingStack() }
+                )
+            }
+
+            screen(
+                route = Routes.LESSON,
+                arguments = listOf(
+                    navArgument(LessonRoute.ARG_TRACK_ID) { type = NavType.StringType },
+                    navArgument(LessonRoute.ARG_NODE_ID) { type = NavType.StringType },
+                    navArgument(LessonRoute.ARG_IS_ONBOARDING) { type = NavType.BoolType; defaultValue = false }
+                )
+            ) {
+                // Phase 4 replaces this bridge with feature/lesson/LessonScreen on the same LessonRoute contract.
+                OnboardingLessonBridgeScreen(
+                    onFinished = { xp, streak, isOnboarding ->
+                        if (isOnboarding) {
+                            navController.navigate(Routes.firstStreak(xp, streak)) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        } else {
+                            navigateBackOrHome()
+                        }
+                    },
+                    onClose = { navigateBackOrHome() }
+                )
+            }
+
+            screen(
+                route = Routes.FIRST_STREAK,
+                arguments = listOf(
+                    navArgument("xp") { type = NavType.IntType; defaultValue = 0 },
+                    navArgument("streak") { type = NavType.IntType; defaultValue = 1 }
+                )
+            ) { entry ->
+                FirstStreakCelebrationScreen(
+                    xpEarned = entry.arguments?.getInt("xp") ?: 0,
+                    streakDays = entry.arguments?.getInt("streak") ?: 1,
+                    onContinue = {
+                        navController.navigate(Routes.SAVE_PROGRESS) {
+                            popUpTo(navController.graph.id) { inclusive = true }
                             launchSingleTop = true
                         }
                     }
                 )
             }
 
+            screen(Routes.SAVE_PROGRESS) {
+                SaveProgressAuthScreen(onNavigateToPath = { navigateToPathClearingStack() })
+            }
+
+            screen(Routes.ONBOARDING_AUTH) {
+                OnboardingAuthScreen(
+                    onNavigateToProfileSetup = { navigateSafe(Routes.ONBOARDING_PROFILE_SETUP) },
+                    onNavigateToHome = { navigateToPathClearingStack() }
+                )
+            }
+
             screen(Routes.ONBOARDING_PROFILE_SETUP) {
                 OnboardingProfileSetupScreen(
                     onBack = { safePopBack() },
-                    onSetupCompleted = {
-                        navController.navigate(Routes.HOME) {
-                            popUpTo(navController.graph.id) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    onSetupCompleted = { navigateToPathClearingStack() }
                 )
             }
 
@@ -444,7 +484,7 @@ fun TechEnglishNavShell(
                     onOpenLanguages = { navigateSafe(Routes.LANGUAGES) },
                     onOpenCompare = { navigateSafe(Routes.languageCompare(1, 8)) },
                     onOpenDocs = { navigateSafe(Routes.DOCS_LIST) },
-                    onOpenScenarios = { navigateTopLevel(Routes.PRACTICE) },
+                    onOpenScenarios = { navigateSafe(Routes.PRACTICE) },
                     onOpenListening = { navigateSafe(Routes.LISTENING) },
                     onOpenStatistics = { navigateSafe(Routes.STATISTICS) },
                     onOpenLeaderboards = { navigateSafe(Routes.LEADERBOARDS) },
@@ -711,7 +751,6 @@ fun TechEnglishNavShell(
             }
         }
     }
-            }
 
             InAppGlassToast(
                 message = currentToast,
@@ -720,43 +759,6 @@ fun TechEnglishNavShell(
                     .statusBarsPadding()
                     .padding(top = 56.dp, start = 16.dp, end = 16.dp)
             )
-
-            if (showProfileSheet) {
-                val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-                ModalBottomSheet(
-                    onDismissRequest = { showProfileSheet = false },
-                    sheetState = sheetState,
-                    containerColor = glass.cardSolid,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    dragHandle = { BottomSheetDefaults.DragHandle(color = glass.borderStrong) }
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(0.92f)
-                    ) {
-                        ProfileScreen(
-                            onOpenStatistics = {
-                                showProfileSheet = false
-                                navigateSafe(Routes.STATISTICS)
-                            },
-                            onOpenCloudSync = {
-                                showProfileSheet = false
-                                navigateSafe(Routes.CLOUD_ACCOUNT_SYNC)
-                            },
-                            onOpenDeveloperCard = {
-                                showProfileSheet = false
-                                navigateSafe(Routes.DEVELOPER_CARD)
-                            },
-                            onOpenCommunityArenaHub = {
-                                showProfileSheet = false
-                                navigateTopLevel(Routes.COMMUNITY_ARENA_HUB)
-                            }
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -775,8 +777,8 @@ private fun navExitTransition(reduceMotion: Boolean): ExitTransition =
 const val NAV_DESTINATION_SURFACE_TAG = "nav_destination_surface"
 
 /**
- * Registers a destination whose content sits on an opaque [MaterialTheme.colorScheme.background] base
- * with its own [AmbientTopGlow], so during transitions screens cover each other instead of showing through.
+ * Registers a destination whose content sits on the opaque Flat Tactile canvas (#131F24 in the default theme),
+ * so during the 90/210 ms fade-through screens cover each other instead of showing through ("ghosts").
  */
 private fun NavGraphBuilder.screen(
     route: String,
@@ -791,16 +793,15 @@ private fun NavGraphBuilder.screen(
 
 @Composable
 internal fun OpaqueDestinationSurface(
-    accent: AmbientTabAccent,
+    @Suppress("UNUSED_PARAMETER") accent: AmbientTabAccent,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(TactileTheme.palette.bgCanvas)
             .testTag(NAV_DESTINATION_SURFACE_TAG)
     ) {
-        AmbientTopGlow(accent = accent, modifier = Modifier.align(Alignment.TopCenter))
         content()
     }
 }
