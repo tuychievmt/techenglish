@@ -82,6 +82,7 @@ fun LanguagesCatalogScreen(
     onOpenLanguage: (Int) -> Unit,
     onOpenCompare: (Int, Int) -> Unit,
     onBack: (() -> Unit)? = null,
+    embeddedInReferenceHub: Boolean = false,
     viewModel: LanguagesCatalogViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,18 +90,19 @@ fun LanguagesCatalogScreen(
 
     AuroraScreenContainer {
         if (state.isLoading) {
-            SkeletonListPlaceholder(modifier = Modifier.statusBarsPadding())
+            SkeletonListPlaceholder(modifier = if (embeddedInReferenceHub) Modifier else Modifier.statusBarsPadding())
             return@AuroraScreenContainer
         }
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .then(if (embeddedInReferenceHub) Modifier else Modifier.statusBarsPadding()),
             contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item {
+            if (!embeddedInReferenceHub) {
+                item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -155,6 +157,7 @@ fun LanguagesCatalogScreen(
                         Text("Сравнить", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                     }
                 }
+            }
             }
 
             item {

@@ -73,11 +73,11 @@ import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.ComboStreakBanner
 import com.techenglish.app.core.designsystem.EmptyStateView
-import com.techenglish.app.core.designsystem.GlassCard
+import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.HighlightedExampleQuoteCard
 import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
@@ -104,7 +104,7 @@ fun FlashcardsScreen(
     val voiceStatus by viewModel.voiceStatus.collectAsStateWithLifecycle()
     val haptics = rememberTechHaptics()
     val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val showToast = LocalShowTactileToast.current
 
     val hasActiveSession = !state.isLoading && !state.isSessionFinished && state.currentWord != null
     var showExitSheet by remember { mutableStateOf(false) }
@@ -738,7 +738,7 @@ private fun SessionCompletedCard(
 ) {
     val glass = LocalLiquidGlassPalette.current
     val accuracy = if (reviewed == 0) 0 else (correct * 100) / reviewed
-    GlassCard(
+    TactileCard(
         modifier = Modifier.fillMaxWidth(),
         borderColor = glass.green.copy(alpha = 0.45f),
         contentPadding = PaddingValues(24.dp)

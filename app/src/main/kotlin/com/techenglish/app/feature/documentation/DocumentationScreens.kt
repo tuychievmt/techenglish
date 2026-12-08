@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun DocumentationListScreen(
     onBack: () -> Unit,
     onOpenArticle: (Int) -> Unit,
+    embeddedInReferenceHub: Boolean = false,
     viewModel: DocListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,14 +108,16 @@ fun DocumentationListScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Техническая документация") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+            if (!embeddedInReferenceHub) {
+                TopAppBar(
+                    title = { Text("Техническая документация") },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     ) { padding ->
         if (state.isLoading) {

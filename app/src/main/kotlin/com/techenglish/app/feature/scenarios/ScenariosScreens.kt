@@ -62,19 +62,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.BentoTile
 import com.techenglish.app.core.designsystem.EmptyStateView
-import com.techenglish.app.core.designsystem.FrostedLargeTitleTopBar
-import com.techenglish.app.core.designsystem.GlassCard
-import com.techenglish.app.core.designsystem.LargeTitleHeader
 import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
 import com.techenglish.app.core.designsystem.Tactile3DButton
+import com.techenglish.app.core.designsystem.TactileActionTile
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileButtonTone
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.ScenarioType
@@ -96,7 +96,7 @@ fun PracticeHubScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val showToast = LocalShowTactileToast.current
     val openProfileSheet = LocalOpenProfileSheet.current
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -122,11 +122,11 @@ fun PracticeHubScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            FrostedLargeTitleTopBar(
+            TactileTopBar(
                 compactTitle = "Практика",
                 isScrolled = isScrolled,
                 trailingContent = {
-                    ProfileAvatarButton(onClick = openProfileSheet)
+                    TactileAvatarBadge(onClick = openProfileSheet)
                 }
             )
 
@@ -145,7 +145,7 @@ fun PracticeHubScreen(
             ) {
                 // 0. Large Title Header
                 item(key = "practice_header") {
-                    LargeTitleHeader(
+                    TactileHeader(
                         title = "Практика",
                         subtitle = "Инженерные тренажёры",
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -170,7 +170,7 @@ fun PracticeHubScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Debug Log",
                                 subtitle = "Deadlock & OOM",
                                 icon = Icons.Rounded.BugReport,
@@ -179,7 +179,7 @@ fun PracticeHubScreen(
                                 onClick = onOpenDebugTheLog,
                                 modifier = Modifier.weight(1f)
                             )
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Документация",
                                 subtitle = "166 статей · глоссарий",
                                 icon = Icons.AutoMirrored.Rounded.MenuBook,
@@ -193,7 +193,7 @@ fun PracticeHubScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Блиц 60 сек",
                                 subtitle = "Таймер и комбо",
                                 icon = Icons.Rounded.Bolt,
@@ -202,7 +202,7 @@ fun PracticeHubScreen(
                                 onClick = onOpenTimeAttack,
                                 modifier = Modifier.weight(1f)
                             )
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Сценарии",
                                 subtitle = "PR Review & Standup",
                                 icon = Icons.Rounded.Forum,
@@ -467,7 +467,7 @@ private fun CompactTrainerCard(
     modifier: Modifier = Modifier
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 56.dp),
         cornerRadius = 18.dp,
         onClick = onClick,
@@ -519,7 +519,7 @@ private fun ScenarioCard(
     onClick: () -> Unit
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 56.dp),
@@ -574,7 +574,7 @@ private fun WorkPhraseCard(
     onSave: () -> Unit
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = Modifier.fillMaxWidth(),
         cornerRadius = 20.dp,
         contentPadding = PaddingValues(14.dp)

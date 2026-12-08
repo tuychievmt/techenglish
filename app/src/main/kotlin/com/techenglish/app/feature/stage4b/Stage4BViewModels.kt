@@ -71,7 +71,8 @@ data class AiMentorUiState(
     val isBusy: Boolean = false,
     val errorMessage: String? = null,
     val interviewSubmitSuccessSeq: Int = 0,
-    val prSubmitSuccessSeq: Int = 0
+    val prSubmitSuccessSeq: Int = 0,
+    val pendingExplainPrompt: String? = null
 )
 
 @HiltViewModel
@@ -111,10 +112,31 @@ class AiMentorViewModel @Inject constructor(
 
     fun acceptAiConsent() {
         viewModelScope.launch {
-            internalState.update { it.copy(consentAccepted = true, errorMessage = null) }
+            val pending = internalState.value.pendingExplainPrompt
+            internalState.update { it.copy(consentAccepted = true, errorMessage = null, pendingExplainPrompt = null) }
             updateSettings.setAiConsentAccepted(true)
             refreshQuota()
             _events.emit("Согласие сохранено. Текст очищается от PII, аудио не сохраняется.")
+            if (!pending.isNullOrBlank()) {
+                submitInterviewAnswer(pending)
+            }
+        }
+    }
+
+    fun submitExplainMistake(prompt: String) {
+        val clean = prompt.trim()
+        if (clean.isBlank()) return
+        internalState.update {
+            it.copy(
+                selectedTabIndex = 0,
+                currentQuestionEn = clean,
+                errorMessage = null
+            )
+        }
+        if (uiState.value.consentAccepted) {
+            submitInterviewAnswer(clean)
+        } else {
+            internalState.update { it.copy(pendingExplainPrompt = clean) }
         }
     }
 

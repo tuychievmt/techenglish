@@ -63,29 +63,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@Deprecated("Replaced by Flat Tactile Dark 4.0 surfaces; removed in Phase 5.")
-enum class AmbientTabAccent { PATH, DICTIONARY, PRACTICE, ARENA, MENTOR }
-
-/** No-op compatibility shim: specular edges are banned in Flat Tactile Dark 4.0. */
-internal fun Modifier.topSpecularEdge(
-    color: Color,
-    horizontalInset: Dp = 12.dp
-): Modifier = this
-
-/** Compatibility delegate to [flatTactileLip]. */
-internal fun Modifier.tactile3DLip(
-    lipColor: Color,
-    cornerRadius: Dp,
-    lipDepth: Dp = 4.dp
-): Modifier = flatTactileLip(lipColor = lipColor, cornerRadius = cornerRadius, lipDepth = lipDepth)
-
 /**
- * Legacy compatibility wrapper rendered as a strictly opaque matte Flat Tactile Dark card
- * with a crisp 2.dp border (no shadows, no blur, no translucent fill).
+ * Strictly opaque matte Flat Tactile Dark card with a crisp 2.dp border (no shadows, no blur, no translucent fill).
  */
-@Deprecated("Use Flat Tactile Dark surfaces with TactileTheme.palette; removed in Phase 5.")
 @Composable
-fun GlassCard(
+fun TactileCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
     containerColor: Color? = null,
@@ -96,7 +78,7 @@ fun GlassCard(
 ) {
     val palette = TactileTheme.palette
     val shape = RoundedCornerShape(cornerRadius)
-    val resolvedBg = containerColor?.copy(alpha = 1f) ?: palette.surfaceCard
+    val resolvedBg = (containerColor ?: palette.surfaceCard).copy(alpha = 1f)
 
     Column(
         modifier = modifier
@@ -118,31 +100,199 @@ fun GlassCard(
 }
 
 /**
- * Legacy no-op compatibility wrapper: ambient radial glows are strictly removed in v4.0.0.
+ * Flat opaque matte 3D tactile action tile with 2.dp border and 4.dp bottom lip.
  */
-@Deprecated("AmbientTopGlow is banned in Flat Tactile Dark 4.0 and renders nothing; removed in Phase 5.")
 @Composable
-fun AmbientTopGlow(
-    accent: AmbientTabAccent,
+fun TactileActionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Intentionally empty: Flat Tactile Dark 4.0 forbids ambient glows and gradients.
+    val palette = TactileTheme.palette
+    val config = LocalTechInteractionConfig.current
+    val view = LocalView.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressTravel by animateDpAsState(
+        targetValue = if (isPressed) 4.dp else 0.dp,
+        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 70),
+        label = "tactile_tile_press"
+    )
+    val cornerRadius = 16.dp
+    val shape = RoundedCornerShape(cornerRadius)
+
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 112.dp)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
+                if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            }
+            .flatTactileLip(palette.borderSubtle, cornerRadius, lipDepth = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 112.dp)
+                .graphicsLayer { translationY = pressTravel.toPx() }
+                .clip(shape)
+                .background(palette.surfaceCard)
+                .border(2.dp, palette.borderSubtle, shape)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(iconBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, lineHeight = 18.sp),
+                    color = palette.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 15.sp),
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Flat opaque top bar with 2.dp bottom border when scrolled.
+ */
+@Composable
+fun TactileTopBar(
+    compactTitle: String,
+    isScrolled: Boolean,
+    modifier: Modifier = Modifier,
+    leadingContent: @Composable RowScope.() -> Unit = {},
+    trailingContent: @Composable RowScope.() -> Unit = {}
+) {
+    val palette = TactileTheme.palette
+    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 180
+    val hairline by animateColorAsState(
+        targetValue = if (isScrolled) palette.borderSubtle else Color.Transparent,
+        animationSpec = tween(duration),
+        label = "tactile_topbar_border"
+    )
+    val titleAlpha by animateFloatAsState(if (isScrolled) 1f else 0f, tween(duration), label = "tactile_topbar_alpha")
+    val titleShift by animateDpAsState(if (isScrolled) 0.dp else 4.dp, tween(duration), label = "tactile_topbar_shift")
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .background(palette.bgCanvas)
+            .drawBehind {
+                val stroke = 2.dp.toPx()
+                drawLine(
+                    hairline,
+                    Offset(0f, size.height - stroke * 0.5f),
+                    Offset(size.width, size.height - stroke * 0.5f),
+                    stroke
+                )
+            }
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), content = leadingContent)
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(
+                text = compactTitle,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.3).sp
+                ),
+                color = palette.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.graphicsLayer {
+                    alpha = titleAlpha
+                    translationY = titleShift.toPx()
+                }
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = trailingContent)
+    }
+}
+
+/**
+ * Clean Flat Tactile Dark screen/section header.
+ */
+@Composable
+fun TactileHeader(
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    val palette = TactileTheme.palette
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontFamily = InterFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 26.sp,
+                    lineHeight = 30.sp,
+                    letterSpacing = (-0.6).sp
+                ),
+                color = palette.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    color = palette.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        trailing?.invoke()
+    }
 }
 
 @Immutable
-data class GlassToastMessage(
+data class TactileToastMessage(
     val id: Long = System.currentTimeMillis(),
     val text: String,
     val accent: Color? = null
 )
 
-val LocalShowGlassToast = staticCompositionLocalOf<(String, Color?) -> Unit> { { _, _ -> } }
+val LocalShowTactileToast = staticCompositionLocalOf<(String, Color?) -> Unit> { { _, _ -> } }
 
-/** Legacy compatibility wrapper rendered as an opaque matte pill toast with 2.dp border. */
-@Deprecated("Use Flat Tactile Dark feedback banners; removed in Phase 5.")
+/** Flat opaque matte pill toast with 2.dp border. */
 @Composable
-fun InAppGlassToast(
-    message: GlassToastMessage?,
+fun TactileToastBanner(
+    message: TactileToastMessage?,
     modifier: Modifier = Modifier
 ) {
     val palette = TactileTheme.palette
@@ -181,100 +331,6 @@ fun InAppGlassToast(
     }
 }
 
-/** Legacy compatibility wrapper rendered as an opaque matte top bar with 2.dp bottom border. */
-@Deprecated("Use TopStatsBar or Flat Tactile Dark headers; removed in Phase 5.")
-@Composable
-fun FrostedLargeTitleTopBar(
-    compactTitle: String,
-    isScrolled: Boolean,
-    modifier: Modifier = Modifier,
-    leadingContent: @Composable RowScope.() -> Unit = {},
-    trailingContent: @Composable RowScope.() -> Unit = {}
-) {
-    val palette = TactileTheme.palette
-    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 200
-    val hairline by animateColorAsState(
-        targetValue = if (isScrolled) palette.borderSubtle else Color.Transparent,
-        animationSpec = tween(duration),
-        label = "topbar_border"
-    )
-    val titleAlpha by animateFloatAsState(if (isScrolled) 1f else 0f, tween(duration), label = "topbar_alpha")
-    val titleShift by animateDpAsState(if (isScrolled) 0.dp else 4.dp, tween(duration), label = "topbar_shift")
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-            .background(palette.bgCanvas)
-            .drawBehind {
-                val stroke = 2.dp.toPx()
-                drawLine(hairline, Offset(0f, size.height - stroke * 0.5f), Offset(size.width, size.height - stroke * 0.5f), stroke)
-            }
-            .padding(horizontal = 14.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), content = leadingContent)
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Text(
-                text = compactTitle,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp),
-                color = palette.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.graphicsLayer {
-                    alpha = titleAlpha
-                    translationY = titleShift.toPx()
-                }
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = trailingContent)
-    }
-}
-
-/** Legacy compatibility wrapper rendered with Flat Tactile Dark typography and colors. */
-@Deprecated("Use Flat Tactile Dark headers; removed in Phase 5.")
-@Composable
-fun LargeTitleHeader(
-    title: String,
-    subtitle: String? = null,
-    modifier: Modifier = Modifier,
-    trailing: @Composable (() -> Unit)? = null
-) {
-    val palette = TactileTheme.palette
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 27.sp,
-                    lineHeight = 31.sp,
-                    letterSpacing = (-0.8).sp
-                ),
-                color = palette.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
-                    color = palette.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        trailing?.invoke()
-    }
-}
-
 const val GUEST_AVATAR_INITIAL = "M"
 
 /** Avatar letter from the single profile state: displayName, then username, then [GUEST_AVATAR_INITIAL]. */
@@ -286,10 +342,9 @@ fun resolveProfileAvatarInitial(displayName: String?, username: String?): String
 /** Avatar letter provided once by the nav shell so all tabs show the same profile. */
 val LocalProfileAvatarInitial = compositionLocalOf<String?> { null }
 
-/** Legacy compatibility wrapper rendered as a flat opaque matte avatar button (48.dp hitbox). */
-@Deprecated("Use Flat Tactile Dark profile tab or TopStatsBar; removed in Phase 5.")
+/** Flat opaque matte avatar button (48.dp hitbox). */
 @Composable
-fun ProfileAvatarButton(
+fun TactileAvatarBadge(
     initial: String = GUEST_AVATAR_INITIAL,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -322,75 +377,6 @@ fun ProfileAvatarButton(
                 maxLines = 1,
                 softWrap = false
             )
-        }
-    }
-}
-
-/** Legacy compatibility wrapper rendered as a flat opaque matte 3D tactile tile. */
-@Deprecated("Use TactileOptionTile or Chunky3DButton; removed in Phase 5.")
-@Composable
-fun BentoTile(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    iconTint: Color,
-    iconBg: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = TactileTheme.palette
-    val config = LocalTechInteractionConfig.current
-    val view = LocalView.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressTravel by animateDpAsState(
-        targetValue = if (isPressed) 4.dp else 0.dp,
-        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 70),
-        label = "bento_tile_press"
-    )
-    val cornerRadius = 16.dp
-    val shape = RoundedCornerShape(cornerRadius)
-
-    Box(
-        modifier = modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 118.dp)
-            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
-                if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onClick()
-            }
-            .flatTactileLip(palette.borderSubtle, cornerRadius, lipDepth = 4.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minHeight = 118.dp)
-                .graphicsLayer { translationY = pressTravel.toPx() }
-                .clip(shape)
-                .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, shape)
-                .padding(14.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(iconBg), Alignment.Center) {
-                Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.height(10.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, lineHeight = 18.sp),
-                    color = palette.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 15.sp),
-                    color = palette.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }

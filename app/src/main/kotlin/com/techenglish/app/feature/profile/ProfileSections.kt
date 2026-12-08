@@ -44,7 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.R
 import com.techenglish.app.core.audio.TtsVoiceStatus
-import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SegmentedPillToggle
 import com.techenglish.app.core.designsystem.TechColors
@@ -61,7 +61,7 @@ internal fun ProfileThemeSettingsCard(
     onThemeModeSelected: (ThemeMode) -> Unit,
     onDynamicColorsChanged: (Boolean) -> Unit
 ) {
-    BentoGlassCard {
+    TactileCard {
         Column(
             modifier = Modifier.padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -163,7 +163,7 @@ internal fun ProfileLearningSettingsCard(
     onReduceMotionChanged: (Boolean) -> Unit,
     onFontSizeChanged: (Float) -> Unit
 ) {
-    BentoGlassCard {
+    TactileCard {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -285,7 +285,7 @@ internal fun ProfileNotificationsAndTtsCard(
     onRecheckTts: () -> Unit,
     onOpenAboutLicenses: () -> Unit
 ) {
-    BentoGlassCard {
+    TactileCard {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

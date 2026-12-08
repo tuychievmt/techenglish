@@ -121,7 +121,7 @@ fun Tactile3DButton(
                 if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
-            .tactile3DLip(colors.lipColor, cornerRadius)
+            .flatTactileLip(colors.lipColor, cornerRadius)
     ) {
         Row(
             modifier = Modifier
@@ -131,7 +131,6 @@ fun Tactile3DButton(
                 .clip(shape)
                 .background(Brush.verticalGradient(listOf(colors.topColor, colors.bottomColor)))
                 .then(if (colors.borderColor != null) Modifier.border(1.5.dp, colors.borderColor, shape) else Modifier)
-                .topSpecularEdge(colors.specularColor, horizontalInset = cornerRadius * 0.45f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
@@ -241,7 +240,7 @@ fun TactileOptionKey(
                 if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
-            .tactile3DLip(lipColor, cornerRadius)
+            .flatTactileLip(lipColor, cornerRadius)
     ) {
         Row(
             modifier = Modifier
@@ -251,7 +250,6 @@ fun TactileOptionKey(
                 .clip(shape)
                 .background(surfaceColor)
                 .border(1.5.dp, borderColor, shape)
-                .topSpecularEdge(palette.specular, horizontalInset = cornerRadius * 0.45f)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)

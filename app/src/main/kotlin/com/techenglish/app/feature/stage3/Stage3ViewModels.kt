@@ -62,7 +62,7 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
- * Single profile state behind [com.techenglish.app.core.designsystem.ProfileAvatarButton] on all 5 tabs:
+ * Single profile state behind [com.techenglish.app.core.designsystem.TactileAvatarBadge] on all 5 tabs:
  * displayName from settings, then the cloud username, then the guest letter.
  */
 @HiltViewModel
