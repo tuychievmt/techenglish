@@ -267,16 +267,17 @@ fun TerminalSearchField(
         animated
     }
 
-    val prefixColor = if (interactionConfig.isDarkTheme) TechColors.Cyan else Color(0xFF1D4ED8)
-    val borderColor = if (isFocused) prefixColor else MaterialTheme.colorScheme.outlineVariant
+    val palette = TactileTheme.palette
+    val prefixColor = palette.accentBlue
+    val borderColor = if (isFocused) palette.accentBlue else palette.borderSubtle
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp, max = 52.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, borderColor)
+        shape = RoundedCornerShape(14.dp),
+        color = palette.surfaceCard,
+        border = BorderStroke(2.dp, borderColor)
     ) {
         Row(
             modifier = Modifier

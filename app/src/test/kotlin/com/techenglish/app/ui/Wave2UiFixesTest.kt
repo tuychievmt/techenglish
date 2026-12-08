@@ -240,7 +240,7 @@ class Wave2UiFixesTest {
         composeRule.onNodeWithText("Тематические комнаты").assertIsDisplayed().performClick()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Peer Review Arena"))
         composeRule.onNodeWithText("Peer Review Arena").assertIsDisplayed().performClick()
-        composeRule.onNodeWithText("Отряды (Squads)").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Отряды").assertIsDisplayed().performClick()
 
         // Single Leaderboards entry (no duplicate) + Friends, Decks, Crowdsourcing PR
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Краудсорсинг PR"))

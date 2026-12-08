@@ -257,9 +257,28 @@ fun TechEnglishNavShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val topLevelRoutes = remember { BottomNavTab.entries.map { it.route }.toSet() }
-    val showBottomBar = currentDestination?.route in topLevelRoutes
+    val isTopLevelDestination = currentDestination?.route in topLevelRoutes
     val palette = TactileTheme.palette
     val reduceMotion = LocalTechInteractionConfig.current.reduceMotionEnabled
+    var showBottomBar by remember { mutableStateOf(isTopLevelDestination) }
+    var previousTopLevel by remember { mutableStateOf(isTopLevelDestination) }
+
+    LaunchedEffect(isTopLevelDestination, reduceMotion) {
+        val delayMs = resolveBottomBarDelayMs(
+            wasTopLevel = previousTopLevel,
+            isTopLevel = isTopLevelDestination,
+            reduceMotion = reduceMotion
+        )
+        previousTopLevel = isTopLevelDestination
+        if (!isTopLevelDestination) {
+            showBottomBar = false
+        } else {
+            if (delayMs > 0L) {
+                kotlinx.coroutines.delay(delayMs)
+            }
+            showBottomBar = true
+        }
+    }
 
     var currentToast by remember { mutableStateOf<TactileToastMessage?>(null) }
     val showTactileToast: (String, Color?) -> Unit = remember {
@@ -704,7 +723,10 @@ fun TechEnglishNavShell(
             }
 
             screen(Routes.FRIENDS_HUB) {
-                FriendsAndFeedScreen(onBack = { navController.popBackStack() })
+                FriendsAndFeedScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSignIn = { navigateSafe(Routes.AUTH) }
+                )
             }
 
             screen(
@@ -815,8 +837,18 @@ fun TechEnglishNavShell(
     }
 }
 
-private const val NAV_FADE_OUT_MS = 90
+internal const val NAV_FADE_OUT_MS = 90
 private const val NAV_FADE_IN_MS = 210
+
+internal fun resolveBottomBarDelayMs(
+    wasTopLevel: Boolean,
+    isTopLevel: Boolean,
+    reduceMotion: Boolean
+): Long = when {
+    !isTopLevel -> 0L
+    !wasTopLevel && !reduceMotion -> NAV_FADE_OUT_MS.toLong()
+    else -> 0L
+}
 
 private fun navEnterTransition(reduceMotion: Boolean): EnterTransition =
     if (reduceMotion) EnterTransition.None

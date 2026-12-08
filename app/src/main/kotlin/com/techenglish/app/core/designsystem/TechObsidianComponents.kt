@@ -39,64 +39,37 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Root atmospheric canvas supporting both Obsidian Aurora (Dark / IDE themes)
- * and Ceramic Glass (Light theme) without infinite animations.
+ * Root Flat Tactile 4.0 screen canvas using strictly opaque matte background.
  */
 @Composable
 fun AuroraScreenContainer(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val bg = TactileTheme.palette.bgCanvas
-    val primaryGlow = if (isDark) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-    val cyanGlow = if (isDark) TechColors.Cyan.copy(alpha = 0.15f)
-    else TechColors.Cyan.copy(alpha = 0.12f)
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(bg)
+            .background(TactileTheme.palette.bgCanvas)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow, Color.Transparent),
-                    center = Offset(size.width * 0.22f, size.height * 0.04f),
-                    radius = size.width * 0.85f
-                ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.22f, size.height * 0.04f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(cyanGlow, Color.Transparent),
-                    center = Offset(size.width * 0.85f, size.height * 0.08f),
-                    radius = size.width * 0.72f
-                ),
-                radius = size.width * 0.72f,
-                center = Offset(size.width * 0.85f, size.height * 0.08f)
-            )
-        }
         content()
     }
 }
 
 /**
- * Tonal Bento glass surface with crisp hairline border and subtle top highlight.
+ * Flat Tactile 4.0 matte card surface with 2.dp border and zero shadows/blur.
  */
 @Composable
 fun BentoGlassCard(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(22.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
     containerColor: Color = TactileTheme.palette.surfaceCard,
     borderColor: Color = TactileTheme.palette.borderSubtle,
     accentWashColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
+    @Suppress("UNUSED_VARIABLE")
+    val unusedWash = accentWashColor
     val cardModifier = if (onClick != null) {
         modifier.clip(shape).clickable(onClick = onClick)
     } else {
@@ -105,27 +78,12 @@ fun BentoGlassCard(
     Surface(
         modifier = cardModifier,
         shape = shape,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = if (isDark) 0.dp else 1.dp,
-        shadowElevation = if (isDark) 0.dp else 2.dp
+        color = containerColor.copy(alpha = 1f),
+        border = BorderStroke(2.dp, borderColor),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
-        Box {
-            if (accentWashColor != null) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accentWashColor.copy(alpha = if (isDark) 0.14f else 0.10f), Color.Transparent),
-                            center = Offset(size.width * 0.92f, size.height * 0.08f),
-                            radius = size.width * 0.65f
-                        ),
-                        radius = size.width * 0.65f,
-                        center = Offset(size.width * 0.92f, size.height * 0.08f)
-                    )
-                }
-            }
-            Column(content = content)
-        }
+        Column(content = content)
     }
 }
 

@@ -180,7 +180,7 @@ enum class LeaderboardTab(val labelRu: String, val apiKey: String) {
     WEEKLY("Неделя", "weekly"),
     LEAGUE("Лига", "league"),
     FRIENDS("Друзья", "friends"),
-    TECH_STACK("Стек", "tech_stack");
+    TECH_STACK("Стрик", "tech_stack");
 
     companion object {
         fun fromRaw(raw: String): LeaderboardTab =

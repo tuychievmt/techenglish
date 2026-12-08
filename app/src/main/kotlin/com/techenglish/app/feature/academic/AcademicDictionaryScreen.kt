@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.academic
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,13 +45,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -75,282 +78,225 @@ fun AcademicDictionaryScreen(
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    AuroraScreenContainer {
-        Scaffold(
-            containerColor = TactileTheme.palette.bgCanvas,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { TactileSnackbarHost(snackbarHostState) },
-            topBar = {
-                Surface(color = Color.Transparent) {
-                    Column(
+    val palette = TactileTheme.palette
+    Scaffold(
+        containerColor = palette.bgCanvas,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
+        topBar = {
+            val total = dashboard?.totalVerifiedTerms ?: state.totalMatchingCount
+            TactileTopBar(
+                title = "Академический словарь",
+                subtitle = "${formatCountSpaced(total)} терминов · Найдено: ${formatCountSpaced(state.totalMatchingCount)}",
+                onBack = onBack,
+                actions = {
+                    TactileChip(
+                        label = state.translationLanguage.shortLabel,
+                        selected = true,
+                        onClick = viewModel::toggleTranslationLanguage,
+                        useMonoStyle = true
+                    )
+                    IconButton(onClick = viewModel::toggleAdvancedFilters) {
+                        Icon(
+                            Icons.Rounded.FilterList,
+                            contentDescription = "Фильтры",
+                            tint = if (state.showAdvancedFilters) palette.accentBlue else palette.textSecondary
+                        )
+                    }
+                }
+            )
+        }
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.bgCanvas)
+                .padding(padding),
+            contentPadding = navigationBarContentPadding(horizontal = 0.dp, top = 8.dp, extraBottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            dashboard?.let { dash ->
+                item {
+                    BentoGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .statusBarsPadding()
+                            .padding(horizontal = 16.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 Text(
-                                    text = "Academic Technical Dictionary",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "База: ${formatCountSpaced(dash.totalVerifiedTerms)} терминов",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = palette.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                val total = dashboard?.totalVerifiedTerms ?: state.totalMatchingCount
                                 Text(
-                                    text = "${formatCountSpaced(total)} терминов · Найдено: ${formatCountSpaced(state.totalMatchingCount)}",
-                                    style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = "10 категорий · 30 областей · SM-2",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary,
                                     maxLines = 1,
-                                    softWrap = false,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            AssistChip(
-                                onClick = viewModel::toggleTranslationLanguage,
-                                label = {
-                                    Text(
-                                        text = state.translationLanguage.shortLabel,
-                                        style = MonoTagTextStyle,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
+                            Chunky3DButton(
+                                text = "SRS (${dash.dueSrsCount})",
+                                onClick = onOpenAcademicSrs,
+                                leadingIcon = Icons.Rounded.PlayArrow
                             )
-                            IconButton(onClick = viewModel::toggleAdvancedFilters) {
-                                Icon(
-                                    Icons.Rounded.FilterList,
-                                    contentDescription = "Фильтры",
-                                    tint = if (state.showAdvancedFilters) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     }
                 }
             }
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = navigationBarContentPadding(horizontal = 0.dp, top = 8.dp, extraBottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // 1. Compact Dashboard Summary Strip
-                dashboard?.let { dash ->
-                    item {
-                        BentoGlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "База: ${formatCountSpaced(dash.totalVerifiedTerms)} терминов",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "10 категорий · 30 областей · SM-2",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                FilledTonalButton(
-                                    onClick = onOpenAcademicSrs,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                                ) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(
-                                        text = "SRS (${dash.dueSrsCount})",
-                                        style = MonoTagTextStyle,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
+
+            item {
+                TerminalSearchField(
+                    value = state.filter.query,
+                    onValueChange = viewModel::updateQuery,
+                    placeholderText = "Поиск термина, перевода или аббревиатуры...",
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
+            dashboard?.let { dash ->
+                item {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        item(key = "quick_favorites") {
+                            TactileChip(
+                                label = "Избранное (${dash.favoritesCount})",
+                                selected = state.filter.onlyFavorites,
+                                onClick = viewModel::toggleOnlyFavorites
+                            )
+                        }
+                        item(key = "quick_due") {
+                            TactileChip(
+                                label = "К повторению (${dash.dueSrsCount})",
+                                selected = state.filter.onlyDue,
+                                onClick = viewModel::toggleOnlyDue
+                            )
+                        }
+                        item(key = "quick_difficult") {
+                            TactileChip(
+                                label = "Сложные",
+                                selected = state.filter.onlyDifficult,
+                                onClick = viewModel::toggleOnlyDifficult
+                            )
+                        }
+                        items(dash.majorCategories, key = { it.categoryId }) { cat ->
+                            TactileChip(
+                                label = "${cat.majorCategory} (${cat.termCount})",
+                                selected = state.filter.majorCategory == cat.majorCategory,
+                                onClick = { viewModel.selectMajorCategory(cat.majorCategory) }
+                            )
                         }
                     }
                 }
+            }
 
-                // 2. Multi-field Offline Search with Blinking Terminal Cursor '_' (УИ-3.3)
-                item {
-                    TerminalSearchField(
-                        value = state.filter.query,
-                        onValueChange = viewModel::updateQuery,
-                        placeholderText = "Поиск термина, перевода или аббревиатуры...",
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                // 3. Single Horizontally Scrollable Filter Row (Quick + Major Categories)
-                dashboard?.let { dash ->
+            if (state.showAdvancedFilters) {
+                dashboard?.recentlyStudied?.takeIf { it.isNotEmpty() }?.let { recentList ->
                     item {
                         LazyRow(
                             modifier = Modifier.fillMaxWidth(),
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            item(key = "quick_favorites") {
-                                FilterChip(
-                                    selected = state.filter.onlyFavorites,
-                                    onClick = viewModel::toggleOnlyFavorites,
-                                    label = {
-                                        Text("Избранное (${dash.favoritesCount})", maxLines = 1, softWrap = false)
-                                    }
-                                )
-                            }
-                            item(key = "quick_due") {
-                                FilterChip(
-                                    selected = state.filter.onlyDue,
-                                    onClick = viewModel::toggleOnlyDue,
-                                    label = {
-                                        Text("К повторению (${dash.dueSrsCount})", maxLines = 1, softWrap = false)
-                                    }
-                                )
-                            }
-                            item(key = "quick_difficult") {
-                                FilterChip(
-                                    selected = state.filter.onlyDifficult,
-                                    onClick = viewModel::toggleOnlyDifficult,
-                                    label = {
-                                        Text("Сложные", maxLines = 1, softWrap = false)
-                                    }
-                                )
-                            }
-                            items(dash.majorCategories, key = { it.categoryId }) { cat ->
-                                FilterChip(
-                                    selected = state.filter.majorCategory == cat.majorCategory,
-                                    onClick = { viewModel.selectMajorCategory(cat.majorCategory) },
-                                    label = {
-                                        Text(
-                                            text = "${cat.majorCategory} (${cat.termCount})",
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
+                            items(recentList, key = { it.id }) { recent ->
+                                TactileChip(
+                                    label = recent.term,
+                                    selected = false,
+                                    onClick = { onOpenTermDetail(recent.id) },
+                                    useMonoStyle = true
                                 )
                             }
                         }
                     }
                 }
+                item {
+                    AcademicAdvancedFiltersCard(
+                        filter = state.filter,
+                        difficulties = viewModel.difficulties,
+                        cefrLevels = viewModel.cefrLevels,
+                        partsOfSpeech = viewModel.partsOfSpeech,
+                        domains = dashboard?.domains.orEmpty(),
+                        onSelectDifficulty = viewModel::selectDifficulty,
+                        onSelectCefr = viewModel::selectCefr,
+                        onSelectPartOfSpeech = viewModel::selectPartOfSpeech,
+                        onSelectStudyFilter = viewModel::selectStudyFilter,
+                        onSelectDomain = viewModel::selectDomain,
+                        onClearAllFilters = viewModel::clearAllFilters,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            }
 
-                // 4. Collapsible Advanced Filters & Recently Studied
-                if (state.showAdvancedFilters) {
-                    dashboard?.recentlyStudied?.takeIf { it.isNotEmpty() }?.let { recentList ->
-                        item {
-                            LazyRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                items(recentList, key = { it.id }) { recent ->
-                                    AssistChip(
-                                        onClick = { onOpenTermDetail(recent.id) },
-                                        label = {
-                                            Text(recent.term, style = MonoTagTextStyle, maxLines = 1, softWrap = false)
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        AcademicAdvancedFiltersCard(
-                            filter = state.filter,
-                            difficulties = viewModel.difficulties,
-                            cefrLevels = viewModel.cefrLevels,
-                            partsOfSpeech = viewModel.partsOfSpeech,
-                            domains = dashboard?.domains.orEmpty(),
-                            onSelectDifficulty = viewModel::selectDifficulty,
-                            onSelectCefr = viewModel::selectCefr,
-                            onSelectPartOfSpeech = viewModel::selectPartOfSpeech,
-                            onSelectStudyFilter = viewModel::selectStudyFilter,
-                            onSelectDomain = viewModel::selectDomain,
-                            onClearAllFilters = viewModel::clearAllFilters,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
+            if (state.isLoading) {
+                item {
+                    SkeletonListPlaceholder(
+                        itemCount = 4,
+                        statusMessage = "Загрузка словаря…",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            } else if (state.items.isEmpty()) {
+                item {
+                    EmptyStateView(
+                        title = "Термины не найдены",
+                        subtitle = "Попробуйте изменить поисковый запрос или сбросить активные фильтры.",
+                        actionLabel = "Сбросить фильтры",
+                        onAction = viewModel::clearAllFilters,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            } else {
+                items(state.items, key = { it.id }) { term ->
+                    AcademicTermRowCard(
+                        term = term,
+                        onClick = {
+                            haptics.onWordTap()
+                            onOpenTermDetail(term.id)
+                        },
+                        onSpeak = { viewModel.speak(term.term) },
+                        onToggleFavorite = { viewModel.onToggleFavorite(term) },
+                        onToggleSrs = { viewModel.onToggleSrsQueue(term) },
+                        translationLanguage = state.translationLanguage,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
 
-                // 5. Paginated Academic Term List
-                if (state.isLoading) {
+                if (state.hasMorePages) {
                     item {
-                        SkeletonListPlaceholder(
-                            itemCount = 4,
-                            statusMessage = "Загрузка словаря…",
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                } else if (state.items.isEmpty()) {
-                    item {
-                        EmptyStateView(
-                            title = "Термины не найдены",
-                            subtitle = "Попробуйте изменить поисковый запрос или сбросить активные фильтры.",
-                            actionLabel = "Сбросить фильтры",
-                            onAction = viewModel::clearAllFilters,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                } else {
-                    items(state.items, key = { it.id }) { term ->
-                        AcademicTermRowCard(
-                            term = term,
-                            onClick = {
-                                haptics.onWordTap()
-                                onOpenTermDetail(term.id)
-                            },
-                            onSpeak = { viewModel.speak(term.term) },
-                            onToggleFavorite = { viewModel.onToggleFavorite(term) },
-                            onToggleSrs = { viewModel.onToggleSrsQueue(term) },
-                            translationLanguage = state.translationLanguage,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-
-                    if (state.hasMorePages) {
-                        item {
-                            LaunchedEffect(state.items.size) {
-                                viewModel.loadNextPage()
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                FilledTonalButton(onClick = viewModel::loadNextPage) {
-                                    Text(
-                                        text = "Загрузить ещё (${formatCountSpaced(state.items.size)} из ${formatCountSpaced(state.totalMatchingCount)})",
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                            }
+                        LaunchedEffect(state.items.size) {
+                            viewModel.loadNextPage()
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Chunky3DButton(
+                                text = "Загрузить ещё (${formatCountSpaced(state.items.size)} из ${formatCountSpaced(state.totalMatchingCount)})",
+                                onClick = viewModel::loadNextPage,
+                                containerColor = palette.surfaceElevated,
+                                lipColor = palette.borderSubtle,
+                                contentColor = palette.textPrimary,
+                                borderColor = palette.borderSubtle,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }

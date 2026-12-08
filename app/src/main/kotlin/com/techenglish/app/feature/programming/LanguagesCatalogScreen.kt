@@ -1,6 +1,7 @@
 package com.techenglish.app.feature.programming
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,45 +12,42 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.AuroraScreenContainer
-import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
-import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
-import com.techenglish.app.core.designsystem.TechColors
-import com.techenglish.app.core.designsystem.TerminalSearchField
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
+import com.techenglish.app.core.designsystem.localizeDifficultyRu
 import com.techenglish.app.core.designsystem.parseHexColor
 import com.techenglish.domain.model.ProgrammingLanguage
 
@@ -86,87 +84,56 @@ fun LanguagesCatalogScreen(
     viewModel: LanguagesCatalogViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
+    val palette = TactileTheme.palette
 
-    AuroraScreenContainer {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(palette.bgCanvas)
+    ) {
+        if (!embeddedInReferenceHub) {
+            TactileTopBar(
+                title = "Языки кода",
+                subtitle = "${state.languages.size} языков",
+                onBack = onBack
+            )
+        }
+
         if (state.isLoading) {
-            SkeletonListPlaceholder(modifier = if (embeddedInReferenceHub) Modifier else Modifier.statusBarsPadding())
-            return@AuroraScreenContainer
+            SkeletonListPlaceholder()
+            return@Column
         }
 
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (embeddedInReferenceHub) Modifier else Modifier.statusBarsPadding()),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (!embeddedInReferenceHub) {
-                item {
+            item {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        if (onBack != null) {
-                            IconButton(onClick = onBack) {
-                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "Языки кода",
-                                style = MaterialTheme.typography.headlineSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Text(
-                                    text = "Справочник · ${state.languages.size} языков",
-                                    style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                    }
-                    Button(
+                    TactileTextField(
+                        value = state.query,
+                        onValueChange = viewModel::onQueryChange,
+                        placeholder = "Поиск языка, фреймворка...",
+                        leadingIcon = Icons.Rounded.Search,
+                        showClearButton = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Chunky3DButton(
+                        text = "Сравнить",
                         onClick = { onOpenCompare(1, 8) },
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) TechColors.CtaLightOnDarkBg else MaterialTheme.colorScheme.primary,
-                            contentColor = if (isDark) TechColors.CtaLightOnDarkFg else MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Сравнить", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
-                    }
+                        leadingIcon = Icons.AutoMirrored.Rounded.CompareArrows,
+                        containerColor = palette.accentBlue,
+                        lipColor = palette.accentBlueLip,
+                        contentColor = palette.onAccentBlue
+                    )
                 }
-            }
-            }
-
-            item {
-                TerminalSearchField(
-                    value = state.query,
-                    onValueChange = viewModel::onQueryChange,
-                    placeholderText = "Поиск языка, фреймворка, парадигмы...",
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
             }
 
             item {
@@ -176,28 +143,11 @@ fun LanguagesCatalogScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(viewModel.domains, key = { it }) { domain ->
-                        val selected = state.selectedDomain == domain
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
-                                else MaterialTheme.colorScheme.outlineVariant
-                            ),
+                        TactileChip(
+                            label = domain,
+                            selected = state.selectedDomain == domain,
                             onClick = { viewModel.onDomainToggle(domain) }
-                        ) {
-                            Text(
-                                text = domain,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -223,34 +173,36 @@ fun LanguagesCatalogScreen(
 
 @Composable
 private fun LanguageCatalogCard(lang: ProgrammingLanguage, onClick: () -> Unit) {
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
-    val accent = remember(lang.accentColorHex, surfaceColor) {
-        ensureAccessibleAccent(parseHexColor(lang.accentColorHex), surfaceColor)
+    val palette = TactileTheme.palette
+    val accent = remember(lang.accentColorHex, palette.surfaceCard) {
+        ensureAccessibleAccent(parseHexColor(lang.accentColorHex), palette.surfaceCard)
     }
     val ticker = remember(lang.slug, lang.name) { resolveLanguageTicker(lang.slug, lang.name) }
 
-    BentoGlassCard(onClick = onClick) {
+    TactileCard(
+        onClick = onClick,
+        contentPadding = PaddingValues(14.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = accent.copy(alpha = 0.16f),
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-                modifier = Modifier.size(48.dp)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(palette.surfaceElevated)
+                    .border(2.dp, accent, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = ticker,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = accent,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Text(
+                    text = ticker,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -258,18 +210,22 @@ private fun LanguageCatalogCard(lang: ProgrammingLanguage, onClick: () -> Unit) 
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(lang.name, style = MaterialTheme.typography.titleMedium)
-                    StatusBadge(text = lang.difficulty)
+                    Text(lang.name, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                    StatusBadge(
+                        text = localizeDifficultyRu(lang.difficulty),
+                        containerColor = palette.surfaceElevated,
+                        contentColor = palette.textPrimary
+                    )
                     Text(
                         text = "${lang.yearCreated}",
                         style = MonoTagTextStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.textSecondary
                     )
                 }
                 Text(
                     text = lang.descriptionRu,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = palette.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -282,7 +238,7 @@ private fun LanguageCatalogCard(lang: ProgrammingLanguage, onClick: () -> Unit) 
             Icon(
                 Icons.AutoMirrored.Rounded.ArrowForward,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = palette.textSecondary,
                 modifier = Modifier.size(18.dp)
             )
         }

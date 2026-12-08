@@ -702,9 +702,9 @@ class TechEnglishUiTest {
             }
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Скачать в Room (1 тап)"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Скачать офлайн"))
         composeRule.onNodeWithText("Backend Middle Interview Pack").assertIsDisplayed()
-        composeRule.onNodeWithText("Скачать в Room (1 тап)").performClick()
+        composeRule.onNodeWithText("Скачать офлайн").performClick()
         assertEquals("deck-ui-1", downloadedDeckId)
 
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Пожаловаться на колоду"))

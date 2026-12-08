@@ -1,9 +1,7 @@
 package com.techenglish.app.feature.stage3
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,50 +15,45 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.usecase.ValidateSocialActionsUseCase
 
 // =========================================================================
 // 2. Developer Profile Card & Badges Screen (ФТ-10.1–10.3, Errata E2)
 // =========================================================================
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeveloperProfileCardScreen(
     onBack: () -> Unit,
@@ -68,6 +61,7 @@ fun DeveloperProfileCardScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val palette = TactileTheme.palette
 
     val existing = state.profile
     var draftInitialized by remember { mutableStateOf(false) }
@@ -106,17 +100,12 @@ fun DeveloperProfileCardScreen(
     }
 
     Scaffold(
-        containerColor = TactileTheme.palette.bgCanvas,
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Карточка разработчика и бейджи") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+            TactileTopBar(
+                title = "Карточка разработчика",
+                onBack = onBack
             )
         },
         snackbarHost = { TactileSnackbarHost(snackbarHostState) }
@@ -124,145 +113,127 @@ fun DeveloperProfileCardScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Public Developer Card Preview
             item {
                 val level = state.dailyProgress?.levelProgress
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             PresetAvatarBadge(avatarKey = avatarKey, sizeDp = 56)
                             Column {
-                                Text(displayName, style = MaterialTheme.typography.titleLarge)
+                                Text(displayName, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
                                 Text(
                                     text = "@$username • ${level?.rankTitleRu ?: "Intern Developer"}",
                                     style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = palette.accentBlue
                                 )
                                 Text(
                                     text = "${level?.totalXp ?: 0} XP • Серия ${state.dailyProgress?.streakDays ?: 0} дн.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
                             }
                         }
                         if (statusText.isNotBlank()) {
-                            Text(statusText, style = MaterialTheme.typography.bodyMedium)
+                            Text(statusText, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                         }
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             techStack.split(",").map { it.trim() }.filter { it.isNotEmpty() }.forEach { tag ->
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
-                                ) {
-                                    Text(
-                                        text = tag,
-                                        style = MonoTagTextStyle,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                Text(
+                                    text = tag,
+                                    style = MonoTagTextStyle,
+                                    color = palette.accentPurple,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.surfaceElevated)
+                                        .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Preset Avatars (Errata E2: no binary image upload)
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Редактирование публичной карточки", style = MaterialTheme.typography.titleMedium)
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Редактирование публичной карточки", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                         Text(
                             text = "Аватар (безопасные пресеты разработчика без загрузки произвольных фото):",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = palette.textSecondary
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ValidateSocialActionsUseCase.PRESET_AVATARS.forEach { preset ->
-                                val selected = avatarKey == preset
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    border = BorderStroke(
-                                        width = if (selected) 2.dp else 1.dp,
-                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                                    ),
-                                    modifier = Modifier.clickable { avatarKey = preset }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        PresetAvatarBadge(avatarKey = preset, sizeDp = 24)
-                                        Text(preset.removePrefix("preset_"), style = MonoTagTextStyle)
-                                    }
-                                }
+                                TactileChip(
+                                    label = preset.removePrefix("preset_"),
+                                    selected = avatarKey == preset,
+                                    onClick = { avatarKey = preset },
+                                    leadingContent = { PresetAvatarBadge(avatarKey = preset, sizeDp = 22) },
+                                    useMonoStyle = true
+                                )
                             }
                         }
 
-                        OutlinedTextField(
+                        TactileTextField(
                             value = username,
                             onValueChange = { username = it },
-                            label = { Text("@username") },
+                            label = "@username",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = displayName,
                             onValueChange = { displayName = it },
-                            label = { Text("Имя разработчика") },
+                            label = "Имя разработчика",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = statusText,
                             onValueChange = { statusText = it },
-                            label = { Text("Статус / специализация") },
+                            label = "Статус / специализация",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = techStack,
                             onValueChange = { techStack = it },
-                            label = { Text("Стек технологий (через запятую)") },
+                            label = "Стек технологий (через запятую)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = githubUrl,
                             onValueChange = { githubUrl = it },
-                            label = { Text("GitHub профиль (опционально)") },
+                            label = "GitHub профиль (опционально)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = telegramHandle,
                             onValueChange = { telegramHandle = it },
-                            label = { Text("Telegram @handle (опционально)") },
+                            label = "Telegram @handle (опционально)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Button(
+                        Chunky3DButton(
+                            text = "Сохранить карточку разработчика",
                             onClick = {
                                 viewModel.saveDeveloperProfile(
                                     username = username,
@@ -275,51 +246,41 @@ fun DeveloperProfileCardScreen(
                                 )
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Сохранить карточку разработчика")
-                        }
+                        )
                     }
                 }
             }
 
-            // Badges Showcase (ФТ-10.3)
             item {
-                Text("Витрина бейджей", style = MaterialTheme.typography.titleLarge)
+                Text("Витрина бейджей", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
             }
             items(state.badges, key = { it.id }) { badge ->
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                TactileCard(contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = if (badge.isUnlocked) TechColors.Emerald.copy(alpha = 0.2f)
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.size(42.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(if (badge.isUnlocked) palette.correctTileSurface else palette.surfaceElevated)
+                                .border(2.dp, if (badge.isUnlocked) palette.primaryGreen else palette.borderSubtle, CircleShape),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = badgeIconFor(badge.iconKey),
-                                    contentDescription = badge.titleRu,
-                                    tint = if (badge.isUnlocked) TechColors.EmeraldDark
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(badge.titleRu, style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                text = badge.descriptionRu,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Icon(
+                                imageVector = badgeIconFor(badge.iconKey),
+                                contentDescription = badge.titleRu,
+                                tint = if (badge.isUnlocked) palette.primaryGreen else palette.textSecondary
                             )
                         }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(badge.titleRu, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                            Text(badge.descriptionRu, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+                        }
                         if (badge.isUnlocked) {
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Открыто", tint = TechColors.EmeraldDark)
+                            Icon(Icons.Rounded.CheckCircle, contentDescription = "Открыто", tint = palette.primaryGreen)
                         }
                     }
                 }
@@ -327,4 +288,3 @@ fun DeveloperProfileCardScreen(
         }
     }
 }
-

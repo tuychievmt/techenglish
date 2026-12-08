@@ -1,39 +1,29 @@
 package com.techenglish.app.feature.stage3
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,13 +37,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
+import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.core.security.OAuthCallbackHandler
 import com.techenglish.domain.model.AuthSession
 
@@ -70,7 +59,6 @@ internal fun accountProviderLineRu(session: AuthSession): String {
 // 1. Account & sync settings (signed-in users; guests get one CTA to the OAuth screen)
 // =========================================================================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloudAccountSyncScreen(
     onBack: () -> Unit,
@@ -92,10 +80,9 @@ fun CloudAccountSyncScreen(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text(ACCOUNT_SETTINGS_TITLE_RU) },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад") } }
+            TactileTopBar(
+                title = ACCOUNT_SETTINGS_TITLE_RU,
+                onBack = onBack
             )
         },
         snackbarHost = { TactileSnackbarHost(snackbarHostState) }
@@ -103,6 +90,7 @@ fun CloudAccountSyncScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -112,11 +100,8 @@ fun CloudAccountSyncScreen(
             }
 
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -124,13 +109,14 @@ fun CloudAccountSyncScreen(
                             Icon(
                                 imageVector = if (isGuest) Icons.Rounded.AccountCircle else Icons.Rounded.CloudDone,
                                 contentDescription = null,
-                                tint = if (isGuest) MaterialTheme.colorScheme.secondary else TechColors.EmeraldDark,
+                                tint = if (isGuest) palette.accentBlue else palette.primaryGreen,
                                 modifier = Modifier.size(32.dp)
                             )
                             Column {
                                 Text(
                                     text = if (isGuest) "Гостевой режим" else "@${state.session.username}",
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = palette.textPrimary
                                 )
                                 Text(
                                     text = if (isGuest) {
@@ -139,7 +125,7 @@ fun CloudAccountSyncScreen(
                                         accountProviderLineRu(state.session)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
                             }
                         }
@@ -160,14 +146,17 @@ fun CloudAccountSyncScreen(
                                 enabled = !state.isBusy,
                                 onSyncNow = viewModel::syncNow
                             )
-                            HorizontalDivider()
-                            OutlinedButton(
+                            HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                            Chunky3DButton(
+                                text = "Выйти",
                                 onClick = { viewModel.signOut() },
                                 enabled = !state.isBusy,
+                                containerColor = palette.surfaceElevated,
+                                lipColor = palette.borderSubtle,
+                                contentColor = palette.textPrimary,
+                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Выйти")
-                            }
+                            )
                         }
                     }
                 }
@@ -182,26 +171,28 @@ fun CloudAccountSyncScreen(
             }
 
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Приватность и данные", style = MaterialTheme.typography.titleMedium)
-                        OutlinedButton(
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Приватность и данные", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                        Chunky3DButton(
+                            text = "Политика конфиденциальности",
                             onClick = { showPrivacyDialog = true },
+                            containerColor = palette.surfaceElevated,
+                            lipColor = palette.borderSubtle,
+                            contentColor = palette.textPrimary,
+                            borderColor = palette.borderSubtle,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Политика конфиденциальности") }
+                        )
                         if (!isGuest) {
-                            OutlinedButton(
+                            Chunky3DButton(
+                                text = "Удалить аккаунт и данные",
                                 onClick = { showDeleteDialog = true },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                leadingIcon = Icons.Rounded.DeleteForever,
+                                containerColor = palette.dangerRed,
+                                lipColor = palette.dangerRedLip,
+                                contentColor = palette.onDangerRed,
                                 modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Rounded.DeleteForever, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Удалить аккаунт и данные")
-                            }
+                            )
                         }
                     }
                 }
@@ -224,16 +215,19 @@ fun CloudAccountSyncScreen(
                 Text("Аккаунт и сохранённый в облаке прогресс будут удалены без возможности восстановления. Словарь и уроки на этом устройстве останутся доступны.")
             },
             confirmButton = {
-                Button(
+                Chunky3DButton(
+                    text = "Удалить",
                     onClick = {
                         viewModel.deleteAccountAndCloudData()
                         showDeleteDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Удалить") }
+                    containerColor = palette.dangerRed,
+                    lipColor = palette.dangerRedLip,
+                    contentColor = palette.onDangerRed
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена", color = palette.textSecondary) }
             }
         )
     }
@@ -246,30 +240,30 @@ private fun SyncStatusRow(
     enabled: Boolean,
     onSyncNow: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
+    val palette = TactileTheme.palette
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = if (pending == 0) "Всё синхронизировано" else "Ждут отправки: $pending",
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.primaryGreen
+        )
+        if (failed > 0) {
             Text(
-                text = if (pending == 0) "Всё синхронизировано" else "Ждут отправки: $pending",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
+                text = "Не отправлено: $failed — повторим автоматически",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.dangerRed
             )
-            if (failed > 0) {
-                Text(
-                    text = "Не отправлено: $failed — повторим автоматически",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
         }
-        FilledTonalButton(onClick = onSyncNow, enabled = enabled) {
-            Icon(Icons.Rounded.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Синхронизировать")
-        }
+        Chunky3DButton(
+            text = "Синхронизировать",
+            onClick = onSyncNow,
+            leadingIcon = Icons.Rounded.CloudSync,
+            enabled = enabled,
+            containerColor = palette.accentBlue,
+            lipColor = palette.accentBlueLip,
+            contentColor = palette.onAccentBlue,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -279,17 +273,15 @@ private fun ContentUpdatesCard(
     enabled: Boolean,
     onCheck: () -> Unit
 ) {
-    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
+    val palette = TactileTheme.palette
+    TactileCard(modifier = Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Text("Обновления контента", style = MaterialTheme.typography.titleMedium)
+                Icon(Icons.Rounded.SystemUpdateAlt, contentDescription = null, tint = palette.accentBlue)
+                Text("Обновления контента", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
             }
             Text(
                 text = if (installedPacks.isEmpty()) {
@@ -298,15 +290,17 @@ private fun ContentUpdatesCard(
                     "Установлено: ${installedPacks.joinToString(", ")}."
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.textSecondary
             )
-            FilledTonalButton(
+            Chunky3DButton(
+                text = "Проверить обновления",
                 onClick = onCheck,
                 enabled = enabled,
+                containerColor = palette.accentBlue,
+                lipColor = palette.accentBlueLip,
+                contentColor = palette.onAccentBlue,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Проверить обновления")
-            }
+            )
         }
     }
 }

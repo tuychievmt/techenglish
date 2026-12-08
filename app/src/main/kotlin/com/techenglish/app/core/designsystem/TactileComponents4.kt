@@ -107,6 +107,7 @@ fun Chunky3DButton(
     val shape = RoundedCornerShape(cornerRadius)
 
     Box(
+        propagateMinConstraints = true,
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 52.dp)
             .clickable(
@@ -124,7 +125,6 @@ fun Chunky3DButton(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)

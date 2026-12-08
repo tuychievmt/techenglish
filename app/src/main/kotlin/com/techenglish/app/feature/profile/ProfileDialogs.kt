@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.BuildConfig
+import com.techenglish.app.core.designsystem.Chunky3DButton
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
 
 @Composable
 internal fun ProfileNameDialog(
@@ -30,17 +33,20 @@ internal fun ProfileNameDialog(
     onDismiss: () -> Unit
 ) {
     var nameInput by remember(initialName) { mutableStateOf(initialName) }
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text("Имя профиля") },
         text = {
-            OutlinedTextField(
+            TactileTextField(
                 value = nameInput,
                 onValueChange = { nameInput = it },
-                label = { Text("Как к вам обращаться?") },
-                supportingText = if (nameInput.isBlank()) {
-                    { Text("Введите имя профиля") }
-                } else null,
+                label = "Как к вам обращаться?",
+                supportingText = if (nameInput.isBlank()) "Введите имя профиля" else null,
+                isError = nameInput.isBlank(),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -48,16 +54,17 @@ internal fun ProfileNameDialog(
             )
         },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = "Сохранить",
                 onClick = {
                     onSave(nameInput.trim())
                     onDismiss()
                 },
                 enabled = nameInput.isNotBlank()
-            ) { Text("Сохранить") }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text("Отмена", color = palette.textSecondary) }
         }
     )
 }
@@ -73,8 +80,12 @@ internal fun ProfileAboutLicensesDialog(
 ) {
     var versionTaps by remember { mutableIntStateOf(0) }
     var showServerDialog by remember { mutableStateOf(false) }
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text("О приложении TechEnglish") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -118,9 +129,10 @@ internal fun ProfileAboutLicensesDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
-                Text("Закрыть")
-            }
+            Chunky3DButton(
+                text = "Закрыть",
+                onClick = onDismiss
+            )
         }
     )
 
@@ -140,26 +152,33 @@ private fun DebugServerUrlDialog(
     onDismiss: () -> Unit
 ) {
     var urlInput by remember(initialUrl) { mutableStateOf(initialUrl) }
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text("Адрес сервера (debug)") },
         text = {
-            OutlinedTextField(
+            TactileTextField(
                 value = urlInput,
                 onValueChange = { urlInput = it },
-                label = { Text("HTTPS URL или http://10.0.2.2:8000") },
+                label = "HTTPS URL или http://10.0.2.2:8000",
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            Button(onClick = {
-                onSave(urlInput)
-                onDismiss()
-            }) { Text("Сохранить") }
+            Chunky3DButton(
+                text = "Сохранить",
+                onClick = {
+                    onSave(urlInput)
+                    onDismiss()
+                }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text("Отмена", color = palette.textSecondary) }
         }
     )
 }

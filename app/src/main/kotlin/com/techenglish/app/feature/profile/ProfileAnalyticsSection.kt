@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.NumericCounterTextStyle
@@ -99,9 +101,9 @@ internal fun ProfileAnalyticsSection(
         val weekly = stats?.weeklyActivity ?: yearly.takeLast(7)
         val monthly = stats?.monthlyActivity ?: yearly.takeLast(30)
 
-        TactileCard {
+        val palette = TactileTheme.palette
+        TactileCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
             Column(
-                modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -109,32 +111,18 @@ internal fun ProfileAnalyticsSection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Активность обучения", style = MaterialTheme.typography.titleMedium)
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Row(modifier = Modifier.padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                            listOf("7Д", "30Д", "365Д").forEachIndexed { idx, label ->
-                                val active = selectedPeriod == idx
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50))
-                                        .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                                        .clickable { onSelectPeriod(idx) }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                                        color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
-                                        else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        text = "Активность обучения",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textPrimary
+                    )
+                    TactileSegmentedControl(
+                        options = listOf("7Д", "30Д", "365Д"),
+                        selectedIndex = selectedPeriod,
+                        onSelect = onSelectPeriod,
+                        compact = true,
+                        itemTestTagPrefix = "profile_activity_period"
+                    )
                 }
 
                 when (selectedPeriod) {
@@ -219,8 +207,8 @@ private fun UnifiedWeeklyBars(days: List<DayActivity>) {
                         .height((62f * ratio).dp)
                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                         .background(
-                            if (day.count > 0) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                            if (day.count > 0) TactileTheme.palette.primaryGreen
+                            else TactileTheme.palette.surfaceElevated
                         )
                 )
                 Spacer(Modifier.height(4.dp))

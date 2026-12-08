@@ -50,6 +50,7 @@ import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.domain.model.AiInterviewTurn
@@ -524,30 +525,14 @@ internal fun AiComposerBottomBar(
                     }
                 }
 
-                OutlinedTextField(
+                TactileTextField(
                     value = value,
                     onValueChange = onValueChange,
                     enabled = !isBusy,
-                    placeholder = {
-                        Text(
-                            text = placeholder,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
+                    placeholder = placeholder,
+                    singleLine = false,
                     minLines = 1,
                     maxLines = 3,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = palette.surfaceCard,
-                        unfocusedContainerColor = palette.surfaceCard,
-                        focusedBorderColor = palette.accentPurple,
-                        unfocusedBorderColor = palette.borderSubtle,
-                        focusedTextColor = palette.textPrimary,
-                        unfocusedTextColor = palette.textPrimary
-                    ),
                     modifier = Modifier.weight(1f)
                 )
 

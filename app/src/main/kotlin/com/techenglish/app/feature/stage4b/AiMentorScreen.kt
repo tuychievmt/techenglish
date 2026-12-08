@@ -51,9 +51,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.SegmentedPillToggle
 import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.feature.stage3.OfflineModeBanner
@@ -285,10 +286,11 @@ fun AiMentorContent(
                             color = palette.accentPurple
                         )
                     }
-                    SegmentedPillToggle(
+                    TactileSegmentedControl(
                         options = listOf("Mock Interview", "Code / PR Reviewer"),
                         selectedIndex = state.selectedTabIndex,
-                        onSelect = onSelectTab
+                        onSelect = onSelectTab,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
@@ -392,28 +394,12 @@ fun AiMentorContent(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     items(AiInterviewRole.entries, key = { it.name }) { role ->
-                                        val selected = state.role == role
-                                        val shape = RoundedCornerShape(12.dp)
-                                        Box(
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .clip(shape)
-                                                .background(if (selected) palette.surfaceElevated else palette.bgCanvas)
-                                                .border(2.dp, if (selected) palette.accentPurple else palette.borderSubtle, shape)
-                                                .clickable(role = Role.Button) { onSelectRole(role) }
-                                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = role.labelRu,
-                                                style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
-                                                ),
-                                                color = if (selected) palette.accentPurple else palette.textSecondary,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
+                                        TactileChip(
+                                            label = role.labelRu,
+                                            selected = state.role == role,
+                                            accentColor = palette.accentPurple,
+                                            onClick = { onSelectRole(role) }
+                                        )
                                     }
                                 }
 
@@ -422,24 +408,12 @@ fun AiMentorContent(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     AiInterviewLevel.entries.forEach { lvl ->
-                                        val selected = state.level == lvl
-                                        val shape = RoundedCornerShape(10.dp)
-                                        Box(
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .clip(shape)
-                                                .background(if (selected) palette.selectedTileSurface else palette.bgCanvas)
-                                                .border(2.dp, if (selected) palette.accentBlue else palette.borderSubtle, shape)
-                                                .clickable(role = Role.Button) { onSelectLevel(lvl) }
-                                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = lvl.labelRu,
-                                                style = MonoTagTextStyle,
-                                                color = if (selected) palette.accentBlue else palette.textSecondary
-                                            )
-                                        }
+                                        TactileChip(
+                                            label = lvl.labelRu,
+                                            selected = state.level == lvl,
+                                            onClick = { onSelectLevel(lvl) },
+                                            useMonoStyle = true
+                                        )
                                     }
                                 }
                             }

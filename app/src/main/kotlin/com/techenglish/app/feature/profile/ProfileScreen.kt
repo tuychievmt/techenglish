@@ -165,13 +165,6 @@ fun ProfileScreen(
                         }
                     },
                     onSelectReminderHour = viewModel::setReminderHour,
-                    onSendTestNotification = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !state.hasNotificationPermission) {
-                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            viewModel.sendTestNotification()
-                        }
-                    },
                     installIntentProvider = { viewModel.audioController.buildInstallTtsVoiceIntent() },
                     onRecheckTts = { viewModel.audioController.recheckVoiceStatus() },
                     onOpenAboutLicenses = { showAboutLicensesDialog = true }

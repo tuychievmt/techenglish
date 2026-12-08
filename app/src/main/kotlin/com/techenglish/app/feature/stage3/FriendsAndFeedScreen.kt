@@ -1,8 +1,7 @@
 package com.techenglish.app.feature.stage3
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -29,39 +27,38 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileQrCode
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
+import com.techenglish.app.core.designsystem.tactileSwitchColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,10 +67,10 @@ import java.time.format.DateTimeFormatter
 // 4. Friends, QR Invite, Activity Feed & Ping Screen (ФТ-12.1–12.3, Errata E2)
 // =========================================================================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FriendsAndFeedScreen(
     onBack: () -> Unit,
+    onOpenSignIn: () -> Unit = {},
     viewModel: FriendsAndFeedViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,17 +89,12 @@ fun FriendsAndFeedScreen(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Друзья и лента активности") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Друзья и лента",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -112,6 +104,7 @@ fun FriendsAndFeedScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
@@ -121,110 +114,130 @@ fun FriendsAndFeedScreen(
                 item { OfflineModeBanner("Офлайн-режим: показан кэш друзей и ленты активности.") }
             }
 
-            // Add friend + QR Invite card
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Добавить друга по @username", style = MaterialTheme.typography.titleMedium)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = friendQuery,
-                                onValueChange = { friendQuery = it },
-                                label = { Text("@username друга") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(
-                                onClick = {
-                                    viewModel.addFriend(friendQuery)
-                                    friendQuery = ""
-                                },
-                                enabled = friendQuery.isNotBlank() && !state.isBusy
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Добавить друга по @username", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                        TactileTextField(
+                            value = friendQuery,
+                            onValueChange = { friendQuery = it },
+                            label = "@username друга",
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Chunky3DButton(
+                            text = "Добавить друга",
+                            onClick = {
+                                viewModel.addFriend(friendQuery)
+                                friendQuery = ""
+                            },
+                            leadingIcon = Icons.Rounded.PersonAdd,
+                            enabled = friendQuery.isNotBlank() && !state.isBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+
+                        if (state.isGuest || state.currentUsername.isBlank()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = palette.accentBlue, modifier = Modifier.size(20.dp))
+                                    Text("Персональный QR-код", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                                }
+                                Text(
+                                    text = "Войдите в аккаунт, чтобы получить личную ссылку и QR-код для приглашения друзей.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
+                                )
+                                Chunky3DButton(
+                                    text = "ВОЙТИ В АККАУНТ",
+                                    onClick = onOpenSignIn,
+                                    containerColor = palette.accentBlue,
+                                    lipColor = palette.accentBlueLip,
+                                    contentColor = palette.onAccentBlue,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        } else {
+                            val inviteLink = "techenglish://invite/@${state.currentUsername}"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Icon(Icons.Rounded.PersonAdd, contentDescription = "Добавить")
+                                TactileQrCode(content = inviteLink, size = 112.dp)
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = palette.accentBlue, modifier = Modifier.size(18.dp))
+                                        Text("QR-приглашение", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                                    }
+                                    Text(inviteLink, style = MonoTagTextStyle, color = palette.accentBlue)
+                                    Chunky3DButton(
+                                        text = "Поделиться",
+                                        onClick = {
+                                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, "Добавляйся ко мне в TechEnglish: $inviteLink")
+                                            }
+                                            runCatching { context.startActivity(Intent.createChooser(intent, "Поделиться приглашением")) }
+                                        },
+                                        leadingIcon = Icons.Rounded.Share,
+                                        containerColor = palette.accentBlue,
+                                        lipColor = palette.accentBlueLip,
+                                        contentColor = palette.onAccentBlue,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
 
-                        // QR Invite Pattern & Share Deep-Link (ФТ-12.1)
-                        val inviteLink = "techenglish://invite/@${state.currentUsername}"
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            DeterministicQrMatrix(seed = inviteLink, sizeDp = 64)
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("QR-приглашение", style = MaterialTheme.typography.titleSmall)
-                                }
-                                Text(inviteLink, style = MonoTagTextStyle, color = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = {
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, "Добавляйся ко мне в TechEnglish: $inviteLink")
-                                }
-                                runCatching { context.startActivity(Intent.createChooser(intent, "Поделиться приглашением")) }
-                            }) {
-                                Icon(Icons.Rounded.Share, contentDescription = "Поделиться")
-                            }
-                        }
-
-                        HorizontalDivider()
-
-                        // Friend Ping Opt-out switch (ФТ-12.3)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Разрешить «Пнуть» (Ping) от друзей", style = MaterialTheme.typography.bodyMedium)
+                                Text("Разрешить «Пнуть» (Ping) от друзей", style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                                 Text(
                                     text = "Не чаще 1 раза в 24 часа, можно отключить в любой момент",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
                             }
                             Switch(
                                 checked = state.allowFriendPings,
-                                onCheckedChange = viewModel::setAllowFriendPings
+                                onCheckedChange = viewModel::setAllowFriendPings,
+                                colors = tactileSwitchColors()
                             )
                         }
                     }
                 }
             }
 
-            // Friends list
             item {
-                Text("Друзья (${state.friends.size})", style = MaterialTheme.typography.titleLarge)
+                Text("Друзья (${state.friends.size})", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
             }
             if (state.friends.isEmpty()) {
                 item {
                     Text(
                         text = "Список друзей пока пуст. Найдите коллег по @username или отправьте QR-ссылку.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.textSecondary
                     )
                 }
             } else {
                 items(state.friends, key = { it.userId }) { friend ->
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(
+                        contentPadding = PaddingValues(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -232,25 +245,23 @@ fun FriendsAndFeedScreen(
                                 PresetAvatarBadge(avatarKey = friend.avatarKey, sizeDp = 40)
                                 Spacer(Modifier.width(10.dp))
                                 Column {
-                                    Text("@${friend.username}", style = MaterialTheme.typography.titleSmall)
+                                    Text("@${friend.username}", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                                     Text(
                                         text = "${friend.rankTitle} • Серия: ${friend.streakDays} дн.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = palette.textSecondary
                                     )
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FilledTonalButton(
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TactileChip(
+                                    label = "Пнуть",
+                                    selected = false,
                                     onClick = { viewModel.pingFriend(friend) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Пнуть")
-                                }
+                                    leadingIcon = Icons.Rounded.NotificationsActive
+                                )
                                 IconButton(onClick = { moderationTarget = friend.userId to friend.username }) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться / заблокировать")
+                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться / заблокировать", tint = palette.textSecondary)
                                 }
                             }
                         }
@@ -258,16 +269,15 @@ fun FriendsAndFeedScreen(
                 }
             }
 
-            // Friends Activity Feed (ФТ-12.2)
             item {
-                Text("Лента активности друзей", style = MaterialTheme.typography.titleLarge)
+                Text("Лента активности друзей", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
             }
             if (state.feed.isEmpty()) {
                 item {
                     Text(
                         text = "События друзей (достижения, серии, закрытые модули) появятся здесь после синхронизации.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.textSecondary
                     )
                 }
             } else {
@@ -275,27 +285,27 @@ fun FriendsAndFeedScreen(
                     val timeLabel = Instant.ofEpochMilli(item.createdAt)
                         .atZone(ZoneId.systemDefault())
                         .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(
+                        contentPadding = PaddingValues(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("@${item.actorUsername} • $timeLabel", style = MonoTagTextStyle, color = MaterialTheme.colorScheme.primary)
+                                Text("@${item.actorUsername} • $timeLabel", style = MonoTagTextStyle, color = palette.accentBlue)
                                 Spacer(Modifier.height(4.dp))
-                                Text(item.summaryRu, style = MaterialTheme.typography.bodyMedium)
+                                Text(item.summaryRu, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                             }
-                            FilledTonalButton(
+                            TactileChip(
+                                label = "${item.reactionCount}",
+                                selected = false,
                                 onClick = { viewModel.reactToFeedItem(item.id) },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Icon(Icons.Rounded.ThumbUp, contentDescription = "Реакция", modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("${item.reactionCount}")
-                            }
+                                leadingIcon = Icons.Rounded.ThumbUp,
+                                useMonoStyle = true
+                            )
                         }
                     }
                 }
@@ -317,31 +327,31 @@ fun FriendsAndFeedScreen(
                         text = "Вы можете отправить жалобу и заблокировать пользователя.",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    OutlinedTextField(
+                    TactileTextField(
                         value = reason,
                         onValueChange = { reason = it },
-                        label = { Text("Причина жалобы") },
+                        label = "Причина жалобы",
+                        singleLine = false,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                Button(
+                Chunky3DButton(
+                    text = "Заблокировать",
                     onClick = {
                         viewModel.reportAndBlockUser(targetId, targetUsername, reason)
                         moderationTarget = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Заблокировать")
-                }
+                    leadingIcon = Icons.Rounded.Block,
+                    containerColor = palette.dangerRed,
+                    lipColor = palette.dangerRedLip,
+                    contentColor = palette.onDangerRed
+                )
             },
             dismissButton = {
-                TextButton(onClick = { moderationTarget = null }) { Text("Отмена") }
+                TextButton(onClick = { moderationTarget = null }) { Text("Отмена", color = palette.textSecondary) }
             }
         )
     }
 }
-

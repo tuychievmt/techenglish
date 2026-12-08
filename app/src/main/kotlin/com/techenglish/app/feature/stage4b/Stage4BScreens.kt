@@ -1,6 +1,6 @@
 package com.techenglish.app.feature.stage4b
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Groups
@@ -27,24 +26,15 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,15 +48,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
-import com.techenglish.domain.model.DictionaryPrStatus
 
 // =========================================================================
 // 2. Squads Screen (ФТ-14.4: 5–10 devs, Weekly Goal, Non-Ranked Bonus)
@@ -95,7 +86,6 @@ fun SquadsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SquadsContent(
     state: SquadsUiState,
@@ -114,17 +104,12 @@ fun SquadsContent(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Учебные отряды (Squads)") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Учебные отряды",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -134,31 +119,32 @@ fun SquadsContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.isOffline) {
-                item { OfflineModeBanner("Офлайн-режим: управление Squad требует подключения к сети.") }
+                item { OfflineModeBanner("Офлайн-режим: управление отрядом требует подключения к сети.") }
             }
 
             item {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                TactileCard(
+                    containerColor = palette.selectedTileSurface,
+                    borderColor = palette.accentBlue,
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Icon(Icons.Rounded.Groups, contentDescription = null, tint = palette.accentBlue)
                         Text(
-                            text = "Squad: 5–10 разработчиков, общая недельная цель XP. Множитель следующей недели НЕ влияет на рейтинговый XP лидербордов.",
-                            style = MaterialTheme.typography.bodySmall
+                            text = "Отряд: 5–10 разработчиков, общая недельная цель XP. Множитель следующей недели не влияет на рейтинговый XP лидербордов.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textPrimary
                         )
                     }
                 }
@@ -167,84 +153,81 @@ fun SquadsContent(
             val squad = state.squad
             if (squad == null) {
                 item {
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text("Создать новый Squad", style = MaterialTheme.typography.titleMedium)
-                            OutlinedTextField(
+                    TactileCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Создать новый отряд", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                            TactileTextField(
                                 value = squadName,
                                 onValueChange = { squadName = it },
-                                label = { Text("Название отряда (например, Kotlin Guild)") },
-                                supportingText = if (squadName.trim().length < 3) {
-                                    { Text("Минимум 3 символа") }
-                                } else null,
+                                label = "Название отряда (например, Kotlin Guild)",
+                                supportingText = if (squadName.trim().length < 3) "Минимум 3 символа" else null,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Button(
+                            Chunky3DButton(
+                                text = "Создать отряд",
                                 onClick = {
                                     onCreateSquad(squadName)
                                     squadName = ""
                                 },
                                 enabled = squadName.trim().length >= 3 && !state.isBusy,
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Создать отряд") }
+                            )
 
-                            HorizontalDivider()
+                            HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
 
-                            Text("Или вступить по коду приглашения", style = MaterialTheme.typography.titleMedium)
-                            OutlinedTextField(
+                            Text("Или вступить по коду приглашения", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                            TactileTextField(
                                 value = inviteCode,
                                 onValueChange = { inviteCode = it },
-                                label = { Text("Код приглашения (SQ-XXXXXX)") },
-                                supportingText = if (inviteCode.trim().length < 4) {
-                                    { Text("Введите код от 4 символов") }
-                                } else null,
+                                label = "Код приглашения (SQ-XXXXXX)",
+                                supportingText = if (inviteCode.trim().length < 4) "Введите код от 4 символов" else null,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            FilledTonalButton(
+                            Chunky3DButton(
+                                text = "Вступить в отряд",
                                 onClick = {
                                     onJoinSquad(inviteCode)
                                     inviteCode = ""
                                 },
+                                containerColor = palette.accentBlue,
+                                lipColor = palette.accentBlueLip,
+                                contentColor = palette.onAccentBlue,
                                 enabled = inviteCode.trim().length >= 4 && !state.isBusy,
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Вступить в Squad") }
+                            )
                         }
                     }
                 }
             } else {
                 item {
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
+                    TactileCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column {
-                                    Text(squad.name, style = MaterialTheme.typography.titleLarge)
+                                    Text(squad.name, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
                                     Text(
                                         text = "Код: ${squad.inviteCode} • Участников: ${squad.memberCount}/10",
                                         style = MonoTagTextStyle,
-                                        color = MaterialTheme.colorScheme.primary
+                                        color = palette.accentBlue
                                     )
                                 }
                                 Text(
                                     text = "${squad.nextWeekBonusMultiplier}x",
                                     style = MonoTagTextStyle,
                                     fontWeight = FontWeight.Bold,
-                                    color = TechColors.EmeraldDark
+                                    color = palette.primaryGreen
                                 )
                             }
                             LinearProgressIndicator(
                                 progress = { squad.progressFraction },
+                                color = palette.primaryGreen,
+                                trackColor = palette.surfaceElevated,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(8.dp)
@@ -253,29 +236,37 @@ fun SquadsContent(
                             Text(
                                 text = "Недельная цель: ${squad.currentWeekXp} / ${squad.weeklyGoalXp} XP" +
                                     if (!squad.isActiveForChallenge) " (нужно ≥ 5 участников для активации)" else " • Челлендж активен",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
                             )
-                            OutlinedButton(onClick = onLeaveSquad, modifier = Modifier.fillMaxWidth()) {
-                                Text("Покинуть отряд")
-                            }
+                            Chunky3DButton(
+                                text = "Покинуть отряд",
+                                onClick = onLeaveSquad,
+                                containerColor = palette.surfaceElevated,
+                                lipColor = palette.borderSubtle,
+                                contentColor = palette.textPrimary,
+                                borderColor = palette.borderSubtle,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                         }
                     }
                 }
 
                 items(squad.members, key = { it.userId }) { m ->
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(
+                        contentPadding = PaddingValues(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column {
-                                Text("@${m.username}", style = MaterialTheme.typography.titleSmall)
-                                Text(m.rankTitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("@${m.username}", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                                Text(m.rankTitle, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                             }
-                            Text("${m.weeklyXp} XP", style = MonoTagTextStyle, color = MaterialTheme.colorScheme.primary)
+                            Text("${m.weeklyXp} XP", style = MonoTagTextStyle, color = palette.accentBlue)
                         }
                     }
                 }
@@ -311,7 +302,6 @@ fun CrowdsourcePrScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrowdsourcePrContent(
     state: CrowdsourcePrUiState,
@@ -334,17 +324,12 @@ fun CrowdsourcePrContent(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("PR в словарь (Краудсорсинг)") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Краудсорсинг словаря",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -354,6 +339,7 @@ fun CrowdsourcePrContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
@@ -363,14 +349,10 @@ fun CrowdsourcePrContent(
                 item { OfflineModeBanner("Офлайн-режим: отправка и голосование по PR в словарь доступны онлайн.") }
             }
 
-            // 4-Gate Eligibility Checklist (ФТ-14.3, Audit #22 & §9)
             item {
                 val elig = state.eligibility
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -378,11 +360,12 @@ fun CrowdsourcePrContent(
                             Icon(
                                 imageVector = if (elig.isEligible) Icons.Rounded.WorkspacePremium else Icons.Rounded.Lock,
                                 contentDescription = null,
-                                tint = if (elig.isEligible) TechColors.EmeraldDark else TechColors.AmberDark
+                                tint = if (elig.isEligible) palette.primaryGreen else palette.accentGold
                             )
                             Text(
                                 text = if (elig.isEligible) "Допуск к «PR в словарь» открыт" else "Условия допуска Contributor",
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.titleMedium,
+                                color = palette.textPrimary
                             )
                         }
                         EligibilityRow("Ранг Middle Developer и выше (≥ 600 XP)", elig.meetsRankMiddlePlus)
@@ -393,45 +376,42 @@ fun CrowdsourcePrContent(
                 }
             }
 
-            // Submit PR Form with Mandatory Project License Notice
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Предложить правку или перевод (RU / TJ)", style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Предложить правку или перевод (RU / TJ)", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+                        TactileTextField(
                             value = term,
                             onValueChange = { term = it },
-                            label = { Text("Термин (EN)") },
+                            label = "Термин (EN)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = trRu,
                             onValueChange = { trRu = it },
-                            label = { Text("Перевод (RU)") },
+                            label = "Перевод (RU)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = trTg,
                             onValueChange = { trTg = it },
-                            label = { Text("Перевод на таджикский (TJ, опционально)") },
+                            label = "Перевод на таджикский (TJ, опционально)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = defRu,
                             onValueChange = { defRu = it },
-                            label = { Text("Краткое определение (опционально)") },
+                            label = "Краткое определение (опционально)",
+                            singleLine = false,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        OutlinedTextField(
+                        TactileTextField(
                             value = sourceRef,
                             onValueChange = { sourceRef = it },
-                            label = { Text("Источник (HTTPS URL или RFC/IEEE/NIST/ISO)") },
+                            label = "Источник (HTTPS URL или RFC/IEEE/NIST/ISO)",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -445,7 +425,8 @@ fun CrowdsourcePrContent(
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "Я соглашаюсь на публикацию вклада под открытой лицензией проекта (CC BY-SA 4.0) для получения бейджа Contributor.",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
                             )
                         }
                         if (!state.eligibility.isEligible || !licenseAccepted || term.isBlank()) {
@@ -456,10 +437,11 @@ fun CrowdsourcePrContent(
                                     else -> "Подтвердите лицензию CC BY-SA 4.0 для отправки"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = palette.textSecondary
                             )
                         }
-                        Button(
+                        Chunky3DButton(
+                            text = "Отправить PR в словарь",
                             onClick = {
                                 onSubmitPr(term, trRu, trTg, defRu, sourceRef, licenseAccepted)
                                 term = ""
@@ -470,52 +452,55 @@ fun CrowdsourcePrContent(
                             },
                             enabled = state.eligibility.isEligible && licenseAccepted && term.isNotBlank() && !state.isBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Отправить PR в словарь")
-                        }
+                        )
                     }
                 }
             }
 
             item {
-                Text("Заявки сообщества (${state.prs.size})", style = MaterialTheme.typography.titleLarge)
+                Text("Заявки сообщества (${state.prs.size})", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
             }
 
             items(state.prs, key = { it.id }) { pr ->
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                TactileCard(
+                    contentPadding = PaddingValues(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${pr.term} • ${pr.status.labelRu}", style = MaterialTheme.typography.titleSmall)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FilledTonalButton(
+                            Text(
+                                text = "${pr.term} • ${pr.status.labelRu}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = palette.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TactileChip(
+                                    label = "${pr.upvotes}",
+                                    selected = false,
                                     onClick = { onVotePr(pr.id, 1) },
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Icon(Icons.Rounded.KeyboardArrowUp, contentDescription = "Поддержать PR", modifier = Modifier.size(16.dp))
-                                    Text("${pr.upvotes}")
-                                }
+                                    leadingIcon = Icons.Rounded.KeyboardArrowUp,
+                                    useMonoStyle = true
+                                )
                                 IconButton(onClick = { onReportPr(pr.id, "Недостоверный источник или спам") }) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на PR", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на PR", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
                         if (pr.proposedTranslationRu.isNotBlank()) {
-                            Text("RU: ${pr.proposedTranslationRu}", style = MaterialTheme.typography.bodySmall)
+                            Text("RU: ${pr.proposedTranslationRu}", style = MaterialTheme.typography.bodySmall, color = palette.textPrimary)
                         }
                         if (pr.proposedTranslationTg.isNotBlank()) {
-                            Text("TJ: ${pr.proposedTranslationTg}", style = MaterialTheme.typography.bodySmall)
+                            Text("TJ: ${pr.proposedTranslationTg}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         }
                         Text(
                             text = "@${pr.authorUsername} • Источник: ${pr.sourceReference}",
                             style = MonoTagTextStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -526,6 +511,7 @@ fun CrowdsourcePrContent(
 
 @Composable
 private fun EligibilityRow(label: String, met: Boolean) {
+    val palette = TactileTheme.palette
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -533,13 +519,13 @@ private fun EligibilityRow(label: String, met: Boolean) {
         Icon(
             imageVector = if (met) Icons.Rounded.CheckCircle else Icons.Rounded.Lock,
             contentDescription = null,
-            tint = if (met) TechColors.EmeraldDark else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (met) palette.primaryGreen else palette.textSecondary,
             modifier = Modifier.size(18.dp)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = if (met) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (met) palette.textPrimary else palette.textSecondary
         )
     }
 }

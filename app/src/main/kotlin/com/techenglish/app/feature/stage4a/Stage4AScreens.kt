@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage4a
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -36,29 +36,15 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,18 +54,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.CommentSortOrder
 import com.techenglish.domain.model.CommunityComment
@@ -116,7 +106,6 @@ fun CommentsMnemonicsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommentsMnemonicsContent(
     state: CommentsMnemonicsUiState,
@@ -130,32 +119,21 @@ fun CommentsMnemonicsContent(
 ) {
     var draft by remember { mutableStateOf("") }
     var moderationTarget by remember { mutableStateOf<CommunityComment?>(null) }
+    val sortOrders = CommentSortOrder.entries
+    val selectedSortIdx = sortOrders.indexOf(state.sortOrder).coerceAtLeast(0)
 
     val palette = TactileTheme.palette
     Scaffold(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Комментарии и мнемоники", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = "${state.targetType.apiKey} • ${state.targetTitle}",
-                            style = MonoTagTextStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Комментарии и мнемоники",
+                subtitle = state.targetTitle.ifBlank { null },
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -165,6 +143,7 @@ fun CommentsMnemonicsContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
@@ -172,75 +151,66 @@ fun CommentsMnemonicsContent(
         ) {
             if (state.isOffline) {
                 item {
-                    OfflineModeBanner("Офлайн-режим: показаны кэшированные мнемоники из Room.")
+                    OfflineModeBanner("Офлайн-режим: показаны сохранённые мнемоники.")
                 }
             }
 
-            // Composer
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("Поделиться мнемоникой или опытом с собеседования", style = MaterialTheme.typography.titleSmall)
-                        OutlinedTextField(
+                TactileCard(contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Поделиться мнемоникой или опытом с собеседования",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = palette.textPrimary
+                        )
+                        val len = draft.trim().length
+                        TactileTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            label = { Text("Подсказка по запоминанию (5–1000 символов)") },
-                            supportingText = {
-                                val len = draft.trim().length
-                                if (len in 0..4) Text("Минимум 5 символов ($len/5)")
-                            },
+                            label = "Подсказка по запоминанию (5–1000 символов)",
+                            supportingText = if (len in 0..4) "Минимум 5 символов ($len/5)" else null,
+                            singleLine = false,
                             minLines = 2,
                             maxLines = 5,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Button(
+                        Chunky3DButton(
+                            text = "Опубликовать комментарий",
                             onClick = {
                                 onPostComment(draft)
                                 draft = ""
                             },
-                            enabled = draft.trim().length >= 5 && !state.isBusy,
+                            leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                            enabled = len >= 5 && !state.isBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Опубликовать комментарий")
-                        }
+                        )
                     }
                 }
             }
 
-            // Sort Toggle
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    CommentSortOrder.entries.forEachIndexed { idx, order ->
-                        SegmentedButton(
-                            selected = state.sortOrder == order,
-                            onClick = { onSelectSort(order) },
-                            shape = SegmentedButtonDefaults.itemShape(idx, CommentSortOrder.entries.size)
-                        ) {
-                            Text(order.labelRu)
-                        }
-                    }
-                }
+                TactileSegmentedControl(
+                    options = sortOrders.map { it.labelRu },
+                    selectedIndex = selectedSortIdx,
+                    onSelect = { idx -> onSelectSort(sortOrders[idx]) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             if (state.comments.isEmpty()) {
                 item {
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(36.dp))
-                            Text("Пока нет комментариев", style = MaterialTheme.typography.titleMedium)
+                            Icon(Icons.Rounded.Forum, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(36.dp))
+                            Text("Пока нет комментариев", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                             Text(
                                 text = "Напишите первую мнемонику или реальный пример употребления с собеседования!",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = palette.textSecondary
                             )
                         }
                     }
@@ -277,25 +247,23 @@ private fun CommentCard(
     onDownvote: () -> Unit,
     onReport: () -> Unit
 ) {
+    val palette = TactileTheme.palette
     val dateLabel = Instant.ofEpochMilli(comment.createdAtMillis)
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
-    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+    TactileCard(contentPadding = PaddingValues(12.dp), modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // StackOverflow-style vertical vote column
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(onClick = onUpvote, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowUp,
                         contentDescription = "Голос за",
-                        tint = if (comment.userVote == 1) TechColors.EmeraldDark else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (comment.userVote == 1) palette.primaryGreen else palette.textSecondary
                     )
                 }
                 Text(
@@ -303,16 +271,16 @@ private fun CommentCard(
                     style = MonoTagTextStyle,
                     fontWeight = FontWeight.Bold,
                     color = when {
-                        comment.score > 0 -> TechColors.EmeraldDark
-                        comment.score < 0 -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
+                        comment.score > 0 -> palette.primaryGreen
+                        comment.score < 0 -> palette.dangerRed
+                        else -> palette.textPrimary
                     }
                 )
                 IconButton(onClick = onDownvote, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Голос против",
-                        tint = if (comment.userVote == -1) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (comment.userVote == -1) palette.dangerRed else palette.textSecondary
                     )
                 }
             }
@@ -329,7 +297,7 @@ private fun CommentCard(
                     Text(
                         text = "@${comment.authorUsername} • ${comment.authorRankTitle}",
                         style = MonoTagTextStyle,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = palette.accentBlue,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -339,27 +307,23 @@ private fun CommentCard(
                             Icons.Rounded.Flag,
                             contentDescription = "Пожаловаться на комментарий",
                             modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = palette.textSecondary
                         )
                     }
                 }
-                Text(text = comment.body, style = MaterialTheme.typography.bodyMedium)
+                Text(text = comment.body, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = dateLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Text(text = dateLabel, style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Rounded.ThumbUp, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${comment.upvotes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.ThumbUp, contentDescription = null, modifier = Modifier.size(13.dp), tint = palette.textSecondary)
+                        Text("${comment.upvotes}", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Icon(Icons.Rounded.ThumbDown, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${comment.downvotes}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.ThumbDown, contentDescription = null, modifier = Modifier.size(13.dp), tint = palette.textSecondary)
+                        Text("${comment.downvotes}", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                     }
                 }
             }
@@ -397,7 +361,7 @@ fun CommunityDecksScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CommunityDecksContent(
     state: CommunityDecksUiState,
@@ -421,17 +385,12 @@ fun CommunityDecksContent(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Колоды сообщества (Decks)") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Колоды сообщества",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -441,6 +400,7 @@ fun CommunityDecksContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
@@ -448,21 +408,19 @@ fun CommunityDecksContent(
         ) {
             if (state.isOffline) {
                 item {
-                    OfflineModeBanner("Офлайн-режим: скачивание кэшированных колод в локальный Room доступно полностью.")
+                    OfflineModeBanner("Офлайн-режим: скачивание сохранённых колод доступно без интернета.")
                 }
             }
 
             item {
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedTextField(
+                TactileCard(contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TactileTextField(
                             value = state.searchQuery,
                             onValueChange = onSearchChange,
-                            label = { Text("Поиск колод по названию или тегу") },
+                            label = "Поиск колод по названию или тегу",
                             singleLine = true,
+                            showClearButton = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         FlowRow(
@@ -470,38 +428,37 @@ fun CommunityDecksContent(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             popularTags.forEach { tag ->
-                                FilterChip(
+                                TactileChip(
+                                    label = "#$tag",
                                     selected = state.selectedTag == tag,
                                     onClick = { onTagClick(tag) },
-                                    label = { Text("#$tag", style = MonoTagTextStyle) }
+                                    useMonoStyle = true
                                 )
                             }
                         }
-                        FilledTonalButton(
+                        Chunky3DButton(
+                            text = "Опубликовать из «Мои слова» (${state.myCustomWordsCount})",
                             onClick = { showPublishDialog = true },
+                            leadingIcon = Icons.Rounded.CloudUpload,
+                            containerColor = palette.accentBlue,
+                            lipColor = palette.accentBlueLip,
+                            contentColor = palette.onAccentBlue,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Rounded.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Опубликовать колоду из «Мои слова» (${state.myCustomWordsCount})")
-                        }
+                        )
                     }
                 }
             }
 
             items(state.decks, key = { it.id }) { deck ->
-                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                TactileCard(contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(deck.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(deck.title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -509,44 +466,43 @@ fun CommunityDecksContent(
                                     Text(
                                         text = "@${deck.authorUsername} • ${deck.termCount} слов",
                                         style = MonoTagTextStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = palette.textSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
-                                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(13.dp), tint = palette.textSecondary)
                                     Text(
                                         text = "${deck.downloadsCount}",
                                         style = MonoTagTextStyle,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = palette.textSecondary,
                                         maxLines = 1,
                                         softWrap = false
                                     )
                                 }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = TechColors.Amber.copy(alpha = 0.16f),
-                                    modifier = Modifier.clickable { ratingTarget = deck }
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(palette.surfaceElevated)
+                                        .border(1.5.dp, palette.accentGold, RoundedCornerShape(8.dp))
+                                        .clickable { ratingTarget = deck }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                    ) {
-                                        Icon(Icons.Rounded.Star, contentDescription = "Оценить", tint = TechColors.AmberDark, modifier = Modifier.size(15.dp))
-                                        Text("${"%.1f".format(deck.rating)}", style = MonoTagTextStyle, color = TechColors.AmberDark)
-                                    }
+                                    Icon(Icons.Rounded.Star, contentDescription = "Оценить", tint = palette.accentGold, modifier = Modifier.size(15.dp))
+                                    Text("${"%.1f".format(deck.rating)}", style = MonoTagTextStyle, color = palette.accentGold)
                                 }
                                 IconButton(onClick = { moderationTarget = deck }, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на колоду", modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на колоду", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
 
                         if (deck.description.isNotBlank()) {
-                            Text(deck.description, style = MaterialTheme.typography.bodySmall)
+                            Text(deck.description, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         }
 
                         if (deck.tags.isNotEmpty()) {
@@ -555,43 +511,41 @@ fun CommunityDecksContent(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 deck.tags.forEach { tag ->
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    ) {
-                                        Text(
-                                            text = "#$tag",
-                                            style = MonoTagTextStyle,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
+                                    Text(
+                                        text = "#$tag",
+                                        style = MonoTagTextStyle,
+                                        color = palette.accentPurple,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(palette.surfaceElevated)
+                                            .border(1.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
                                 }
                             }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Button(
+                            Chunky3DButton(
+                                text = if (deck.isDownloadedLocally) "Обновить офлайн" else "Скачать офлайн",
                                 onClick = { onDownloadDeck(deck) },
+                                leadingIcon = if (deck.isDownloadedLocally) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDownload,
                                 enabled = !state.isBusy,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = if (deck.isDownloadedLocally) Icons.Rounded.CheckCircle else Icons.Rounded.CloudDownload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (deck.isDownloadedLocally) "В Room (обновить)" else "Скачать в Room (1 тап)")
-                            }
-                            OutlinedButton(onClick = { ratingTarget = deck }) {
-                                Text("Оценить")
-                            }
+                            )
+                            Chunky3DButton(
+                                text = "Оценить",
+                                onClick = { ratingTarget = deck },
+                                containerColor = palette.surfaceElevated,
+                                lipColor = palette.borderSubtle,
+                                contentColor = palette.textPrimary,
+                                borderColor = palette.borderSubtle
+                            )
                         }
                     }
                 }
@@ -605,6 +559,9 @@ fun CommunityDecksContent(
         var tags by remember { mutableStateOf("backend, interview") }
         AlertDialog(
             onDismissRequest = { showPublishDialog = false },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Публикация из «Мои слова»") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -612,42 +569,42 @@ fun CommunityDecksContent(
                         text = "Будут опубликованы ваши пользовательские термины (${state.myCustomWordsCount} шт.) из категории «Мои слова».",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    OutlinedTextField(
+                    TactileTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("Название колоды") },
-                        supportingText = if (title.trim().length < 4) {
-                            { Text("Минимум 4 символа") }
-                        } else null,
+                        label = "Название колоды",
+                        supportingText = if (title.trim().length < 4) "Минимум 4 символа" else null,
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    TactileTextField(
                         value = desc,
                         onValueChange = { desc = it },
-                        label = { Text("Краткое описание") },
+                        label = "Краткое описание",
+                        singleLine = false,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    TactileTextField(
                         value = tags,
                         onValueChange = { tags = it },
-                        label = { Text("Теги через запятую") },
+                        label = "Теги через запятую",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                Button(
+                Chunky3DButton(
+                    text = "Опубликовать",
                     onClick = {
                         onPublishDeck(title, desc, tags)
                         showPublishDialog = false
                     },
                     enabled = title.trim().length >= 4
-                ) { Text("Опубликовать") }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showPublishDialog = false }) { Text("Отмена") }
+                TextButton(onClick = { showPublishDialog = false }) { Text("Отмена", color = palette.textSecondary) }
             }
         )
     }
@@ -656,6 +613,9 @@ fun CommunityDecksContent(
         var selectedStars by remember { mutableIntStateOf(5) }
         AlertDialog(
             onDismissRequest = { ratingTarget = null },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Оценить «${target.title}»") },
             text = {
                 Row(
@@ -663,27 +623,30 @@ fun CommunityDecksContent(
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     (1..5).forEach { stars ->
-                        FilterChip(
+                        TactileChip(
+                            label = "$stars",
                             selected = selectedStars == stars,
+                            accentColor = palette.accentGold,
                             onClick = { selectedStars = stars },
-                            label = {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("$stars", style = MonoTagTextStyle)
-                                    Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(13.dp))
-                                }
-                            }
+                            trailingContent = {
+                                Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(13.dp))
+                            },
+                            useMonoStyle = true
                         )
                     }
                 }
             },
             confirmButton = {
-                Button(onClick = {
-                    onRateDeck(target, selectedStars)
-                    ratingTarget = null
-                }) { Text("Отправить") }
+                Chunky3DButton(
+                    text = "Отправить",
+                    onClick = {
+                        onRateDeck(target, selectedStars)
+                        ratingTarget = null
+                    }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { ratingTarget = null }) { Text("Отмена") }
+                TextButton(onClick = { ratingTarget = null }) { Text("Отмена", color = palette.textSecondary) }
             }
         )
     }
@@ -709,8 +672,12 @@ private fun UgcModerationDialog(
     var reason by remember { mutableStateOf("Спам или недостоверный контент") }
     var blockAuthor by remember { mutableStateOf(false) }
 
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -718,10 +685,11 @@ private fun UgcModerationDialog(
                     text = "Контент будет скрыт у вас немедленно и отправлен в очередь модерации.",
                     style = MaterialTheme.typography.bodySmall
                 )
-                OutlinedTextField(
+                TactileTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text("Причина жалобы") },
+                    label = "Причина жалобы",
+                    singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -732,22 +700,22 @@ private fun UgcModerationDialog(
                 ) {
                     Checkbox(checked = blockAuthor, onCheckedChange = { blockAuthor = it })
                     Spacer(Modifier.width(6.dp))
-                    Text("Также заблокировать автора", style = MaterialTheme.typography.bodySmall)
+                    Text("Также заблокировать автора", style = MaterialTheme.typography.bodySmall, color = palette.textPrimary)
                 }
             }
         },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = "Отправить жалобу",
                 onClick = { onSubmit(reason, blockAuthor) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) {
-                Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Отправить жалобу")
-            }
+                leadingIcon = Icons.Rounded.Block,
+                containerColor = palette.dangerRed,
+                lipColor = palette.dangerRedLip,
+                contentColor = palette.onDangerRed
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text("Отмена", color = palette.textSecondary) }
         }
     )
 }

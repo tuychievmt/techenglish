@@ -1,7 +1,6 @@
 package com.techenglish.app.feature.scenarios
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -19,34 +18,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,11 +44,20 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.AudioControlBar
 import com.techenglish.app.core.designsystem.ChameleonScenarioContainer
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.CodeTextStyle
 import com.techenglish.app.core.designsystem.ComboStreakBanner
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileOptionTile
+import com.techenglish.app.core.designsystem.TactileOptionTileState
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TtsVoiceStatusBanner
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -72,7 +66,7 @@ import com.techenglish.domain.model.ChameleonThemeType
 import com.techenglish.domain.model.ExerciseType
 import com.techenglish.domain.model.ScenarioChameleonRegistry
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScenarioExerciseScreen(
     onBack: () -> Unit,
@@ -83,22 +77,20 @@ fun ScenarioExerciseScreen(
     val voiceStatus by viewModel.voiceStatus.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = rememberTechHaptics()
+    val palette = TactileTheme.palette
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
     }
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(state.scenario?.type?.labelRu ?: "Тренажёр") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+            TactileTopBar(
+                title = state.scenario?.type?.labelRu ?: "Тренажёр",
+                onBack = onBack
             )
         }
     ) { padding ->
@@ -115,6 +107,7 @@ fun ScenarioExerciseScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
@@ -126,12 +119,12 @@ fun ScenarioExerciseScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusBadge(text = scenario.exerciseType.labelRu)
-                StatusBadge(text = "CEFR ${scenario.difficulty}")
-                StatusBadge(text = chameleonTheme.labelRu)
+                StatusBadge(text = scenario.exerciseType.labelRu, containerColor = palette.surfaceElevated, contentColor = palette.accentBlue)
+                StatusBadge(text = "CEFR ${scenario.difficulty}", containerColor = palette.surfaceElevated, contentColor = palette.accentPurple)
+                StatusBadge(text = chameleonTheme.labelRu, containerColor = palette.surfaceElevated, contentColor = palette.textSecondary)
             }
 
-            Text(scenario.title, style = MaterialTheme.typography.headlineSmall)
+            Text(scenario.title, style = MaterialTheme.typography.headlineSmall, color = palette.textPrimary)
 
             ComboStreakBanner(comboState = state.comboState)
 
@@ -151,8 +144,7 @@ fun ScenarioExerciseScreen(
                         text = scenario.promptRu,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = if (chameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalBodyFg
-                        else MaterialTheme.colorScheme.onSurface
+                        color = if (chameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalBodyFg else palette.textPrimary
                     )
 
                     if (scenario.exerciseType == ExerciseType.LISTENING_CHOICE) {
@@ -165,14 +157,10 @@ fun ScenarioExerciseScreen(
                             onSpeedChange = { viewModel.audioController.setSpeed(it) }
                         )
                         if (state.submissionResult != null) {
-                            Text(
-                                text = "Расшифровка: «${scenario.prompt}»",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
+                            Text("Расшифровка: «${scenario.prompt}»", style = MaterialTheme.typography.bodySmall, color = palette.accentPurple)
                         }
                     } else {
-                        HorizontalDivider()
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -180,14 +168,12 @@ fun ScenarioExerciseScreen(
                         ) {
                             Text(
                                 text = scenario.prompt,
-                                style = if (chameleonTheme == ChameleonThemeType.TERMINAL) CodeTextStyle
-                                else MaterialTheme.typography.bodyLarge,
-                                color = if (chameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalSuccessGreen
-                                else MaterialTheme.colorScheme.onSurface,
+                                style = if (chameleonTheme == ChameleonThemeType.TERMINAL) CodeTextStyle else MaterialTheme.typography.bodyLarge,
+                                color = if (chameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalSuccessGreen else palette.textPrimary,
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(onClick = { viewModel.speak(scenario.prompt) }) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить задание")
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить задание", tint = palette.accentBlue)
                             }
                         }
                     }
@@ -196,87 +182,63 @@ fun ScenarioExerciseScreen(
 
             when (scenario.exerciseType) {
                 ExerciseType.SENTENCE_BUILD -> {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                    TactileCard(containerColor = palette.surfaceElevated, modifier = Modifier.fillMaxWidth()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Ваше предложение:", style = MaterialTheme.typography.labelLarge)
+                                Text("Ваше предложение:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                                 if (state.selectedSentenceBlocks.isNotEmpty() && state.submissionResult == null) {
                                     TextButton(onClick = viewModel::clearSentenceBlocks) {
-                                        Text("Сбросить")
+                                        Text("Сбросить", color = palette.accentBlue)
                                     }
                                 }
                             }
                             if (state.selectedSentenceBlocks.isEmpty()) {
-                                Text(
-                                    "Нажимайте на блоки ниже в правильном порядке...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text("Нажимайте на блоки ниже в правильном порядке...", style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
                             } else {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     state.selectedSentenceBlocks.forEach { idx ->
                                         val word = scenario.options.getOrNull(idx) ?: return@forEach
-                                        InputChip(
-                                            selected = true,
-                                            onClick = { viewModel.toggleSentenceBlock(idx) },
-                                            label = { Text(word) }
-                                        )
+                                        TactileChip(label = word, selected = true, onClick = { viewModel.toggleSentenceBlock(idx) })
                                     }
                                 }
                             }
                         }
                     }
 
-                    Text("Доступные блоки:", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    Text("Доступные блоки:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         scenario.options.forEachIndexed { idx, block ->
                             val used = idx in state.selectedSentenceBlocks
-                            AssistChip(
-                                onClick = { viewModel.toggleSentenceBlock(idx) },
-                                enabled = !used && state.submissionResult == null,
-                                label = { Text(block) }
-                            )
+                            if (!used) {
+                                TactileChip(
+                                    label = block,
+                                    selected = false,
+                                    onClick = { if (state.submissionResult == null) viewModel.toggleSentenceBlock(idx) }
+                                )
+                            }
                         }
                     }
                 }
 
                 ExerciseType.FILL_BLANKS -> {
-                    OutlinedTextField(
+                    TactileTextField(
                         value = state.customBlankInput,
                         onValueChange = viewModel::onBlankInputChange,
                         enabled = state.submissionResult == null,
-                        label = { Text("Введите пропущенное слово или выберите ниже") },
+                        label = "Введите пропущенное слово или выберите ниже",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         scenario.options.forEach { option ->
-                            FilterChip(
+                            TactileChip(
+                                label = option,
                                 selected = state.selectedOption == option,
-                                onClick = { viewModel.selectOption(option) },
-                                enabled = state.submissionResult == null,
-                                label = { Text(option) }
+                                onClick = { if (state.submissionResult == null) viewModel.selectOption(option) }
                             )
                         }
                     }
@@ -287,43 +249,33 @@ fun ScenarioExerciseScreen(
                 ExerciseType.INTERVIEW_ANSWER,
                 ExerciseType.LISTENING_CHOICE -> {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        scenario.options.forEach { option ->
+                        scenario.options.forEachIndexed { idx, option ->
                             val isSelected = state.selectedOption == option
                             val result = state.submissionResult
-                            val borderColor = when {
-                                result != null && option == scenario.solution -> TechColors.Emerald
-                                result != null && isSelected && !result.isCorrect -> TechColors.Rose
-                                isSelected -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.outlineVariant
+                            val tileState = when {
+                                result != null && option == scenario.solution -> TactileOptionTileState.Correct
+                                result != null && isSelected && !result.isCorrect -> TactileOptionTileState.Wrong
+                                isSelected -> TactileOptionTileState.Selected
+                                else -> TactileOptionTileState.Default
                             }
-                            OutlinedCard(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = result == null) { viewModel.selectOption(option) },
-                                border = BorderStroke(if (isSelected || borderColor != MaterialTheme.colorScheme.outlineVariant) 2.dp else 1.dp, borderColor)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                TactileOptionTile(
+                                    text = option,
+                                    indexLabel = ('A' + idx).toString(),
+                                    state = tileState,
+                                    enabled = result == null,
+                                    onClick = { viewModel.selectOption(option) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (scenario.exerciseType == ExerciseType.PHRASE_CHOICE ||
+                                    scenario.exerciseType == ExerciseType.INTERVIEW_ANSWER
                                 ) {
-                                    Text(
-                                        text = option,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    if (scenario.exerciseType == ExerciseType.PHRASE_CHOICE ||
-                                        scenario.exerciseType == ExerciseType.INTERVIEW_ANSWER
-                                    ) {
-                                        IconButton(onClick = { viewModel.speak(option) }) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.VolumeUp,
-                                                contentDescription = "Озвучить вариант",
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
+                                    IconButton(onClick = { viewModel.speak(option) }) {
+                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить вариант", tint = palette.accentBlue, modifier = Modifier.size(20.dp))
                                     }
                                 }
                             }
@@ -334,66 +286,50 @@ fun ScenarioExerciseScreen(
 
             val result = state.submissionResult
             if (result == null) {
-                Button(
+                Chunky3DButton(
+                    text = "Проверить ответ",
                     onClick = {
                         haptics.onCorrectAnswer()
                         viewModel.submitAnswer()
                     },
                     enabled = state.canSubmit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                ) {
-                    Text("Проверить ответ")
-                }
+                    modifier = Modifier.fillMaxWidth()
+                )
             } else {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (result.isCorrect) {
-                            TechColors.Emerald.copy(alpha = 0.14f)
-                        } else {
-                            TechColors.Rose.copy(alpha = 0.14f)
-                        }
-                    )
+                TactileCard(
+                    containerColor = if (result.isCorrect) palette.correctTileSurface else palette.wrongTileSurface,
+                    borderColor = if (result.isCorrect) palette.primaryGreen else palette.dangerRed,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = if (result.isCorrect) Icons.Rounded.CheckCircle else Icons.Rounded.Cancel,
                                 contentDescription = null,
-                                tint = if (result.isCorrect) TechColors.Emerald else TechColors.Rose
+                                tint = if (result.isCorrect) palette.primaryGreen else palette.dangerRed
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = if (result.isCorrect) "Верно! +${result.xpEarned} XP" else "Есть ошибка (+${result.xpEarned} XP за попытку)",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (result.isCorrect) TechColors.EmeraldDark else TechColors.Rose
+                                color = if (result.isCorrect) palette.primaryGreen else palette.dangerRed
                             )
                         }
 
-                        Text("Эталонный ответ:", style = MaterialTheme.typography.labelLarge)
+                        Text("Эталонный ответ:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = result.expectedAnswer,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Text(result.expectedAnswer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = palette.textPrimary, modifier = Modifier.weight(1f))
                             IconButton(onClick = { viewModel.speak(result.expectedAnswer) }) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить эталон")
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить эталон", tint = palette.accentBlue)
                             }
                         }
 
-                        Text("Разбор:", style = MaterialTheme.typography.labelLarge)
-                        Text(result.explanationRu, style = MaterialTheme.typography.bodyMedium)
+                        Text("Разбор:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
+                        Text(result.explanationRu, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
 
                         if (result.usefulExpressions.isNotEmpty()) {
-                            HorizontalDivider()
-                            Text("Полезные выражения:", style = MaterialTheme.typography.labelLarge)
+                            HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                            Text("Полезные выражения:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                             result.usefulExpressions.forEach { expr ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -401,46 +337,39 @@ fun ScenarioExerciseScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(expr.en, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            "${expr.ru} • ${expr.context}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Text(expr.en, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
+                                        Text("${expr.ru} • ${expr.context}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                                     }
                                     Row {
                                         IconButton(onClick = { viewModel.speak(expr.en) }) {
-                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", modifier = Modifier.size(18.dp))
+                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", tint = palette.accentBlue, modifier = Modifier.size(18.dp))
                                         }
                                         IconButton(onClick = { viewModel.saveUsefulExpression(expr) }) {
-                                            Icon(Icons.Rounded.BookmarkAdd, contentDescription = "В словарь", modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Rounded.BookmarkAdd, contentDescription = "В словарь", tint = palette.primaryGreen, modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            FilledTonalButton(
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Chunky3DButton(
+                                text = "Повторить",
                                 onClick = viewModel::retry,
+                                leadingIcon = Icons.Rounded.Refresh,
+                                containerColor = palette.surfaceElevated,
+                                lipColor = palette.borderSubtle,
+                                contentColor = palette.textPrimary,
+                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Повторить")
-                            }
+                            )
                             state.nextScenarioId?.let { nextId ->
-                                Button(
+                                Chunky3DButton(
+                                    text = "Дальше",
                                     onClick = { viewModel.loadScenario(nextId) },
+                                    leadingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                                     modifier = Modifier.weight(1f)
-                                ) {
-                                    Text("Дальше")
-                                    Spacer(Modifier.width(6.dp))
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(18.dp))
-                                }
+                                )
                             }
                         }
                     }

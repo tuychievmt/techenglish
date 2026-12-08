@@ -1,56 +1,47 @@
 package com.techenglish.app.feature.stage2
 
-import androidx.compose.runtime.getValue
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Upload
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.IpaTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
 import com.techenglish.domain.model.DeckFormat
@@ -59,7 +50,7 @@ import com.techenglish.domain.model.DeckFormat
 // ФТ-7.6 — Deck Import & Export Screen (JSON / CSV / Anki TSV & .apkg)
 // =========================================================================
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeckImportExportScreen(
     onBack: () -> Unit,
@@ -68,6 +59,7 @@ fun DeckImportExportScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptics = rememberTechHaptics()
+    val palette = TactileTheme.palette
 
     val importFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -91,21 +83,19 @@ fun DeckImportExportScreen(
     }
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Импорт и экспорт колод") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+            TactileTopBar(
+                title = "Импорт и экспорт колод",
+                onBack = onBack
             )
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
@@ -113,137 +103,128 @@ fun DeckImportExportScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (state.isBusy) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(
+                    color = palette.primaryGreen,
+                    trackColor = palette.surfaceElevated,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             state.statusMessage?.let { msg ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                TactileCard(
+                    containerColor = palette.selectedTileSurface,
+                    borderColor = palette.accentBlue,
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = msg,
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                    Text(text = msg, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                 }
             }
 
-            // Export section
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            TactileCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Экспорт «Моих слов» и прогресса",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textPrimary
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
+                        Chunky3DButton(
+                            text = "JSON",
                             onClick = { runCatching { exportJsonLauncher.launch("techenglish_deck.json") } },
+                            leadingIcon = Icons.Rounded.Download,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("JSON")
-                        }
-                        FilledTonalButton(
+                        )
+                        Chunky3DButton(
+                            text = "CSV",
                             onClick = { runCatching { exportCsvLauncher.launch("techenglish_deck.csv") } },
+                            leadingIcon = Icons.Rounded.Download,
+                            containerColor = palette.accentBlue,
+                            lipColor = palette.accentBlueLip,
+                            contentColor = palette.onAccentBlue,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("CSV")
-                        }
+                        )
                     }
-                    OutlinedButton(
+                    Chunky3DButton(
+                        text = "Предпросмотр JSON в приложении",
                         onClick = { viewModel.generateExport(DeckFormat.JSON) },
+                        containerColor = palette.surfaceElevated,
+                        lipColor = palette.borderSubtle,
+                        contentColor = palette.textPrimary,
+                        borderColor = palette.borderSubtle,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Предпросмотр JSON в приложении")
-                    }
+                    )
                     if (state.exportedPreview.isNotBlank()) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest
+                        TactileCard(
+                            containerColor = palette.surfaceElevated,
+                            contentPadding = PaddingValues(10.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = state.exportedPreview.take(1500),
                                 style = IpaTextStyle,
-                                modifier = Modifier.padding(10.dp)
+                                color = palette.textPrimary
                             )
                         }
                     }
                 }
             }
 
-            // Import section
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+            TactileCard(modifier = Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Импорт колод (JSON / CSV / Anki TSV / Anki .apkg)",
+                        text = "Импорт колод (JSON / CSV / Anki TSV / .apkg)",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textPrimary
                     )
                     Text(
-                        text = "При импорте Anki .apkg извлекаются карточки и теги из таблицы notes, а расписанием повторений управляет ваш алгоритм SM-2.",
+                        text = "При импорте Anki .apkg извлекаются карточки и теги, а расписанием повторений управляет ваш алгоритм SM-2.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.textSecondary
                     )
-                    Button(
+                    Chunky3DButton(
+                        text = "Выбрать файл (.apkg, .tsv, .csv, .json)",
                         onClick = { runCatching { importFileLauncher.launch(arrayOf("*/*")) } },
+                        leadingIcon = Icons.Rounded.Upload,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.Upload, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Выбрать файл (.apkg, .tsv, .csv, .json)")
-                    }
-                    HorizontalDivider()
+                    )
+                    HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(DeckFormat.ANKI_TSV, DeckFormat.CSV, DeckFormat.JSON).forEach { fmt ->
-                            FilterChip(
+                            TactileChip(
+                                label = fmt.labelRu,
                                 selected = state.selectedImportFormat == fmt,
-                                onClick = { viewModel.selectImportFormat(fmt) },
-                                label = { Text(fmt.labelRu) }
+                                onClick = { viewModel.selectImportFormat(fmt) }
                             )
                         }
                     }
-                    OutlinedTextField(
+                    TactileTextField(
                         value = state.pastedImportText,
                         onValueChange = viewModel::updatePastedImportText,
-                        label = { Text("Или вставьте строки колоды вручную") },
+                        label = "Или вставьте строки колоды вручную",
+                        singleLine = false,
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    FilledTonalButton(
+                    Chunky3DButton(
+                        text = "Импортировать в «Мои слова»",
                         onClick = {
                             haptics.onCorrectAnswer()
                             viewModel.importFromPastedText()
                         },
+                        leadingIcon = Icons.Rounded.CheckCircle,
                         enabled = !state.isBusy && state.pastedImportText.isNotBlank(),
+                        containerColor = palette.accentBlue,
+                        lipColor = palette.accentBlueLip,
+                        contentColor = palette.onAccentBlue,
                         modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Импортировать в «Мои слова»")
-                    }
+                    )
                 }
             }
         }

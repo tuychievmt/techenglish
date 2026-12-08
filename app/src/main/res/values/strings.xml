@@ -79,7 +79,6 @@
     <string name="settings_doc_font_size">Размер текста документации</string>
     <string name="settings_reminders">Напоминания о повторении</string>
     <string name="settings_reminders_sub">Локальная проверка SM-2 через WorkManager</string>
-    <string name="settings_test_notif">Проверить локальное уведомление сейчас</string>
     <string name="settings_tts_title">Синтез речи (TTS) и офлайн-режим</string>
     <string name="settings_about_licenses">О приложении и лицензии (SIL OFL)</string>
     <string name="settings_community_arena">Сообщество и Арена</string>

@@ -1,7 +1,6 @@
 package com.techenglish.app.feature.stage3
 
-import androidx.compose.runtime.getValue
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,26 +16,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,19 +37,18 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.database.entity.LeaderboardCacheEntity
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
-import com.techenglish.app.core.designsystem.tactileCardColors
-import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.LeaderboardTab
 
 // =========================================================================
 // 3. Top-10 Segmented Leaderboards & Weekly Leagues (ФТ-11.1–11.2, НФТ-7.1)
 // =========================================================================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardsScreen(
     onBack: () -> Unit,
@@ -80,7 +70,6 @@ fun LeaderboardsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LeaderboardsContent(
     state: LeaderboardsUiState,
@@ -91,23 +80,20 @@ fun LeaderboardsContent(
 ) {
     val top10 = state.entries.filter { it.rank <= 10 }
     val pinnedCurrentUser = state.entries.firstOrNull { it.isCurrentUser && it.rank > 10 }
+    val tabs = LeaderboardTab.entries
+    val selectedIdx = tabs.indexOf(state.selectedTab).coerceAtLeast(0)
 
     val palette = TactileTheme.palette
     Scaffold(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Лидерборды Top-10 и Лиги") },
-                colors = tactileTopAppBarColors(),
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Лидерборды и Лиги",
+                onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
+                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
                     }
                 }
             )
@@ -117,6 +103,7 @@ fun LeaderboardsContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -128,34 +115,28 @@ fun LeaderboardsContent(
             }
 
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    LeaderboardTab.entries.forEachIndexed { idx, tab ->
-                        SegmentedButton(
-                            selected = state.selectedTab == tab,
-                            onClick = { onSelectTab(tab) },
-                            shape = SegmentedButtonDefaults.itemShape(idx, LeaderboardTab.entries.size)
-                        ) {
-                            Text(tab.labelRu, maxLines = 1)
-                        }
-                    }
-                }
+                TactileSegmentedControl(
+                    options = tabs.map { it.labelRu },
+                    selectedIndex = selectedIdx,
+                    onSelect = { idx -> onSelectTab(tabs[idx]) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             item {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = palette.surfaceCard,
+                TactileCard(
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = TechColors.AmberDark)
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = palette.accentGold)
                         Text(
-                            text = "Сброс лиг: понедельник 00:00 Asia/Dushanbe (старт недели: ${state.weekStartUtc5Label}). Топ-3 повышаются, последние 3 понижаются.",
-                            style = MaterialTheme.typography.bodySmall
+                            text = "Обновление лиг каждый понедельник в 00:00. Топ-3 переходят в лигу выше, последние 3 — ниже.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary
                         )
                     }
                 }
@@ -163,18 +144,18 @@ fun LeaderboardsContent(
 
             if (top10.isEmpty()) {
                 item {
-                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, modifier = Modifier.size(36.dp))
-                            Text("Локальный кэш вкладки пуст", style = MaterialTheme.typography.titleMedium)
+                            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(36.dp))
+                            Text("Пока нет участников в этой вкладке", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                             Text(
-                                text = "Войдите в облачный аккаунт и выполните синхронизацию, чтобы загрузить Top-10 участников.",
+                                text = "Войдите в аккаунт и обновите список, чтобы увидеть рейтинг участников.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = palette.textSecondary
                             )
                         }
                     }
@@ -187,9 +168,9 @@ fun LeaderboardsContent(
 
             if (pinnedCurrentUser != null) {
                 item {
-                    HorizontalDivider()
+                    HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                     Spacer(Modifier.height(4.dp))
-                    Text("Ваша позиция:", style = MaterialTheme.typography.labelLarge)
+                    Text("Ваша позиция:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                     LeaderboardEntryRow(pinnedCurrentUser)
                 }
             }
@@ -200,16 +181,14 @@ fun LeaderboardsContent(
 @Composable
 private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
     val palette = TactileTheme.palette
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = palette.surfaceCard,
-        border = if (entry.isCurrentUser) BorderStroke(1.5.dp, palette.accentBlue) else BorderStroke(1.dp, palette.borderSubtle),
+    TactileCard(
+        containerColor = if (entry.isCurrentUser) palette.selectedTileSurface else palette.surfaceCard,
+        borderColor = if (entry.isCurrentUser) palette.accentBlue else palette.borderSubtle,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -219,10 +198,10 @@ private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
                     style = MonoTagTextStyle,
                     fontWeight = FontWeight.Bold,
                     color = when (entry.rank) {
-                        1 -> TechColors.AmberDark
-                        2 -> MaterialTheme.colorScheme.primary
-                        3 -> TechColors.EmeraldDark
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        1 -> palette.accentGold
+                        2 -> palette.accentBlue
+                        3 -> palette.primaryGreen
+                        else -> palette.textSecondary
                     },
                     modifier = Modifier.width(34.dp)
                 )
@@ -231,12 +210,13 @@ private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
                 Column {
                     Text(
                         text = "@${entry.username}${if (entry.isCurrentUser) " (вы)" else ""}",
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.titleSmall,
+                        color = palette.textPrimary
                     )
                     Text(
                         text = "${entry.rankTitle} • ${entry.league}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.textSecondary
                     )
                 }
             }
@@ -244,9 +224,8 @@ private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
                 text = "${entry.weeklyXp} XP",
                 style = MonoTagTextStyle,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = palette.accentBlue
             )
         }
     }
 }
-

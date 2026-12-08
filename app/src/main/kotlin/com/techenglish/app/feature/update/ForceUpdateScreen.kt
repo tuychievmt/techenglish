@@ -26,9 +26,6 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TechColors
@@ -230,7 +228,8 @@ fun ForceUpdateScreen(
                             ApkDownloadState.Idle -> stringResource(R.string.update_download_install)
                         }
 
-                        Button(
+                        Chunky3DButton(
+                            text = ctaLabel,
                             onClick = {
                                 if (downloadState is ApkDownloadState.NeedsInstallPermission) {
                                     onOpenInstallPermissionSettings()
@@ -239,31 +238,8 @@ fun ForceUpdateScreen(
                                 }
                             },
                             enabled = !isDownloading,
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isDark) TechColors.CtaLightOnDarkBg else MaterialTheme.colorScheme.primary,
-                                contentColor = if (isDark) TechColors.CtaLightOnDarkFg else MaterialTheme.colorScheme.onPrimary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp)
-                        ) {
-                            if (isDownloading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text(
-                                text = ctaLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
                         TextButton(onClick = onOpenBrowser) {
                             Icon(
@@ -478,7 +454,8 @@ fun OptionalUpdateDialog(
             }
         },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = if (isDownloading) "Загрузка…" else "Обновить",
                 onClick = {
                     if (downloadState is ApkDownloadState.NeedsInstallPermission) {
                         onOpenInstallPermissionSettings()
@@ -487,9 +464,7 @@ fun OptionalUpdateDialog(
                     }
                 },
                 enabled = !isDownloading
-            ) {
-                Text(if (isDownloading) "Загрузка…" else "Обновить")
-            }
+            )
         },
         dismissButton = {
             TextButton(

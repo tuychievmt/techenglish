@@ -43,7 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -53,6 +53,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +74,6 @@ import com.techenglish.app.core.audio.TtsVoiceStatus
 import com.techenglish.app.core.designsystem.ConfirmDialog
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.IpaTextStyle
-import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
@@ -89,6 +89,7 @@ import com.techenglish.app.core.designsystem.categoryIconVector
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.Word
+import kotlinx.coroutines.launch
 
 @Composable
 fun VocabularyScreen(
@@ -162,7 +163,7 @@ internal fun VocabularyContent(
     embeddedInReferenceHub: Boolean = false
 ) {
     val palette = TactileTheme.palette
-    val showToast = LocalShowTactileToast.current
+    val coroutineScope = rememberCoroutineScope()
     val openProfileSheet = LocalOpenProfileSheet.current
 
     var selectedWord by remember { mutableStateOf<Word?>(null) }
@@ -426,7 +427,13 @@ internal fun VocabularyContent(
                         onClick = { selectedWord = word },
                         onSpeak = {
                             onSpeak(word.term)
-                            showToast("Озвучка: ${word.term}", palette.accentBlue)
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = "Озвучка: ${word.term}",
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
                         },
                         onToggleFavorite = { onToggleFavorite(word) },
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -532,11 +539,23 @@ internal fun VocabularyContent(
                 word = word,
                 onSpeakTerm = {
                     onSpeak(word.term)
-                    showToast("Озвучка: ${word.term}", palette.accentBlue)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "Озвучка: ${word.term}",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
                 },
                 onSpeakExample = {
                     onSpeak(word.example)
-                    showToast("Озвучка примера", palette.accentBlue)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "Озвучка примера",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
                 },
                 onToggleFavorite = {
                     onToggleFavorite(word)

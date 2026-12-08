@@ -156,7 +156,7 @@ internal fun CommunityArenaHubContent(
             add(
                 ArenaModeEntry(
                     title = "Тематические комнаты",
-                    subtitle = "Чаты WS · 4 канала",
+                    subtitle = "Чаты · 4 канала",
                     icon = Icons.Rounded.Forum,
                     tint = palette.accentBlue,
                     bg = palette.bgCanvas,
@@ -177,7 +177,7 @@ internal fun CommunityArenaHubContent(
         if (stage4bEnabled) {
             add(
                 ArenaModeEntry(
-                    title = "Отряды (Squads)",
+                    title = "Отряды",
                     subtitle = "Команда · XP бонус",
                     icon = Icons.Rounded.Groups,
                     tint = palette.accentPurple,

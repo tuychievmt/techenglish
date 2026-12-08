@@ -30,14 +30,10 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -73,7 +69,9 @@ import com.techenglish.app.core.designsystem.TactileActionTile
 import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileButtonTone
 import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
 import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
@@ -256,34 +254,17 @@ fun PracticeHubScreen(
 
                 // 4. Segmented Tab Selector: Сценарии / Фразы
                 item(key = "practice_tabs") {
-                    SingleChoiceSegmentedButtonRow(
+                    TactileSegmentedControl(
+                        options = listOf(
+                            "Сценарии (${state.scenarios.size})",
+                            "Фразы (${state.phrases.size})"
+                        ),
+                        selectedIndex = state.selectedTab,
+                        onSelect = { viewModel.selectTab(it) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                    ) {
-                        SegmentedButton(
-                            selected = state.selectedTab == 0,
-                            onClick = { viewModel.selectTab(0) },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2)
-                        ) {
-                            Text(
-                                text = "Сценарии (${state.scenarios.size})",
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                        SegmentedButton(
-                            selected = state.selectedTab == 1,
-                            onClick = { viewModel.selectTab(1) },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2)
-                        ) {
-                            Text(
-                                text = "Фразы (${state.phrases.size})",
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
+                    )
                 }
 
                 // 5. Scenario Type Filter Chips
@@ -294,11 +275,10 @@ fun PracticeHubScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(ScenarioType.entries, key = { it.name }) { type ->
-                            FilterChip(
+                            TactileChip(
+                                label = type.labelRu,
                                 selected = state.selectedScenarioType == type,
-                                onClick = { viewModel.toggleType(type) },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
-                                label = { Text(type.labelRu, maxLines = 1, softWrap = false) }
+                                onClick = { viewModel.toggleType(type) }
                             )
                         }
                     }

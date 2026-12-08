@@ -632,7 +632,8 @@ data class FriendsAndFeedUiState(
     val friends: ImmutableList<FriendsCacheEntity> = persistentListOf(),
     val feed: ImmutableList<ActivityFeedCacheEntity> = persistentListOf(),
     val allowFriendPings: Boolean = true,
-    val currentUsername: String = "guest_dev",
+    val currentUsername: String = "",
+    val isGuest: Boolean = true,
     val isOffline: Boolean = false,
     val isBusy: Boolean = false
 )
@@ -659,11 +660,13 @@ class FriendsAndFeedViewModel @Inject constructor(
         tokenStore.sessionFlow,
         isBusyFlow
     ) { friends, feed, settings, session, busy ->
+        val guest = session.isGuest || session.username.isBlank() || session.username == "guest_dev"
         FriendsAndFeedUiState(
             friends = friends.toImmutableList(),
             feed = feed.toImmutableList(),
             allowFriendPings = settings.allowFriendPings,
-            currentUsername = session.username,
+            currentUsername = if (guest) "" else session.username,
+            isGuest = guest,
             isOffline = !apiClient.isNetworkAvailable(),
             isBusy = busy
         )

@@ -202,7 +202,7 @@ fun IdeTerminalCard(
 }
 
 /**
- * Sleek rounded pill segmented switch matching Flat Tactile Dark.
+ * Flat Tactile 4.0 segmented switcher (delegates to [TactileSegmentedControl]).
  */
 @Composable
 fun SegmentedPillToggle(
@@ -211,62 +211,10 @@ fun SegmentedPillToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val trackColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLowest
-    else MaterialTheme.colorScheme.surfaceContainerHigh
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(50),
-        color = trackColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            options.forEachIndexed { idx, label ->
-                val selected = idx == selectedIndex
-                val pillBg = when {
-                    selected && isDark -> MaterialTheme.colorScheme.primaryContainer
-                    selected -> MaterialTheme.colorScheme.surface
-                    else -> Color.Transparent
-                }
-                val textColor = when {
-                    selected && isDark -> MaterialTheme.colorScheme.onPrimaryContainer
-                    selected -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(pillBg)
-                        .then(
-                            if (selected && isDark) {
-                                Modifier.border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
-                                    RoundedCornerShape(50)
-                                )
-                            } else Modifier
-                        )
-                        .clickable { onSelect(idx) }
-                        .padding(vertical = 8.dp, horizontal = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                        color = textColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
+    TactileSegmentedControl(
+        options = options,
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        modifier = modifier.fillMaxWidth()
+    )
 }

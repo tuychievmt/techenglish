@@ -92,13 +92,14 @@ fun DifficultyBadge(
 ) {
     val isDark = LocalTechInteractionConfig.current.isDarkTheme
     val (bg, fg) = resolveDifficultyBadgeColors(difficulty, isDark)
+    val label = localizeDifficultyRu(difficulty)
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = bg,
         modifier = modifier.semantics { contentDescription = "Уровень сложности: $difficulty" }
     ) {
         Text(
-            text = difficulty,
+            text = label,
             style = MonoTagTextStyle,
             color = fg,
             maxLines = 1,

@@ -33,10 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.IdeTerminalCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.parseHexColor
@@ -53,11 +54,12 @@ internal fun LanguageSelectorPill(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val palette = TactileTheme.palette
     Box(modifier = modifier) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shape = RoundedCornerShape(14.dp),
+            color = palette.surfaceCard,
+            border = BorderStroke(2.dp, palette.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = true }
@@ -186,11 +188,11 @@ internal fun CodeWorkspacePanel(
             )
         }
 
-        BentoGlassCard {
-            Column(
-                modifier = Modifier.padding(if (isSplitMode) 10.dp else 14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+        TactileCard(
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(if (isSplitMode) 10.dp else 14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
