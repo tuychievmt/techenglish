@@ -63,13 +63,13 @@ import com.techenglish.app.feature.academic.AcademicTermDetailScreen
 import com.techenglish.app.feature.documentation.DocReaderScreen
 import com.techenglish.app.feature.documentation.DocumentationListScreen
 import com.techenglish.app.feature.home.HomeScreen
+import com.techenglish.app.feature.lesson.LessonScreen
+import com.techenglish.app.feature.lesson.LessonViewModel
 import com.techenglish.app.feature.listening.ListeningScreen
 import com.techenglish.app.feature.onboarding.FirstStreakCelebrationScreen
-import com.techenglish.app.feature.onboarding.LessonRoute
 import com.techenglish.app.feature.onboarding.OnboardingAuthScreen
 import com.techenglish.app.feature.onboarding.OnboardingFlowScreen
 import com.techenglish.app.feature.onboarding.OnboardingGateViewModel
-import com.techenglish.app.feature.onboarding.OnboardingLessonBridgeScreen
 import com.techenglish.app.feature.onboarding.OnboardingProfileSetupScreen
 import com.techenglish.app.feature.onboarding.SaveProgressAuthScreen
 import com.techenglish.app.feature.profile.ProfileScreen
@@ -101,6 +101,26 @@ import com.techenglish.app.feature.stage4c.ThematicRoomsScreen
 import com.techenglish.app.feature.statistics.StatisticsScreen
 import com.techenglish.app.feature.vocabulary.FlashcardsScreen
 import com.techenglish.app.feature.vocabulary.VocabularyScreen
+import com.techenglish.domain.model.LearningTrackId
+
+object LessonRoute {
+    const val ARG_TRACK_ID = LessonViewModel.ARG_TRACK_ID
+    const val ARG_NODE_ID = LessonViewModel.ARG_NODE_ID
+    const val ARG_IS_ONBOARDING = LessonViewModel.ARG_IS_ONBOARDING
+    const val PATTERN = "lesson/{$ARG_TRACK_ID}/{$ARG_NODE_ID}?$ARG_IS_ONBOARDING={$ARG_IS_ONBOARDING}"
+
+    fun create(
+        trackId: LearningTrackId,
+        nodeId: String,
+        isOnboarding: Boolean = false
+    ): String = create(trackId.name, nodeId, isOnboarding)
+
+    fun create(
+        trackId: String,
+        nodeId: String,
+        isOnboarding: Boolean = false
+    ): String = "lesson/$trackId/$nodeId?$ARG_IS_ONBOARDING=$isOnboarding"
+}
 
 object Routes {
     // TechEnglish 4.0 lesson-first onboarding (Фаза 3)
@@ -189,6 +209,8 @@ object Routes {
 
     fun docReader(articleId: Int): String = "doc_reader/$articleId"
     fun scenarioExercise(scenarioId: Int): String = "scenario_exercise/$scenarioId"
+    fun lesson(trackId: LearningTrackId, nodeId: String, isOnboarding: Boolean = false): String =
+        LessonRoute.create(trackId, nodeId, isOnboarding)
 }
 
 val LocalOpenProfileSheet = staticCompositionLocalOf<() -> Unit> { {} }
@@ -418,16 +440,25 @@ fun TechEnglishNavShell(
             screen(
                 route = Routes.LESSON,
                 arguments = listOf(
-                    navArgument(LessonRoute.ARG_TRACK_ID) { type = NavType.StringType },
-                    navArgument(LessonRoute.ARG_NODE_ID) { type = NavType.StringType },
-                    navArgument(LessonRoute.ARG_IS_ONBOARDING) { type = NavType.BoolType; defaultValue = false }
+                    navArgument(LessonRoute.ARG_TRACK_ID) {
+                        type = NavType.StringType
+                        defaultValue = LearningTrackId.DEFAULT.name
+                    },
+                    navArgument(LessonRoute.ARG_NODE_ID) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument(LessonRoute.ARG_IS_ONBOARDING) {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    }
                 )
             ) {
-                // Phase 4 replaces this bridge with feature/lesson/LessonScreen on the same LessonRoute contract.
-                OnboardingLessonBridgeScreen(
-                    onFinished = { xp, streak, isOnboarding ->
+                LessonScreen(
+                    onExit = { navigateBackOrHome() },
+                    onLessonCompleted = { isOnboarding ->
                         if (isOnboarding) {
-                            navController.navigate(Routes.firstStreak(xp, streak)) {
+                            navController.navigate(Routes.firstStreak(xp = 15, streakDays = 1)) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                                 launchSingleTop = true
                             }
@@ -435,7 +466,11 @@ fun TechEnglishNavShell(
                             navigateBackOrHome()
                         }
                     },
-                    onClose = { navigateBackOrHome() }
+                    onOpenAiMentor = { _ ->
+                        if (FeatureFlags.stage4bEnabled) {
+                            navigateSafe(Routes.AI_MENTOR)
+                        }
+                    }
                 )
             }
 

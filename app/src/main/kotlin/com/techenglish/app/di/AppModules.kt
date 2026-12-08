@@ -35,6 +35,9 @@ import com.techenglish.app.data.repository.SettingsRepositoryImpl
 import com.techenglish.app.data.repository.StudyLogRepositoryImpl
 import com.techenglish.app.data.repository.TimeAttackRepositoryImpl
 import com.techenglish.app.data.repository.VocabularyRepositoryImpl
+import com.techenglish.app.feature.lesson.AndroidLessonMediaController
+import com.techenglish.app.feature.lesson.LessonClock
+import com.techenglish.app.feature.lesson.LessonMediaController
 import com.techenglish.domain.algorithm.Sm2Engine
 import com.techenglish.domain.repository.AcademicVocabularyRepository
 import com.techenglish.domain.repository.CustomDocRepository
@@ -113,6 +116,10 @@ object DomainModule {
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    fun provideLessonClock(): LessonClock = LessonClock { System.currentTimeMillis() }
 }
 
 @Module
@@ -166,4 +173,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindPlayIntegrityTokenProvider(impl: DefaultPlayIntegrityTokenProvider): PlayIntegrityTokenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindLessonMediaController(impl: AndroidLessonMediaController): LessonMediaController
 }
