@@ -55,12 +55,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.config.FeatureFlags
 import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.TactileActionTile
-import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileHeader
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TactileTopBar
-import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.DailyQuest
 import com.techenglish.domain.model.DailyQuestType
 import kotlinx.collections.immutable.ImmutableList
@@ -134,7 +132,6 @@ internal fun CommunityArenaHubContent(
     onOpenPeerReview: () -> Unit
 ) {
     val palette = TactileTheme.palette
-    val openProfileSheet = LocalOpenProfileSheet.current
     val listState = rememberLazyListState()
     val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
 
@@ -195,34 +192,28 @@ internal fun CommunityArenaHubContent(
                 modifier = Modifier.statusBarsPadding(),
                 trailingContent = {
                     Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.surfaceCard)
+                            .border(2.dp, palette.accentGold, RoundedCornerShape(12.dp))
+                            .clickable(role = Role.Button, onClick = onOpenLeaderboards)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(palette.surfaceCard)
-                                .border(2.dp, palette.accentGold, RoundedCornerShape(12.dp))
-                                .clickable(role = Role.Button, onClick = onOpenLeaderboards)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.EmojiEvents,
-                                contentDescription = null,
-                                tint = palette.accentGold,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Лига: $leagueLabel",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = palette.accentGold,
-                                maxLines = 1
-                            )
-                        }
-                        TactileAvatarBadge(onClick = openProfileSheet)
+                        Icon(
+                            imageVector = Icons.Rounded.EmojiEvents,
+                            contentDescription = null,
+                            tint = palette.accentGold,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Лига: $leagueLabel",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = palette.accentGold,
+                            maxLines = 1
+                        )
                     }
                 }
             )

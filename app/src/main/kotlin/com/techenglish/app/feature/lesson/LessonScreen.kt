@@ -24,15 +24,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -53,8 +56,8 @@ const val LESSON_RETRY_BADGE_TAG = "lesson_retry_badge"
 @Composable
 fun LessonScreen(
     onExit: () -> Unit,
-    onLessonCompleted: (isOnboarding: Boolean) -> Unit,
-    onOpenAiMentor: (explainPrompt: String) -> Unit,
+    onLessonCompleted: (isOnboarding: Boolean, xpEarned: Int, streakDays: Int) -> Unit,
+    onOpenSignIn: () -> Unit = {},
     viewModel: LessonViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -108,15 +111,19 @@ fun LessonScreen(
         onCheckAnswer = viewModel::checkCurrentStep,
         onContinueAfterVerdict = viewModel::continueAfterVerdict,
         onAskWhyAi = viewModel::openAiExplainDialog,
+        onRetryAiExplain = viewModel::retryAiExplain,
         onDismissAiDialog = viewModel::dismissAiExplainDialog,
-        onOpenAiMentor = { prompt ->
+        onOpenSignIn = {
             viewModel.dismissAiExplainDialog()
             viewModel.stopMedia()
-            onOpenAiMentor(prompt)
+            onOpenSignIn()
         },
         onCompleteContinue = {
-            val onboarding = state.summary?.isOnboarding ?: state.isOnboarding
-            onLessonCompleted(onboarding)
+            val summary = state.summary
+            val onboarding = summary?.isOnboarding ?: state.isOnboarding
+            val xpEarned = summary?.totalXp ?: 15
+            val streakDays = (summary?.streakDays ?: 1).coerceAtLeast(1)
+            onLessonCompleted(onboarding, xpEarned, streakDays)
         }
     )
 }
@@ -140,8 +147,9 @@ fun LessonScreenContent(
     onCheckAnswer: () -> Unit,
     onContinueAfterVerdict: () -> Unit,
     onAskWhyAi: () -> Unit,
+    onRetryAiExplain: () -> Unit = {},
     onDismissAiDialog: () -> Unit,
-    onOpenAiMentor: (String) -> Unit,
+    onOpenSignIn: () -> Unit = {},
     onCompleteContinue: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -210,6 +218,7 @@ fun LessonScreenContent(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .clipToBounds()
         ) {
             when {
                 state.isLoading -> {
@@ -251,29 +260,54 @@ fun LessonScreenContent(
 
                 state.currentStep != null -> {
                     val step = state.currentStep!!
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        LessonStepContent(
-                            step = step,
-                            inputState = state.inputState,
-                            verdictState = state.verdictState,
-                            onSelectOption = onSelectOption,
-                            onTapBankToken = onTapBankToken,
-                            onRemoveAnswerToken = onRemoveAnswerToken,
-                            onSelectMatchLeft = onSelectMatchLeft,
-                            onSelectMatchRight = onSelectMatchRight,
-                            onSpokenOrTypedTextChange = onSpokenOrTypedTextChange,
-                            onSpeak = onSpeak,
-                            onToggleMic = onToggleMic,
-                            onSkipAudio = onSkipAudio,
-                            onSubmitKeyboard = {
-                                if (state.canCheckAnswer) onCheckAnswer()
+                    key(state.currentStepIndex) {
+                        if (step is LessonStep.ListenOrSpeak) {
+                            LessonStepContent(
+                                step = step,
+                                inputState = state.inputState,
+                                verdictState = state.verdictState,
+                                onSelectOption = onSelectOption,
+                                onTapBankToken = onTapBankToken,
+                                onRemoveAnswerToken = onRemoveAnswerToken,
+                                onSelectMatchLeft = onSelectMatchLeft,
+                                onSelectMatchRight = onSelectMatchRight,
+                                onSpokenOrTypedTextChange = onSpokenOrTypedTextChange,
+                                onSpeak = onSpeak,
+                                onToggleMic = onToggleMic,
+                                onSkipAudio = onSkipAudio,
+                                onSubmitKeyboard = {
+                                    if (state.canCheckAnswer) onCheckAnswer()
+                                },
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            )
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                LessonStepContent(
+                                    step = step,
+                                    inputState = state.inputState,
+                                    verdictState = state.verdictState,
+                                    onSelectOption = onSelectOption,
+                                    onTapBankToken = onTapBankToken,
+                                    onRemoveAnswerToken = onRemoveAnswerToken,
+                                    onSelectMatchLeft = onSelectMatchLeft,
+                                    onSelectMatchRight = onSelectMatchRight,
+                                    onSpokenOrTypedTextChange = onSpokenOrTypedTextChange,
+                                    onSpeak = onSpeak,
+                                    onToggleMic = onToggleMic,
+                                    onSkipAudio = onSkipAudio,
+                                    onSubmitKeyboard = {
+                                        if (state.canCheckAnswer) onCheckAnswer()
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
             }
@@ -287,21 +321,27 @@ fun LessonScreenContent(
                 onAskWhyAi = onAskWhyAi
             )
         } else if (!state.isLoading && state.errorMessage == null && state.currentStep !is LessonStep.MatchPairs) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(palette.bgCanvas)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Chunky3DButton(
-                    text = "ПРОВЕРИТЬ",
-                    onClick = onCheckAnswer,
-                    enabled = state.canCheckAnswer,
+                HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .testTag(LESSON_CHECK_BUTTON_TAG)
-                )
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) {
+                    Chunky3DButton(
+                        text = "ПРОВЕРИТЬ",
+                        onClick = onCheckAnswer,
+                        enabled = state.canCheckAnswer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(LESSON_CHECK_BUTTON_TAG)
+                    )
+                }
             }
         }
     }
@@ -317,7 +357,8 @@ fun LessonScreenContent(
     if (aiExplain != null) {
         AiMistakeExplainDialog(
             state = aiExplain,
-            onOpenAiMentor = onOpenAiMentor,
+            onOpenSignIn = onOpenSignIn,
+            onRetryAi = onRetryAiExplain,
             onDismiss = onDismissAiDialog
         )
     }

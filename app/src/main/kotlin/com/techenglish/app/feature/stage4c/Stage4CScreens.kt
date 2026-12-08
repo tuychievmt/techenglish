@@ -53,8 +53,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.RoomChatMessage
 import com.techenglish.domain.model.ThematicRoomChannel
@@ -94,11 +98,14 @@ fun ThematicRoomsContent(
     var draft by remember { mutableStateOf("") }
     var moderationTarget by remember { mutableStateOf<RoomChatMessage?>(null) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Тематические комнаты (Rooms)") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -106,7 +113,7 @@ fun ThematicRoomsContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -117,7 +124,7 @@ fun ThematicRoomsContent(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.isOffline) {
-                item { OfflineModeBanner("Офлайн-режим: показана локальная история room_messages_cache.") }
+                item { OfflineModeBanner("Офлайн-режим: показана локальная история сообщений.") }
             }
 
             item {
@@ -138,7 +145,7 @@ fun ThematicRoomsContent(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    color = palette.surfaceCard,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -158,7 +165,7 @@ fun ThematicRoomsContent(
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -192,7 +199,7 @@ fun ThematicRoomsContent(
 
             if (state.messages.isEmpty()) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(18.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -206,7 +213,7 @@ fun ThematicRoomsContent(
                 }
             } else {
                 items(state.messages, key = { it.id }) { msg ->
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -257,8 +264,12 @@ internal fun Stage4CModerationDialog(
     var reason by remember { mutableStateOf("Спам или нарушение правил сообщества") }
     var blockAuthor by remember { mutableStateOf(false) }
 
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

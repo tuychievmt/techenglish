@@ -74,8 +74,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.CommentSortOrder
 import com.techenglish.domain.model.CommunityComment
@@ -127,7 +131,9 @@ fun CommentsMnemonicsContent(
     var draft by remember { mutableStateOf("") }
     var moderationTarget by remember { mutableStateOf<CommunityComment?>(null) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
@@ -141,6 +147,7 @@ fun CommentsMnemonicsContent(
                         )
                     }
                 },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -153,7 +160,7 @@ fun CommentsMnemonicsContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -171,7 +178,7 @@ fun CommentsMnemonicsContent(
 
             // Composer
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -222,7 +229,7 @@ fun CommentsMnemonicsContent(
 
             if (state.comments.isEmpty()) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -274,7 +281,7 @@ private fun CommentCard(
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -409,11 +416,14 @@ fun CommunityDecksContent(
     var moderationTarget by remember { mutableStateOf<CommunityDeck?>(null) }
     val popularTags = listOf("backend", "android", "kotlin", "interview", "devops", "system-design")
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Колоды сообщества (Decks)") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -426,7 +436,7 @@ fun CommunityDecksContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -443,7 +453,7 @@ fun CommunityDecksContent(
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -480,7 +490,7 @@ fun CommunityDecksContent(
             }
 
             items(state.decks, key = { it.id }) { deck ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -705,7 +715,7 @@ private fun UgcModerationDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Контент будет скрыт у вас немедленно и отправлен в очередь модерации (ФТ-9.4).",
+                    text = "Контент будет скрыт у вас немедленно и отправлен в очередь модерации.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 OutlinedTextField(

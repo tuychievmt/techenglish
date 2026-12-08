@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -23,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BugReport
@@ -36,11 +40,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -133,7 +143,9 @@ internal fun ListenOrSpeakStepView(
 
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
             .testTag(LESSON_STEP_LISTEN_TAG),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -262,6 +274,7 @@ internal fun ListenOrSpeakStepView(
                 )
             }
         }
+        Spacer(modifier = Modifier.height(20.dp))
     }
 }
 
@@ -386,33 +399,73 @@ internal fun TactileCodeBlock(
             )
         }
     }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(code) {
+        scrollState.scrollTo(0)
+    }
     val shape = RoundedCornerShape(16.dp)
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(palette.codeSurface)
             .border(2.dp, palette.borderSubtle, shape)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .drawWithContent {
+                drawContent()
+                val borderPx = 2.dp.toPx()
+                val innerHeight = (size.height - borderPx * 2f).coerceAtLeast(0f)
+                if (scrollState.canScrollForward && innerHeight > 0f) {
+                    val fadeWidth = 24.dp.toPx()
+                    val left = (size.width - borderPx - fadeWidth).coerceAtLeast(borderPx)
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, palette.codeSurface),
+                            startX = left,
+                            endX = size.width - borderPx
+                        ),
+                        topLeft = Offset(left, borderPx),
+                        size = Size(fadeWidth, innerHeight)
+                    )
+                }
+                if (scrollState.canScrollBackward && innerHeight > 0f) {
+                    val fadeWidth = 16.dp.toPx()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(palette.codeSurface, Color.Transparent),
+                            startX = borderPx,
+                            endX = borderPx + fadeWidth
+                        ),
+                        topLeft = Offset(borderPx, borderPx),
+                        size = Size(fadeWidth, innerHeight)
+                    )
+                }
+            }
     ) {
-        highlightedLines.forEachIndexed { idx, annotatedLine ->
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "${idx + 1}".padStart(2, ' '),
-                    style = CodeTextStyle.copy(fontSize = 13.sp, color = palette.textSecondary),
-                    softWrap = false
-                )
-                Text(
-                    text = annotatedLine,
-                    style = CodeTextStyle.copy(fontSize = 13.sp),
-                    softWrap = false
-                )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(2.dp)
+                .horizontalScroll(scrollState)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            highlightedLines.forEachIndexed { idx, annotatedLine ->
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "${idx + 1}".padStart(2, ' '),
+                        style = CodeTextStyle.copy(fontSize = 13.sp, color = palette.textSecondary),
+                        softWrap = false
+                    )
+                    Text(
+                        text = annotatedLine,
+                        style = CodeTextStyle.copy(fontSize = 13.sp),
+                        softWrap = false
+                    )
+                }
             }
         }
     }

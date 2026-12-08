@@ -20,6 +20,7 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * Computes user streak strictly from real `study_logs` history.
@@ -98,6 +99,9 @@ internal fun buildYearlyActivityRange(
     )
 }
 
+private fun StudyLog.countsTowardReviews(): Boolean =
+    actionType == StudyActionType.FLASHCARD || actionType == StudyActionType.LESSON
+
 class GetDailyProgressUseCase @Inject constructor(
     private val studyLogRepository: StudyLogRepository,
     private val vocabularyRepository: VocabularyRepository,
@@ -118,7 +122,7 @@ class GetDailyProgressUseCase @Inject constructor(
             settingsRepository.observeSettings()
         ) { logs, dueCount, settings ->
             val todayLogs = logs.filter { it.timestamp >= startOfDayMillis }
-            val reviewedCardsToday = todayLogs.count { it.actionType == StudyActionType.FLASHCARD }
+            val reviewedCardsToday = todayLogs.count { it.countsTowardReviews() }
             val totalXp = logs.sumOf { it.xpEarned }
             val streak = calculateStreak(logs.map { it.timestamp }, today, zoneId)
             val logsByDay = logs.groupBy {
@@ -171,15 +175,15 @@ class GetStatisticsUseCase @Inject constructor(
             studyLogRepository.observeCompletedScenarioIds()
         ) { core, categoryProgress, completedDocs, completedScenarios ->
             val logs = core.logs
-            val totalLogs = logs.size
-            val correctLogs = logs.count { it.isCorrect }
-            val accuracy = if (totalLogs == 0) 0 else ((correctLogs * 100f) / totalLogs).toInt()
+            val gradedLogs = logs.filter { it.actionType != StudyActionType.QUEST_REWARD }
+            val correctLogs = gradedLogs.count { it.isCorrect }
+            val accuracy = if (gradedLogs.isEmpty()) 0 else ((correctLogs * 100.0) / gradedLogs.size).roundToInt()
             val totalXp = logs.sumOf { it.xpEarned }
             val streak = calculateStreak(logs.map { it.timestamp }, today, zoneId)
             val levelProgress = calculateXpLevel(totalXp)
 
             val todayLogs = logs.filter { it.timestamp >= startOfDayMillis }
-            val reviewedToday = todayLogs.count { it.actionType == StudyActionType.FLASHCARD }
+            val reviewedToday = todayLogs.count { it.countsTowardReviews() }
 
             val logsByDay = logs.groupBy {
                 Instant.ofEpochMilli(it.timestamp).atZone(zoneId).toLocalDate()
@@ -215,7 +219,7 @@ class GetStatisticsUseCase @Inject constructor(
             UserStats(
                 totalWords = core.totalWords,
                 learnedWords = core.learnedWords,
-                reviewedTotal = logs.count { it.actionType == StudyActionType.FLASHCARD },
+                reviewedTotal = logs.count { it.countsTowardReviews() },
                 accuracyPercent = accuracy,
                 streakDays = streak,
                 levelProgress = levelProgress,

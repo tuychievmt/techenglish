@@ -81,10 +81,10 @@ class LearningPathUseCasesTest {
         assertEquals(120_000L, record.sessionDurationMs)
         assertEquals(PathNodeType.LESSON, record.nodeType)
 
-        val log = logRepo.currentLogs.single()
-        assertEquals(StudyActionType.LESSON, log.actionType)
-        assertEquals(41, log.xpEarned)
-        assertTrue(log.isCorrect)
+        assertEquals(8, logRepo.currentLogs.size)
+        assertTrue(logRepo.currentLogs.all { it.actionType == StudyActionType.LESSON })
+        assertEquals(41, logRepo.currentLogs.sumOf { it.xpEarned })
+        assertTrue(logRepo.currentLogs.all { it.isCorrect })
 
         val draft = pathRepo.getOnboardingDraft()
         assertTrue(draft.firstLessonCompleted)

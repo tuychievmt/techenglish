@@ -21,9 +21,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.CardColors
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -323,4 +331,49 @@ fun TactileOptionTile(
             }
         }
     }
+}
+
+@Composable
+fun TactileSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val palette = TactileTheme.palette
+    val shape = RoundedCornerShape(14.dp)
+    SnackbarHost(hostState = hostState, modifier = modifier) { data ->
+        Snackbar(
+            snackbarData = data,
+            shape = shape,
+            containerColor = palette.surfaceElevated,
+            contentColor = palette.textPrimary,
+            actionColor = palette.accentBlue,
+            actionContentColor = palette.accentBlue,
+            dismissActionContentColor = palette.textSecondary,
+            modifier = Modifier
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .border(2.dp, palette.borderSubtle, shape)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun tactileTopAppBarColors(): TopAppBarColors {
+    val palette = TactileTheme.palette
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = palette.bgCanvas,
+        scrolledContainerColor = palette.bgCanvas,
+        titleContentColor = palette.textPrimary,
+        navigationIconContentColor = palette.textPrimary,
+        actionIconContentColor = palette.textPrimary
+    )
+}
+
+@Composable
+fun tactileCardColors(): CardColors {
+    val palette = TactileTheme.palette
+    return CardDefaults.elevatedCardColors(
+        containerColor = palette.surfaceCard,
+        contentColor = palette.textPrimary
+    )
 }

@@ -59,8 +59,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.DictionaryPrStatus
 
@@ -105,11 +109,14 @@ fun SquadsContent(
     var squadName by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Учебные отряды (Squads)") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -122,7 +129,7 @@ fun SquadsContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -150,7 +157,7 @@ fun SquadsContent(
                     ) {
                         Icon(Icons.Rounded.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         Text(
-                            text = "Squad: 5–10 разработчиков, общая недельная цель XP. Множитель следующей недели НЕ влияет на рейтинговый XP лидербордов (ФТ-9.3).",
+                            text = "Squad: 5–10 разработчиков, общая недельная цель XP. Множитель следующей недели НЕ влияет на рейтинговый XP лидербордов.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -160,7 +167,7 @@ fun SquadsContent(
             val squad = state.squad
             if (squad == null) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -211,7 +218,7 @@ fun SquadsContent(
                 }
             } else {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -256,7 +263,7 @@ fun SquadsContent(
                 }
 
                 items(squad.members, key = { it.userId }) { m ->
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -322,11 +329,14 @@ fun CrowdsourcePrContent(
     var sourceRef by remember { mutableStateOf("") }
     var licenseAccepted by remember { mutableStateOf(false) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("PR в словарь (Краудсорсинг)") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -339,7 +349,7 @@ fun CrowdsourcePrContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -356,7 +366,7 @@ fun CrowdsourcePrContent(
             // 4-Gate Eligibility Checklist (ФТ-14.3, Audit #22 & §9)
             item {
                 val elig = state.eligibility
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -371,7 +381,7 @@ fun CrowdsourcePrContent(
                                 tint = if (elig.isEligible) TechColors.EmeraldDark else TechColors.AmberDark
                             )
                             Text(
-                                text = if (elig.isEligible) "Допуск к «PR в словарь» открыт" else "Условия допуска Contributor (ФТ-14.3)",
+                                text = if (elig.isEligible) "Допуск к «PR в словарь» открыт" else "Условия допуска Contributor",
                                 style = MaterialTheme.typography.titleMedium
                             )
                         }
@@ -385,7 +395,7 @@ fun CrowdsourcePrContent(
 
             // Submit PR Form with Mandatory Project License Notice
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -472,7 +482,7 @@ fun CrowdsourcePrContent(
             }
 
             items(state.prs, key = { it.id }) { pr ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)

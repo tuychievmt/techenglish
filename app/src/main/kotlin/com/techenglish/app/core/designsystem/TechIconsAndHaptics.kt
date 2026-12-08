@@ -145,9 +145,9 @@ fun rememberTechHaptics(): TechHapticsController {
 // ==================== SKELETON & DEVELOPER LOADING STATUSES (УИ-3.3, НФТ-7.5) ====================
 
 private val DeveloperLoadingStatuses = listOf(
-    "Compiling vocabulary...",
-    "Resolving dependencies...",
-    "Linking AST symbols..."
+    "Загрузка словаря…",
+    "Подготовка данных…",
+    "Почти готово…"
 )
 
 @Composable

@@ -77,23 +77,27 @@ class VocabularyViewModel @Inject constructor(
 
     val voiceStatus: StateFlow<TtsVoiceStatus> = audioController.voiceStatus
 
+    private val allWordsFlow = vocabularyRepository.observeAllWords()
     private val filteredWordsFlow = queryFlow.flatMapLatest { searchWords(it) }
 
     private val vocabMetaFlow = combine(
         vocabularyRepository.observeCategories(),
         languageRepository.observeAllLanguages(),
-        vocabularyRepository.observeDueCount(System.currentTimeMillis()),
         academicVocabularyRepository.observeVerifiedCount()
-    ) { categories, languages, dueCount, verifiedCount ->
-        VocabMeta(categories, languages, dueCount, verifiedCount)
+    ) { categories, languages, verifiedCount ->
+        VocabMeta(categories, languages, verifiedCount)
     }
 
     val uiState: StateFlow<VocabularyUiState> = combine(
         combine(queryFlow, categoryIdFlow, quickFilterFlow) { q, c, f -> Triple(q, c, f) },
+        allWordsFlow,
         filteredWordsFlow,
         vocabMetaFlow
-    ) { (query, selectedCatId, quickFilter), words, meta ->
+    ) { (query, selectedCatId, quickFilter), allWords, words, meta ->
         val now = System.currentTimeMillis()
+        val dueCount = allWords.count { word ->
+            (selectedCatId == null || word.categoryId == selectedCatId) && word.isDue(now)
+        }
         val filtered = words.filter { word ->
             val matchesCategory = selectedCatId == null || word.categoryId == selectedCatId
             val matchesQuick = when (quickFilter) {
@@ -112,7 +116,7 @@ class VocabularyViewModel @Inject constructor(
             categories = meta.categories.toImmutableList(),
             languages = meta.languages.toImmutableList(),
             words = filtered.toImmutableList(),
-            dueCount = meta.dueCount,
+            dueCount = dueCount,
             academicTermCount = if (meta.verifiedCount > 0) meta.verifiedCount else DEFAULT_ACADEMIC_TERMS_COUNT
         )
     }.stateIn(
@@ -124,7 +128,6 @@ class VocabularyViewModel @Inject constructor(
     private data class VocabMeta(
         val categories: List<Category>,
         val languages: List<ProgrammingLanguage>,
-        val dueCount: Int,
         val verifiedCount: Int
     )
 

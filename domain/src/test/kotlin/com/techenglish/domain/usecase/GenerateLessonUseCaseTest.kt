@@ -63,6 +63,7 @@ class GenerateLessonUseCaseTest {
                 val target = step.targetTokens.map { it.lowercase() }.toSet()
                 assertTrue(where, step.distractorTokens.none { it.lowercase() in target })
                 assertTrue(where, step.explanation.isNotBlank())
+                assertTrue(where, step.contextHintRu.isNotBlank())
             }
             is LessonStep.MatchPairs -> {
                 assertEquals(where, 4, step.pairs.size)
@@ -157,6 +158,29 @@ class GenerateLessonUseCaseTest {
         val build = lesson.steps.filterIsInstance<LessonStep.BuildPhrase>().first()
         assertTrue(build.explanation.startsWith("We need to discuss the"))
         assertEquals(build.wordIds.size, 1)
+    }
+
+    @Test
+    fun `explain code distractors come only from code construct titles without REST or DB vocabulary`() = runTest {
+        val loopSnippets = LessonFixtures.snippets().map {
+            it.copy(
+                taskKey = "loops",
+                taskTitleRu = "Циклы",
+                code = "for i in range(10):\n    print(i)",
+                explanationRu = "Цикл перебирает диапазон чисел."
+            )
+        }
+        val lesson = LessonFixtures.generator(snippets = loopSnippets)(
+            LearningTrackId.ALGORITHMS,
+            "algorithms-u1-n1",
+            now
+        )
+        val explain = lesson.steps.filterIsInstance<LessonStep.ExplainCode>().first()
+        val forbiddenVocabTitles = TrackCatalog.tracks
+            .flatMap { t -> t.units.flatMap { u -> u.cheatSheet.map { it.translationRu } } }
+            .toSet()
+        assertEquals("Циклы", explain.options[explain.correctIndex])
+        assertTrue(explain.options.none { it in forbiddenVocabTitles })
     }
 
     @Test(expected = IllegalArgumentException::class)

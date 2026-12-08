@@ -114,6 +114,7 @@ sealed interface LessonStep {
         val targetTokens: List<String>,
         val distractorTokens: List<String>,
         val explanation: String,
+        val contextHintRu: String = "",
         override val wordIds: List<Int> = emptyList()
     ) : LessonStep
 

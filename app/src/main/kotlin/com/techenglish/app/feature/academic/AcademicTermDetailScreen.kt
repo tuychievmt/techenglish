@@ -38,7 +38,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,14 +65,16 @@ import com.techenglish.app.core.designsystem.PartOfSpeechBadge
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
 import com.techenglish.app.core.designsystem.TranslationContainerCard
 import com.techenglish.app.core.designsystem.rememberTechHaptics
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.TranslationLanguage
-
 // ==================== 2. ACADEMIC TERM DETAIL SCREEN (PROGRESSIVE DISCLOSURE УИ-2.3) ====================
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AcademicTermDetailScreen(
@@ -86,16 +87,14 @@ fun AcademicTermDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = rememberTechHaptics()
     var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { snackbarHostState.showSnackbar(it) }
-    }
-
+    LaunchedEffect(Unit) { viewModel.events.collect { snackbarHostState.showSnackbar(it) } }
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = tactileTopAppBarColors(),
                 title = {
                     Text(
                         state.detail?.term?.domain ?: "Термин",
@@ -131,10 +130,7 @@ fun AcademicTermDetailScreen(
         }
     ) { padding ->
         if (state.isLoading) {
-            SkeletonListPlaceholder(
-                modifier = Modifier.padding(padding),
-                statusMessage = "Resolving dependencies..."
-            )
+            SkeletonListPlaceholder(modifier = Modifier.padding(padding), statusMessage = "Подготовка данных…")
             return@Scaffold
         }
         val detail = state.detail
@@ -153,7 +149,7 @@ fun AcademicTermDetailScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // 1. Primary Hero Screen (Progressive Disclosure First Layer: Term -> Translation -> Short Example -> Audio)
-            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+            ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -215,7 +211,7 @@ fun AcademicTermDetailScreen(
                         FilledTonalButton(onClick = { viewModel.speak(term.term) }) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить термин", modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Listen")
+                            Text("Слушать")
                         }
                         FilledTonalButton(onClick = { viewModel.speak(term.exampleEn) }) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить пример", modifier = Modifier.size(18.dp))
@@ -239,7 +235,7 @@ fun AcademicTermDetailScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(if (term.isInSrs) "В очереди SRS" else "Add to SRS")
+                            Text(if (term.isInSrs) "В очереди SRS" else "В очередь SRS")
                         }
                         Button(
                             onClick = {
@@ -250,7 +246,7 @@ fun AcademicTermDetailScreen(
                         ) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (term.isMastered) "Изучено" else "Mark as Learned")
+                            Text(if (term.isMastered) "Изучено" else "Отметить изученным")
                         }
                     }
                 }
@@ -283,7 +279,7 @@ fun AcademicTermDetailScreen(
             when (tabs[selectedTabIndex]) {
                 AcademicDetailTab.EXPLANATIONS -> {
                     // Technical Definitions (EN/RU)
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -314,7 +310,7 @@ fun AcademicTermDetailScreen(
                     }
 
                     // Academic Explanation (EN/RU)
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -340,7 +336,7 @@ fun AcademicTermDetailScreen(
                 }
 
                 AcademicDetailTab.SENSES -> {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -393,7 +389,7 @@ fun AcademicTermDetailScreen(
                 }
 
                 AcademicDetailTab.RELATIONS -> {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)

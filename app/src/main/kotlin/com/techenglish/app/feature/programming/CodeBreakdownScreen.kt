@@ -72,11 +72,14 @@ import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.parseHexColor
 import com.techenglish.app.core.designsystem.rememberTechHaptics
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.KeywordTooltip
 
 // ==================== 3. INTERACTIVE CODE BREAKDOWN SCREEN ====================
@@ -97,10 +100,12 @@ fun CodeBreakdownScreen(
     }
 
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = tactileTopAppBarColors(),
                 title = {
                     val title = state.snippet?.let {
                         "${state.language?.name ?: ""} • ${it.taskTitleEn}"

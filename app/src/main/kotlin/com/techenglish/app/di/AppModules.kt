@@ -36,8 +36,10 @@ import com.techenglish.app.data.repository.StudyLogRepositoryImpl
 import com.techenglish.app.data.repository.TimeAttackRepositoryImpl
 import com.techenglish.app.data.repository.VocabularyRepositoryImpl
 import com.techenglish.app.feature.lesson.AndroidLessonMediaController
+import com.techenglish.app.feature.lesson.LessonAiExplainer
 import com.techenglish.app.feature.lesson.LessonClock
 import com.techenglish.app.feature.lesson.LessonMediaController
+import com.techenglish.app.feature.lesson.NetworkLessonAiExplainer
 import com.techenglish.domain.algorithm.Sm2Engine
 import com.techenglish.domain.repository.AcademicVocabularyRepository
 import com.techenglish.domain.repository.CustomDocRepository
@@ -177,4 +179,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindLessonMediaController(impl: AndroidLessonMediaController): LessonMediaController
+
+    @Binds
+    @Singleton
+    abstract fun bindLessonAiExplainer(impl: NetworkLessonAiExplainer): LessonAiExplainer
 }

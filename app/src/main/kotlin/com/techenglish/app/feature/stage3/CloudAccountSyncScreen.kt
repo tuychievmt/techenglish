@@ -58,9 +58,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.BuildConfig
 import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.AuthProvider
 
 // =========================================================================
@@ -90,19 +94,18 @@ fun CloudAccountSyncScreen(
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
     }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Аккаунт, синхронизация и OTA") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+                colors = tactileTopAppBarColors(),
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад") } }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -113,12 +116,12 @@ fun CloudAccountSyncScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (state.isOffline) {
-                item { OfflineModeBanner("Офлайн-режим: обучение доступно полностью, события сохраняются в sync_queue.") }
+                item { OfflineModeBanner("Офлайн-режим: обучение доступно полностью, прогресс сохранится и синхронизируется при подключении.") }
             }
 
             // Account status card
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -157,12 +160,12 @@ fun CloudAccountSyncScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "В очереди sync_queue: ${state.pendingSyncEvents}",
+                                    text = "Ожидает синхронизации: ${state.pendingSyncEvents}",
                                     style = MonoTagTextStyle,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
-                                    text = "Ошибок outbox (FAILED): ${state.failedSyncEvents}",
+                                    text = "Ошибок отправки: ${state.failedSyncEvents}",
                                     style = MonoTagTextStyle,
                                     color = if (state.failedSyncEvents > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -214,7 +217,7 @@ fun CloudAccountSyncScreen(
                     )
                 }
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -285,7 +288,7 @@ fun CloudAccountSyncScreen(
 
             // OTA Data-Only Content Delivery (ФТ-14.5)
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -338,12 +341,12 @@ fun CloudAccountSyncScreen(
 
             // Server endpoint, Privacy Policy & Account Deletion (ФТ-9.4)
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Приватность и управление данными (ФТ-9.4)", style = MaterialTheme.typography.titleMedium)
+                        Text("Приватность и управление данными", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = "Backend API: ${state.apiBaseUrl}",
                             style = MonoTagTextStyle,
@@ -386,6 +389,9 @@ fun CloudAccountSyncScreen(
     if (showDeleteDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Удалить облачный аккаунт?") },
             text = {
                 Text("Облачный профиль, события на сервере и токены будут удалены без возможности восстановления. Локальный офлайн-словарь на устройстве останется доступен.")
@@ -409,6 +415,9 @@ fun CloudAccountSyncScreen(
         var urlInput by remember { mutableStateOf(state.apiBaseUrl) }
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Адрес FastAPI-сервера") },
             text = {
                 OutlinedTextField(

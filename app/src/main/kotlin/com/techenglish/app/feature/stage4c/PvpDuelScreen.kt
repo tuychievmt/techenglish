@@ -45,8 +45,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.PvpMatchState
 
@@ -92,11 +96,14 @@ fun PvpDuelContent(
     onSelectAnswer: (Int) -> Unit,
     onDisconnect: () -> Unit
 ) {
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("1v1 PvP-дуэль (WebSockets)") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -104,7 +111,7 @@ fun PvpDuelContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -120,7 +127,7 @@ fun PvpDuelContent(
             when (state.matchState) {
                 PvpMatchState.IDLE -> {
                     item {
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -148,7 +155,7 @@ fun PvpDuelContent(
 
                 PvpMatchState.SEARCHING -> {
                     item {
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(18.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -201,7 +208,7 @@ fun PvpDuelContent(
                     }
                     if (q != null) {
                         item {
-                            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                            ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -237,7 +244,7 @@ fun PvpDuelContent(
                 PvpMatchState.DISCONNECTED_OPPONENT_LEFT -> {
                     item {
                         val out = state.outcome
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)

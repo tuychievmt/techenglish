@@ -30,12 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
-import com.techenglish.app.core.designsystem.MonoMetricTextStyle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
+import com.techenglish.app.core.designsystem.NumericMetricTextStyle
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.domain.model.DayActivity
 import com.techenglish.domain.model.UserStats
@@ -124,7 +127,7 @@ internal fun ProfileAnalyticsSection(
                                 ) {
                                     Text(
                                         text = label,
-                                        style = MonoTagTextStyle,
+                                        style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                                         color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
                                         else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -190,7 +193,7 @@ private fun ProfileKpiTile(
                     }
                 }
             }
-            Text(value, style = MonoMetricTextStyle, color = MaterialTheme.colorScheme.onSurface)
+            Text(value, style = NumericMetricTextStyle, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

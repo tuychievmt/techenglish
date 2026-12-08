@@ -116,12 +116,16 @@ class LessonViewModelTest {
         assertEquals(firstStep, wrongState.stepsQueue.last().step)
         assertTrue(wrongState.verdictState is LessonVerdictState.Wrong)
 
-        // Open AI mistake explain dialog and verify context
+        // Open AI mistake explain dialog and verify inline AI explanation
         vm.openAiExplainDialog()
+        advanceUntilIdle()
         val aiDialog = vm.uiState.value.aiExplainDialog
         assertNotNull(aiDialog)
         assertEquals(firstStep.options[firstStep.correctIndex], aiDialog!!.correctAnswer)
         assertEquals(firstStep.options[wrongIndex], aiDialog.userAnswer)
+        assertEquals("Краткое AI-объяснение ошибки.", aiDialog.aiExplanation)
+        assertFalse(aiDialog.isLoading)
+        assertFalse(aiDialog.isGuest)
         vm.dismissAiExplainDialog()
 
         vm.continueAfterVerdict()
@@ -256,6 +260,26 @@ class LessonViewModelTest {
         assertTrue(vm.uiState.value.verdictState is LessonVerdictState.Correct)
     }
 
+    @Test
+    fun `guest mistake explain dialog falls back to local explanation and guest flag`() = runTest {
+        val env = createEnvironment(aiResult = MistakeAiExplainResult.GuestNotSignedIn)
+        val vm = env.createViewModel()
+        advanceUntilIdle()
+
+        val firstStep = vm.uiState.value.currentStep as LessonStep.SelectMeaning
+        val wrongIndex = (firstStep.correctIndex + 1) % firstStep.options.size
+        vm.onSelectOption(wrongIndex)
+        vm.checkCurrentStep()
+        advanceUntilIdle()
+
+        vm.openAiExplainDialog()
+        advanceUntilIdle()
+        val dialog = vm.uiState.value.aiExplainDialog!!
+        assertFalse(dialog.isLoading)
+        assertTrue(dialog.isGuest)
+        assertTrue(dialog.explanation.isNotBlank())
+    }
+
     // ------------------------------------------------------------------ Helpers
 
     private fun answerCurrentStepCorrectly(vm: LessonViewModel) {
@@ -312,7 +336,8 @@ class LessonViewModelTest {
     private inner class TestEnv(
         val audioSkipStore: LessonAudioSkipStore,
         val generateLessonUseCase: GenerateLessonUseCase,
-        val completeLessonNodeUseCase: CompleteLessonNodeUseCase
+        val completeLessonNodeUseCase: CompleteLessonNodeUseCase,
+        val aiResult: MistakeAiExplainResult
     ) {
         fun createViewModel(
             trackId: LearningTrackId = LearningTrackId.BACKEND,
@@ -330,11 +355,28 @@ class LessonViewModelTest {
             completeLessonNodeUseCase = completeLessonNodeUseCase,
             audioSkipStore = audioSkipStore,
             clock = LessonClock { fakeNowMillis },
-            mediaController = NoOpLessonMediaController
+            mediaController = NoOpLessonMediaController,
+            aiExplainer = object : LessonAiExplainer {
+                override suspend fun explainMistake(
+                    trackId: LearningTrackId,
+                    stepType: String,
+                    prompt: String,
+                    userAnswer: String,
+                    correctAnswer: String
+                ): MistakeAiExplainResult = aiResult
+            }
         )
     }
 
-    private fun createEnvironment(): TestEnv {
+    private fun createEnvironment(
+        aiResult: MistakeAiExplainResult = MistakeAiExplainResult.Success(
+            explanation = "Краткое AI-объяснение ошибки.",
+            whyWrong = "Перепутаны термины.",
+            rule = "Запомните ключевое отличие.",
+            example = "Example usage.",
+            remainingQuota = 14
+        )
+    ): TestEnv {
         val words = listOf("Backend", "Databases", "Networking", "DevOps", "Security").flatMapIndexed { cIdx, cat ->
             (1..5).map { n ->
                 Word(
@@ -385,7 +427,7 @@ class LessonViewModelTest {
             sm2Engine = Sm2Engine(),
             calculateStreak = CalculateStreakUseCase()
         )
-        return TestEnv(LessonAudioSkipStore(), generate, complete)
+        return TestEnv(LessonAudioSkipStore(), generate, complete, aiResult)
     }
 
     // ------------------------------------------------------------------ Lightweight Fakes

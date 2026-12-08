@@ -46,15 +46,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.ErrorStateView
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
-import com.techenglish.app.core.designsystem.MonoMetricTextStyle
-import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
+import com.techenglish.app.core.designsystem.NumericMetricTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.categoryIconVector
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -69,9 +71,10 @@ fun StatisticsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val palette = TactileTheme.palette
     AuroraScreenContainer {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = palette.bgCanvas,
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { padding ->
             Column(
@@ -89,8 +92,8 @@ fun StatisticsScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        color = palette.surfaceCard,
+                        border = BorderStroke(1.dp, palette.borderSubtle),
                         modifier = Modifier.size(40.dp).clickable(onClick = onBack)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -176,7 +179,7 @@ private fun StatisticsContent(
                         Text("Ежедневная цель", style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = "${stats.dailyProgress.reviewedCardsToday} / ${stats.dailyProgress.dailyGoal} карточек",
-                            style = MonoTagTextStyle,
+                            style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -241,7 +244,7 @@ private fun StatisticsContent(
                                     ) {
                                         Text(
                                             text = label,
-                                            style = MonoTagTextStyle,
+                                            style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                                             color = if (active) MaterialTheme.colorScheme.onPrimaryContainer
                                             else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -284,7 +287,7 @@ private fun StatKpiCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            Text(value, style = MonoMetricTextStyle, fontWeight = FontWeight.Bold)
+            Text(value, style = NumericMetricTextStyle, fontWeight = FontWeight.Bold)
             Text(
                 label,
                 style = MaterialTheme.typography.bodySmall,
@@ -311,7 +314,7 @@ private fun WeeklyBarChart(days: List<DayActivity>) {
             ) {
                 Text(
                     text = if (day.count > 0) "${day.count}" else "",
-                    style = MonoTagTextStyle,
+                    style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(4.dp))
@@ -384,7 +387,7 @@ private fun CategoryProgressRowCard(cat: CategoryProgress) {
                 }
                 Text(
                     text = "${cat.learnedWords}/${cat.totalWords} (освоено ${cat.masteredWords})",
-                    style = MonoTagTextStyle,
+                    style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

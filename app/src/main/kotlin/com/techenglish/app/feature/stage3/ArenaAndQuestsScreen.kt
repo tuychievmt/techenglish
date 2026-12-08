@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.domain.model.DailyQuest
@@ -86,7 +87,7 @@ internal fun DailyQuestsSection(
             ) {
                 Text(
                     text = "$completedCount / ${itemsToShow.size}",
-                    style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                    style = NumericCounterTextStyle,
                     color = if (completedCount == itemsToShow.size) palette.primaryGreen else palette.accentGold
                 )
             }
@@ -165,7 +166,7 @@ private fun DailyQuestCard(
                     )
                     Text(
                         text = "${quest.progress}/${quest.target}",
-                        style = MonoTagTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold),
+                        style = NumericCounterTextStyle,
                         color = accent
                     )
                 }

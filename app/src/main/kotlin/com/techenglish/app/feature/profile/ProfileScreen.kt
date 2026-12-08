@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material3.Icon
@@ -60,6 +59,7 @@ import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
 
 @Composable
@@ -93,7 +93,7 @@ fun ProfileScreen(
     Scaffold(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -380,25 +380,13 @@ private fun ProfileIdentityHeroCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ProfileQuickActionTile(
-                    icon = Icons.Rounded.Groups,
-                    tint = palette.accentGold,
-                    label = stringResource(R.string.settings_community_arena),
-                    onClick = onOpenCommunityArenaHub,
-                    modifier = Modifier.weight(1f)
-                )
-                ProfileQuickActionTile(
-                    icon = Icons.Rounded.BarChart,
-                    tint = palette.primaryGreen,
-                    label = stringResource(R.string.settings_detailed_stats),
-                    onClick = onOpenStatistics,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            ProfileQuickActionTile(
+                icon = Icons.Rounded.BarChart,
+                tint = palette.primaryGreen,
+                label = stringResource(R.string.settings_detailed_stats),
+                onClick = onOpenStatistics,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

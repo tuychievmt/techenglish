@@ -44,10 +44,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.TactileAvatarBadge
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TactileTopBar
@@ -61,7 +62,6 @@ internal fun AiMentorTopBar(
     showBackButton: Boolean,
     onBack: () -> Unit,
     onResetDialog: () -> Unit,
-    onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = TactileTheme.palette
@@ -109,42 +109,32 @@ internal fun AiMentorTopBar(
                     )
                     Text(
                         text = "PII · ${state.remainingDailyQuota}/${state.dailyLimit}",
-                        style = MonoTagTextStyle,
+                        style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
                         color = palette.accentPurple
                     )
                 }
             }
         },
         trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            IconButton(
+                onClick = onResetDialog,
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             ) {
-                IconButton(
-                    onClick = onResetDialog,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(palette.surfaceCard)
+                        .border(2.dp, palette.borderSubtle, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceCard)
-                            .border(2.dp, palette.borderSubtle, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "Новый диалог",
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "Новый диалог",
+                        tint = palette.textPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                TactileAvatarBadge(
-                    initial = "D",
-                    onClick = onOpenProfile,
-                    contentDescription = "Профиль и настройки"
-                )
             }
         }
     )
@@ -291,7 +281,7 @@ private fun ScoreProgressMetric(
             )
             Text(
                 text = "$clamped%",
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                style = NumericCounterTextStyle,
                 color = accentColor
             )
         }

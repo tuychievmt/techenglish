@@ -633,6 +633,23 @@ val MonoMetricTextStyle = TextStyle(
     fontFeatureSettings = "tnum"
 )
 
+val NumericMetricTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 18.sp,
+    lineHeight = 22.sp,
+    letterSpacing = (-0.3).sp,
+    fontFeatureSettings = "tnum"
+)
+
+val NumericCounterTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
+    fontFeatureSettings = "tnum"
+)
+
 val CodeTextStyle = TextStyle(
     fontFamily = JetBrainsMonoFontFamily,
     fontWeight = FontWeight.Normal,
@@ -766,9 +783,27 @@ fun TechEnglishTheme(
         else -> true
     }
 
+    val tactilePalette = remember(themeMode, systemDark) {
+        resolveTactilePalette(themeMode = themeMode, systemDark = systemDark)
+    }
+
     val colorScheme = when {
         !themeMode.isIdePreset && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            val baseDynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            baseDynamic.copy(
+                background = tactilePalette.bgCanvas,
+                onBackground = tactilePalette.textPrimary,
+                surface = tactilePalette.surfaceCard,
+                onSurface = tactilePalette.textPrimary,
+                surfaceContainerLowest = tactilePalette.codeSurface,
+                surfaceContainerLow = tactilePalette.surfaceCard,
+                surfaceContainer = tactilePalette.surfaceCard,
+                surfaceContainerHigh = tactilePalette.surfaceElevated,
+                outline = tactilePalette.borderSubtle,
+                outlineVariant = tactilePalette.borderSubtle,
+                inverseSurface = tactilePalette.surfaceElevated,
+                inverseOnSurface = tactilePalette.textPrimary
+            )
         }
         else -> resolveColorSchemeForMode(themeMode, systemDark)
     }
@@ -810,9 +845,6 @@ fun TechEnglishTheme(
         )
     }
 
-    val tactilePalette = remember(themeMode, systemDark) {
-        resolveTactilePalette(themeMode = themeMode, systemDark = systemDark)
-    }
     val glassPalette = if (darkTheme) DarkLiquidGlassPalette else LightLiquidGlassPalette
 
     CompositionLocalProvider(

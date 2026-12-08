@@ -424,9 +424,9 @@ fun TechEnglishNavShell(
             ) {
                 LessonScreen(
                     onExit = { navigateBackOrHome() },
-                    onLessonCompleted = { isOnboarding ->
+                    onLessonCompleted = { isOnboarding, xpEarned, streakDays ->
                         if (isOnboarding) {
-                            navController.navigate(Routes.firstStreak(xp = 15, streakDays = 1)) {
+                            navController.navigate(Routes.firstStreak(xp = xpEarned, streakDays = streakDays)) {
                                 popUpTo(navController.graph.id) { inclusive = true }
                                 launchSingleTop = true
                             }
@@ -434,15 +434,7 @@ fun TechEnglishNavShell(
                             navigateBackOrHome()
                         }
                     },
-                    onOpenAiMentor = { prompt ->
-                        if (FeatureFlags.stage4bEnabled) {
-                            if (prompt.isNotBlank()) {
-                                navigateSafe(Routes.mentorExplain(prompt))
-                            } else {
-                                navigateSafe(Routes.AI_MENTOR)
-                            }
-                        }
-                    }
+                    onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) }
                 )
             }
 
@@ -709,7 +701,10 @@ fun TechEnglishNavShell(
             screen(Routes.AI_MENTOR) {
                 val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
-                    AiMentorScreen(onBack = { navigateBackOrHome() })
+                    AiMentorScreen(
+                        onBack = { navigateBackOrHome() },
+                        onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) }
+                    )
                 } else {
                     FeatureDisabledFallback(onBack = { navigateBackOrHome() })
                 }
@@ -729,6 +724,7 @@ fun TechEnglishNavShell(
                 if (enabled) {
                     AiMentorScreen(
                         onBack = { safePopBack() },
+                        onOpenSignIn = { navigateSafe(Routes.CLOUD_ACCOUNT_SYNC) },
                         explainPrompt = prompt,
                         showBackButton = true
                     )

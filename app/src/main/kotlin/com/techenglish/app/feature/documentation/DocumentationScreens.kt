@@ -83,6 +83,8 @@ import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
 import com.techenglish.app.core.designsystem.TerminalSearchField
@@ -90,6 +92,8 @@ import com.techenglish.app.core.designsystem.TranslationContainerCard
 import com.techenglish.app.core.designsystem.TtsVoiceStatusBanner
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.ChameleonThemeType
 import com.techenglish.domain.model.DocArticle
 import com.techenglish.domain.model.ScenarioChameleonRegistry
@@ -106,11 +110,13 @@ fun DocumentationListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             if (!embeddedInReferenceHub) {
                 TopAppBar(
                     title = { Text("Техническая документация") },
+                    colors = tactileTopAppBarColors(),
                     navigationIcon = {
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -179,6 +185,7 @@ fun DocumentationListScreen(
 @Composable
 private fun DocArticleCard(article: DocArticle, onClick: () -> Unit) {
     ElevatedCard(
+        colors = tactileCardColors(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -269,10 +276,12 @@ fun DocReaderScreen(
     }
 
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = tactileTopAppBarColors(),
                 title = {
                     Text(
                         state.article?.techTag ?: "Чтение",
@@ -463,7 +472,7 @@ fun DocReaderScreen(
             }
 
             if (state.showRussianGuide) {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)

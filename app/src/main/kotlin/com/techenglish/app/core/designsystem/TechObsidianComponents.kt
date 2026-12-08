@@ -48,7 +48,7 @@ fun AuroraScreenContainer(
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val bg = MaterialTheme.colorScheme.background
+    val bg = TactileTheme.palette.bgCanvas
     val primaryGlow = if (isDark) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
     else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
     val cyanGlow = if (isDark) TechColors.Cyan.copy(alpha = 0.15f)
@@ -90,8 +90,8 @@ fun AuroraScreenContainer(
 fun BentoGlassCard(
     modifier: Modifier = Modifier,
     shape: RoundedCornerShape = RoundedCornerShape(22.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    containerColor: Color = TactileTheme.palette.surfaceCard,
+    borderColor: Color = TactileTheme.palette.borderSubtle,
     accentWashColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit

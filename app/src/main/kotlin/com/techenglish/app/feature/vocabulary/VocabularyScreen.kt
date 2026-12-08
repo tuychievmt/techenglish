@@ -75,10 +75,12 @@ import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TermTitleTextStyle
@@ -178,7 +180,7 @@ internal fun VocabularyContent(
     Scaffold(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
             if (!embeddedInReferenceHub) {
                 TactileTopBar(
@@ -295,7 +297,7 @@ internal fun VocabularyContent(
                             ) {
                                 Text(
                                     text = "${formatCountSpaced(state.words.size)} слов",
-                                    style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                    style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
                                     color = palette.accentBlue,
                                     maxLines = 1
                                 )
@@ -613,7 +615,7 @@ private fun Sm2PracticePill(
             )
             Text(
                 text = "SM-2 · $dueCount",
-                style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
+                style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
                 color = palette.primaryGreen,
                 maxLines = 1
             )

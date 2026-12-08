@@ -62,10 +62,13 @@ import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
 import com.techenglish.app.core.designsystem.TranslationContainerCard
 import com.techenglish.app.core.designsystem.rememberTechHaptics
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.AcademicSrsMode
 import com.techenglish.domain.model.ReviewQuality
 import com.techenglish.domain.model.TranslationLanguage
@@ -82,10 +85,12 @@ fun AcademicSrsScreen(
     val haptics = rememberTechHaptics()
 
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Advanced Academic SRS") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -148,7 +153,7 @@ fun AcademicSrsScreen(
             when {
                 state.isLoading -> SkeletonListPlaceholder(itemCount = 2)
                 state.isSessionFinished -> {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -175,7 +180,7 @@ fun AcademicSrsScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "Выберите другой тематический режим выше или добавьте термины из Академического словаря кнопкой Add to SRS.",
+                                    text = "Выберите другой тематический режим выше или добавьте термины из Академического словаря кнопкой «В очередь SRS».",
                                     style = MaterialTheme.typography.bodyMedium,
                                     textAlign = TextAlign.Center,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -207,6 +212,7 @@ fun AcademicSrsScreen(
 
                     if (state.format == AcademicPracticeFormat.SM2_CARDS) {
                         ElevatedCard(
+                            colors = tactileCardColors(),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -312,7 +318,7 @@ fun AcademicSrsScreen(
                         }
                     } else {
                         // DEFINITION COMPREHENSION QUIZ
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)

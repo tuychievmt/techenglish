@@ -45,9 +45,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.parseHexColor
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 
 // ==================== 2. LANGUAGE DETAIL SCREEN ====================
 
@@ -62,11 +65,14 @@ fun LanguageDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lang = state.language
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text(lang?.name ?: "Язык") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -91,7 +97,7 @@ fun LanguageDetailScreen(
             return@Scaffold
         }
 
-        val surfaceBg = MaterialTheme.colorScheme.surface
+        val surfaceBg = palette.surfaceCard
         val accent = remember(lang.accentColorHex, surfaceBg) {
             ensureAccessibleAccent(parseHexColor(lang.accentColorHex), surfaceBg)
         }
@@ -120,7 +126,7 @@ fun LanguageDetailScreen(
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -156,7 +162,7 @@ fun LanguageDetailScreen(
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -178,16 +184,18 @@ fun LanguageDetailScreen(
             }
 
             item {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         "Практические примеры (${state.snippets.size})",
                         style = MaterialTheme.typography.titleLarge
                     )
-                    FilledTonalButton(onClick = { onCompareWith(lang.id) }) {
+                    FilledTonalButton(
+                        onClick = { onCompareWith(lang.id) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text("Сравнить код")
                     }
                 }
@@ -195,6 +203,7 @@ fun LanguageDetailScreen(
 
             items(state.snippets, key = { it.id }) { snippet ->
                 ElevatedCard(
+                    colors = tactileCardColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOpenSnippet(snippet.id) }

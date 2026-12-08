@@ -217,7 +217,7 @@ class CloudSyncEngine private constructor(
             val failedCount = syncQueueDao.getFailedSyncEventsCount()
             return@withLock SyncRunSummary(
                 isOffline = true,
-                messageRu = "Офлайн-режим: показан локальный кэш, события ждут в sync_queue.",
+                messageRu = "Офлайн-режим: показан локальный кэш, изменения синхронизируются при подключении.",
                 failedEventsCount = failedCount
             )
         }

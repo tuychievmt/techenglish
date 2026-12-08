@@ -81,7 +81,7 @@ fun motivationPointsRu(track: LearningTrackId?, goal: LearningGoalOption?, pace:
     val lessonsPerMonth = resolvedPace.minutes / LESSON_MINUTES * DAYS_IN_CHALLENGE
     val terms = resolvedPace.dailyGoalCards * DAYS_IN_CHALLENGE
     return listOf(
-        "≈$lessonsPerMonth уроков трека «${resolvedTrack.titleRu}» по 2 минуты",
+        "≈ $lessonsPerMonth уроков трека «${resolvedTrack.titleRu}» по 2 минуты",
         "$terms+ терминов в интервальном повторении SM-2",
         "Ты ${(goal ?: LearningGoalOption.JOB).outcomeRu}"
     )

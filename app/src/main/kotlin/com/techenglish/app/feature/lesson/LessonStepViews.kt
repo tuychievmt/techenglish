@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
+import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TactileOptionTile
 import com.techenglish.app.core.designsystem.TactileOptionTileState
 import com.techenglish.app.core.designsystem.TactileTheme
@@ -229,15 +230,42 @@ private fun BuildPhraseStepView(
         modifier = modifier
             .fillMaxWidth()
             .testTag(LESSON_STEP_BUILD_TAG),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         StepHeaderTitle(title = "Соберите фразу")
 
-        Text(
-            text = step.prompt,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = palette.textPrimary
-        )
+        val mainTaskText = step.contextHintRu.ifBlank { step.prompt }
+        val tagLabel = if (step.contextHintRu.isNotBlank()) "ПЕРЕВЕДИТЕ НА АНГЛИЙСКИЙ" else "ЗАДАНИЕ"
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(palette.surfaceCard)
+                .border(2.dp, palette.accentBlue, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = tagLabel,
+                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                color = palette.accentBlue
+            )
+            Text(
+                text = mainTaskText,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = palette.textPrimary
+            )
+            if (step.contextHintRu.isNotBlank() &&
+                step.prompt.isNotBlank() &&
+                step.prompt != "Переведите на английский"
+            ) {
+                Text(
+                    text = step.prompt,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary
+                )
+            }
+        }
 
         val zoneBorderColor = when (verdictState) {
             is LessonVerdictState.Correct -> palette.primaryGreen

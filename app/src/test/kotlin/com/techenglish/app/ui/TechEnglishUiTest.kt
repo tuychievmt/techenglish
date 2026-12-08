@@ -159,7 +159,7 @@ class TechEnglishUiTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Compiling vocabulary...").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Загрузка словаря…").assertIsDisplayed()
     }
 
     @Test
@@ -730,7 +730,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Согласие на обработку текста AI-прокси (ФТ-8.3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Согласие на обработку текста AI-прокси").assertIsDisplayed()
         composeRule.onNodeWithText("Принять условия и включить AI-ментора").performClick()
         assertTrue(accepted)
     }
@@ -825,7 +825,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Условия допуска Contributor (ФТ-14.3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Условия допуска Contributor").assertIsDisplayed()
         composeRule.onNodeWithText("Ранг Middle Developer и выше (≥ 600 XP)").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Отправить PR в словарь"))
         composeRule.onNodeWithText("Отправить PR в словарь").assertIsNotEnabled()
@@ -914,9 +914,9 @@ class TechEnglishUiTest {
         }
         composeRule.onNodeWithText("Incident Communication: Production Deployment Rollback").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL, Errata E5) и удаляются вместе с аккаунтом.")
+            hasText("Голосовые ответы (≤ 20 с) хранятся не более 30 дней и удаляются вместе с аккаунтом.")
         )
-        composeRule.onNodeWithText("Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL, Errata E5) и удаляются вместе с аккаунтом.")
+        composeRule.onNodeWithText("Голосовые ответы (≤ 20 с) хранятся не более 30 дней и удаляются вместе с аккаунтом.")
             .assertIsDisplayed()
     }
 

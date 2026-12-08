@@ -46,8 +46,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.database.entity.LeaderboardCacheEntity
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.model.LeaderboardTab
 
 // =========================================================================
@@ -88,11 +92,14 @@ fun LeaderboardsContent(
     val top10 = state.entries.filter { it.rank <= 10 }
     val pinnedCurrentUser = state.entries.firstOrNull { it.isCurrentUser && it.rank > 10 }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Лидерборды Top-10 и Лиги") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -105,7 +112,7 @@ fun LeaderboardsContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -137,7 +144,7 @@ fun LeaderboardsContent(
             item {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    color = palette.surfaceCard,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -156,7 +163,7 @@ fun LeaderboardsContent(
 
             if (top10.isEmpty()) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -192,11 +199,11 @@ fun LeaderboardsContent(
 
 @Composable
 private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
+    val palette = TactileTheme.palette
     Surface(
         shape = MaterialTheme.shapes.medium,
-        tonalElevation = 2.dp,
-        shadowElevation = 1.dp,
-        border = if (entry.isCurrentUser) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+        color = palette.surfaceCard,
+        border = if (entry.isCurrentUser) BorderStroke(1.5.dp, palette.accentBlue) else BorderStroke(1.dp, palette.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

@@ -13,7 +13,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.techenglish.app.core.designsystem.LESSON_COMBO_BADGE_TAG
 import com.techenglish.app.core.designsystem.LESSON_PROGRESS_CLOSE_TAG
+import com.techenglish.app.core.designsystem.TactileDarkPalette
 import com.techenglish.app.core.designsystem.TactileTheme4
+import com.techenglish.app.core.designsystem.parseHexColor
+import com.techenglish.app.feature.home.resolveUnitAccentPair
+import com.techenglish.app.feature.onboarding.FIRST_STREAK_TAG
+import com.techenglish.app.feature.onboarding.FirstStreakCelebrationScreen
+import com.techenglish.domain.catalog.TrackCatalog
+import com.techenglish.domain.model.LearningTrackId
 import com.techenglish.domain.model.LessonStep
 import com.techenglish.domain.model.LessonXpBreakdown
 import org.junit.Assert.assertEquals
@@ -96,7 +103,7 @@ class LessonScreenTest {
                     onContinueAfterVerdict = {},
                     onAskWhyAi = {},
                     onDismissAiDialog = {},
-                    onOpenAiMentor = {},
+                    onOpenSignIn = {},
                     onCompleteContinue = {}
                 )
             }
@@ -164,15 +171,15 @@ class LessonScreenTest {
                     onContinueAfterVerdict = {},
                     onAskWhyAi = {},
                     onDismissAiDialog = {},
-                    onOpenAiMentor = {},
+                    onOpenSignIn = {},
                     onCompleteContinue = {}
                 )
             }
         }
 
         composeRule.onNodeWithTag(LESSON_STEP_BUILD_TAG).assertIsDisplayed()
-        composeRule.onNodeWithTag("lesson_bank_token_0").performClick()
-        composeRule.onNodeWithTag("lesson_answer_token_0").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("lesson_bank_token_0").performScrollTo().performClick()
+        composeRule.onNodeWithTag("lesson_answer_token_0").performScrollTo().assertIsDisplayed().performClick()
         assertTrue(state.inputState.selectedBankIndices.isEmpty())
     }
 
@@ -208,7 +215,7 @@ class LessonScreenTest {
                     onSelectMatchRight = { rightClicked = it },
                     onSpokenOrTypedTextChange = {}, onSpeak = { _, _ -> }, onToggleMic = {},
                     onSkipAudio = {}, onCheckAnswer = {}, onContinueAfterVerdict = {},
-                    onAskWhyAi = {}, onDismissAiDialog = {}, onOpenAiMentor = {}, onCompleteContinue = {}
+                    onAskWhyAi = {}, onDismissAiDialog = {}, onOpenSignIn = {}, onCompleteContinue = {}
                 )
             }
         }
@@ -253,7 +260,7 @@ class LessonScreenTest {
                     onSelectMatchLeft = {}, onSelectMatchRight = {}, onSpokenOrTypedTextChange = {},
                     onSpeak = { _, _ -> }, onToggleMic = {}, onSkipAudio = {}, onCheckAnswer = {},
                     onContinueAfterVerdict = {}, onAskWhyAi = {}, onDismissAiDialog = {},
-                    onOpenAiMentor = {}, onCompleteContinue = {}
+                    onOpenSignIn = {}, onCompleteContinue = {}
                 )
             }
         }
@@ -294,7 +301,7 @@ class LessonScreenTest {
                     onToggleMic = {},
                     onSkipAudio = { skipped++ },
                     onCheckAnswer = {}, onContinueAfterVerdict = {}, onAskWhyAi = {},
-                    onDismissAiDialog = {}, onOpenAiMentor = {}, onCompleteContinue = {}
+                    onDismissAiDialog = {}, onOpenSignIn = {}, onCompleteContinue = {}
                 )
             }
         }
@@ -337,7 +344,7 @@ class LessonScreenTest {
                     onSpeak = { _, _ -> }, onToggleMic = {}, onSkipAudio = {}, onCheckAnswer = {},
                     onContinueAfterVerdict = {},
                     onAskWhyAi = { askedAi++ },
-                    onDismissAiDialog = {}, onOpenAiMentor = {}, onCompleteContinue = {}
+                    onDismissAiDialog = {}, onOpenSignIn = {}, onCompleteContinue = {}
                 )
             }
         }
@@ -388,7 +395,7 @@ class LessonScreenTest {
                     onSelectMatchLeft = {}, onSelectMatchRight = {}, onSpokenOrTypedTextChange = {},
                     onSpeak = { _, _ -> }, onToggleMic = {}, onSkipAudio = {}, onCheckAnswer = {},
                     onContinueAfterVerdict = {}, onAskWhyAi = {}, onDismissAiDialog = {},
-                    onOpenAiMentor = {},
+                    onOpenSignIn = {},
                     onCompleteContinue = { completeContinued++ }
                 )
             }
@@ -422,5 +429,112 @@ class LessonScreenTest {
         composeRule.onNodeWithText("2:05").assertIsDisplayed()
         composeRule.onNodeWithTag(LESSON_COMPLETE_CONTINUE_TAG).performClick()
         assertEquals(1, completeContinued)
+    }
+
+    @Test
+    fun `AiMistakeExplainDialog shows inline AI explanation for signed-in users and single sign-in button for guests`() {
+        var signInClicks = 0
+        var dialogState by mutableStateOf(
+            AiMistakeExplainState(
+                stepType = "SelectMeaning",
+                stepPrompt = "Latency",
+                userAnswer = "Шард",
+                correctAnswer = "Задержка",
+                explanation = "«Latency» переводится как «Задержка».",
+                aiExplanation = "Latency — это время отклика от запроса до ответа.",
+                remainingQuota = 14
+            )
+        )
+
+        composeRule.setContent {
+            TactileTheme4 {
+                AiMistakeExplainDialog(
+                    state = dialogState,
+                    onOpenSignIn = { signInClicks++ },
+                    onRetryAi = {},
+                    onDismiss = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(LESSON_AI_DIALOG_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Latency — это время отклика от запроса до ответа.").assertIsDisplayed()
+
+        dialogState = dialogState.copy(isGuest = true, aiExplanation = null, remainingQuota = null)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("«Latency» переводится как «Задержка».").assertIsDisplayed()
+        composeRule.onNodeWithText("ВОЙТИ В АККАУНТ").performClick()
+        assertEquals(1, signInClicks)
+    }
+
+    @Test
+    fun `onboarding LessonComplete shows completion summary and invokes continue callback`() {
+        var continued = 0
+        val state = LessonUiState(
+            isLoading = false,
+            isOnboarding = true,
+            summary = LessonSummaryState(
+                totalXp = 36,
+                xpBreakdown = LessonXpBreakdown(10, 16, 0, 10),
+                accuracyPercent = 100,
+                elapsedSeconds = 64,
+                streakDays = 1,
+                maxCombo = 8,
+                unitTitleRu = "HTTP и REST",
+                isOnboarding = true
+            )
+        )
+
+        composeRule.setContent {
+            TactileTheme4 {
+                LessonScreenContent(
+                    state = state,
+                    onRequestExit = {}, onDismissExit = {}, onConfirmExit = {}, onRetryLoad = {},
+                    onSelectOption = {}, onTapBankToken = {}, onRemoveAnswerToken = {},
+                    onSelectMatchLeft = {}, onSelectMatchRight = {}, onSpokenOrTypedTextChange = {},
+                    onSpeak = { _, _ -> }, onToggleMic = {}, onSkipAudio = {}, onCheckAnswer = {},
+                    onContinueAfterVerdict = {}, onAskWhyAi = {}, onDismissAiDialog = {},
+                    onOpenSignIn = {},
+                    onCompleteContinue = { continued++ }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(LESSON_COMPLETE_SCREEN_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("Урок пройден!").assertIsDisplayed()
+        composeRule.onNodeWithTag(LESSON_COMPLETE_CONTINUE_TAG).performClick()
+        assertEquals(1, continued)
+    }
+
+    @Test
+    fun `FirstStreakCelebrationScreen displays first streak milestone and XP`() {
+        var continued = 0
+        composeRule.setContent {
+            TactileTheme4 {
+                FirstStreakCelebrationScreen(
+                    xpEarned = 36,
+                    streakDays = 1,
+                    onContinue = { continued++ }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag(FIRST_STREAK_TAG).assertIsDisplayed()
+        composeRule.onNodeWithText("1 день в ударе!").assertIsDisplayed()
+        composeRule.onNodeWithText("Первый урок пройден: +36 XP").assertIsDisplayed()
+        composeRule.onNodeWithText("ПРОДОЛЖИТЬ").performClick()
+        assertEquals(1, continued)
+    }
+
+    @Test
+    fun `resolveUnitAccentPair matches track hex color for System Design purple and Red`() {
+        val systemDesignUnit = TrackCatalog.track(LearningTrackId.SYSTEM_DESIGN).units.first()
+        val (purpleBg, purpleLip) = resolveUnitAccentPair(systemDesignUnit, TactileDarkPalette)
+        assertEquals(parseHexColor(TrackCatalog.PURPLE, TactileDarkPalette.primaryGreen), purpleBg)
+        assertEquals(TactileDarkPalette.accentPurpleLip, purpleLip)
+
+        val redUnit = systemDesignUnit.copy(id = "alg_u1", accentColorHex = TrackCatalog.RED)
+        val (_, redLip) = resolveUnitAccentPair(redUnit, TactileDarkPalette)
+        assertEquals(TactileDarkPalette.dangerRedLip, redLip)
     }
 }

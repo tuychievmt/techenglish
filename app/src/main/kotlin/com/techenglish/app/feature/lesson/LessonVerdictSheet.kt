@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -289,12 +292,13 @@ fun LessonExitConfirmDialog(
 }
 
 /**
- * Compact Flat Tactile Dark AI mistake explainer dialog with one-tap jump to AI Mentor.
+ * Compact Flat Tactile Dark AI mistake explainer dialog calling `POST /v1/ai/explain-mistake` inline.
  */
 @Composable
 fun AiMistakeExplainDialog(
     state: AiMistakeExplainState,
-    onOpenAiMentor: (prompt: String) -> Unit,
+    onOpenSignIn: () -> Unit,
+    onRetryAi: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val palette = TactileTheme.palette
@@ -308,6 +312,7 @@ fun AiMistakeExplainDialog(
                 .clip(shape)
                 .background(palette.surfaceCard)
                 .border(2.dp, palette.accentPurple, shape)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -358,15 +363,133 @@ fun AiMistakeExplainDialog(
                 }
             }
 
-            Chunky3DButton(
-                text = "СПРОСИТЬ AI-МЕНТОРА",
-                onClick = { onOpenAiMentor(state.mentorPrompt) },
-                containerColor = palette.accentPurple,
-                lipColor = palette.accentPurpleLip,
-                contentColor = palette.onAccentPurple,
-                leadingIcon = Icons.Rounded.AutoAwesome,
-                modifier = Modifier.fillMaxWidth()
-            )
+            when {
+                state.isLoading -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.bgCanvas)
+                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = palette.accentPurple
+                        )
+                        Text(
+                            text = "AI разбирает ошибку…",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary
+                        )
+                    }
+                }
+
+                !state.aiExplanation.isNullOrBlank() -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.bgCanvas)
+                            .border(2.dp, palette.accentPurple, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = state.aiExplanation,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textPrimary
+                        )
+                        state.whyWrong?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
+                            )
+                        }
+                        state.rule?.let {
+                            Text(
+                                text = "Правило: $it",
+                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                color = palette.accentBlue
+                            )
+                        }
+                        state.example?.let {
+                            Text(
+                                text = "Пример: $it",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
+                            )
+                        }
+                        state.remainingQuota?.let { quota ->
+                            Text(
+                                text = "Осталось AI-запросов сегодня: $quota",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textSecondary
+                            )
+                        }
+                    }
+                }
+
+                state.isGuest -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.bgCanvas)
+                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Войдите в аккаунт для подробных AI-разборов ошибок.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.textSecondary
+                        )
+                        Chunky3DButton(
+                            text = "ВОЙТИ В АККАУНТ",
+                            onClick = onOpenSignIn,
+                            containerColor = palette.accentPurple,
+                            lipColor = palette.accentPurpleLip,
+                            contentColor = palette.onAccentPurple,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+
+                !state.errorMessage.isNullOrBlank() -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(palette.bgCanvas)
+                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = state.errorMessage,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.accentGold,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
+                        Text(
+                            text = "Повторить",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = palette.accentBlue,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button, onClick = onRetryAi)
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
             Chunky3DButton(
                 text = "ПОНЯТНО",
                 onClick = onDismiss,

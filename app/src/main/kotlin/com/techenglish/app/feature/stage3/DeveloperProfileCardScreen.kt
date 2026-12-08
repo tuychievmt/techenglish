@@ -48,8 +48,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.domain.usecase.ValidateSocialActionsUseCase
 
 // =========================================================================
@@ -102,10 +106,12 @@ fun DeveloperProfileCardScreen(
     }
 
     Scaffold(
+        containerColor = TactileTheme.palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Карточка разработчика и бейджи") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -113,7 +119,7 @@ fun DeveloperProfileCardScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -126,7 +132,7 @@ fun DeveloperProfileCardScreen(
             // Public Developer Card Preview
             item {
                 val level = state.dailyProgress?.levelProgress
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -177,14 +183,14 @@ fun DeveloperProfileCardScreen(
 
             // Preset Avatars (Errata E2: no binary image upload)
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text("Редактирование публичной карточки", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            text = "Аватар (Errata E2 — безопасные пресеты разработчика без загрузки произвольных фото):",
+                            text = "Аватар (безопасные пресеты разработчика без загрузки произвольных фото):",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -281,7 +287,7 @@ fun DeveloperProfileCardScreen(
                 Text("Витрина бейджей", style = MaterialTheme.typography.titleLarge)
             }
             items(state.badges, key = { it.id }) { badge ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

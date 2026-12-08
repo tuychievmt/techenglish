@@ -54,8 +54,8 @@ import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SegmentedPillToggle
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
 import com.techenglish.app.core.designsystem.TactileTheme
-import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.AiInterviewLevel
 import com.techenglish.domain.model.AiInterviewRole
@@ -63,6 +63,7 @@ import com.techenglish.domain.model.AiInterviewRole
 @Composable
 fun AiMentorScreen(
     onBack: () -> Unit = {},
+    onOpenSignIn: () -> Unit = {},
     explainPrompt: String? = null,
     showBackButton: Boolean = false,
     viewModel: AiMentorViewModel = hiltViewModel()
@@ -84,6 +85,7 @@ fun AiMentorScreen(
         state = state,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
+        onOpenSignIn = onOpenSignIn,
         onAcceptConsent = viewModel::acceptAiConsent,
         onSelectTab = viewModel::selectTab,
         onSelectRole = viewModel::selectRole,
@@ -100,6 +102,7 @@ fun AiMentorContent(
     state: AiMentorUiState,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onBack: () -> Unit,
+    onOpenSignIn: () -> Unit = {},
     onAcceptConsent: () -> Unit,
     onSelectTab: (Int) -> Unit,
     onSelectRole: (AiInterviewRole) -> Unit,
@@ -111,7 +114,6 @@ fun AiMentorContent(
 ) {
     val palette = TactileTheme.palette
     val showToast = LocalShowTactileToast.current
-    val openProfileSheet = LocalOpenProfileSheet.current
 
     var interviewInput by remember { mutableStateOf("") }
     var prDraftInput by remember { mutableStateOf("") }
@@ -161,7 +163,7 @@ fun AiMentorContent(
     Scaffold(
         containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
             AiMentorTopBar(
                 state = state,
@@ -178,12 +180,11 @@ fun AiMentorContent(
                     onSelectRole(state.role)
                     showToast("Начат новый диалог", palette.accentPurple)
                 },
-                onOpenProfile = openProfileSheet,
                 modifier = Modifier.statusBarsPadding()
             )
         },
         bottomBar = {
-            if (state.consentAccepted) {
+            if (state.consentAccepted && state.isSignedIn) {
                 AiComposerBottomBar(
                     value = activeInput,
                     onValueChange = {
@@ -266,6 +267,37 @@ fun AiMentorContent(
                     }
                 }
 
+                if (!state.isSignedIn) {
+                    item {
+                        TactileCard(
+                            borderColor = palette.accentPurple,
+                            contentPadding = PaddingValues(16.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    text = "Войдите в аккаунт для AI-ментора",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = palette.textPrimary
+                                )
+                                Text(
+                                    text = "AI Mock Interview и проверка PR-комментариев доступны после входа в облачный аккаунт.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
+                                )
+                                Chunky3DButton(
+                                    text = "ВОЙТИ В АККАУНТ",
+                                    onClick = onOpenSignIn,
+                                    containerColor = palette.accentPurple,
+                                    lipColor = palette.accentPurpleLip,
+                                    contentColor = palette.onAccentPurple,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                    return@LazyColumn
+                }
+
                 if (!state.consentAccepted) {
                     item {
                         TactileCard(
@@ -283,7 +315,7 @@ fun AiMentorContent(
                                         tint = palette.accentPurple
                                     )
                                     Text(
-                                        text = "Согласие на обработку текста AI-прокси (ФТ-8.3)",
+                                        text = "Согласие на обработку текста AI-прокси",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                         color = palette.textPrimary
                                     )

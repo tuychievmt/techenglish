@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MascotMood
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechMascotBadge
 
@@ -114,7 +115,7 @@ fun LessonCompleteScreen(
                     )
                     Text(
                         text = "Стрик: ${summary.streakDays} дн.",
-                        style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                        style = NumericCounterTextStyle,
                         color = palette.accentGold
                     )
                 }
@@ -237,7 +238,10 @@ private fun LessonMetricCard(
             )
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFeatureSettings = "tnum"
+                ),
                 color = accentColor,
                 maxLines = 1
             )

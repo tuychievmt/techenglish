@@ -28,7 +28,8 @@ class LessonViewModel @Inject constructor(
     private val completeLessonNodeUseCase: CompleteLessonNodeUseCase,
     private val audioSkipStore: LessonAudioSkipStore,
     private val clock: LessonClock,
-    private val mediaController: LessonMediaController
+    private val mediaController: LessonMediaController,
+    private val aiExplainer: LessonAiExplainer
 ) : ViewModel() {
 
     private val trackId: LearningTrackId = LearningTrackId.fromRaw(
@@ -55,6 +56,7 @@ class LessonViewModel @Inject constructor(
     private var startedAtMillis: Long = 0L
     private val firstAttemptOutcomes = mutableListOf<LessonStepOutcome>()
     private var flashResetJob: Job? = null
+    private var aiExplainJob: Job? = null
     private var completionInFlight: Boolean = false
 
     init {
@@ -425,8 +427,10 @@ class LessonViewModel @Inject constructor(
                     elapsedSeconds = currentElapsedSeconds()
                 )
             }
+            aiExplainJob?.cancel()
             finishLesson()
         } else {
+            aiExplainJob?.cancel()
             _uiState.update {
                 it.copy(
                     currentStepIndex = nextIdx,
@@ -504,28 +508,67 @@ class LessonViewModel @Inject constructor(
 
     fun openAiExplainDialog() {
         val wrong = _uiState.value.verdictState as? LessonVerdictState.Wrong ?: return
-        val prompt = buildString {
-            append("Объясни ошибку в уроке TechEnglish (${_uiState.value.trackId.titleEn}, шаг ${wrong.stepType}).\n")
-            append("Задание: ${wrong.stepPrompt}\n")
-            append("Мой ответ: ${wrong.userAnswer}\n")
-            append("Правильный ответ: ${wrong.correctAnswer}\n")
-            append("Объясни кратко (3–4 предложения), почему мой ответ неверен и как запомнить правило.")
-        }
-        _uiState.update {
-            it.copy(
-                aiExplainDialog = AiMistakeExplainState(
-                    stepType = wrong.stepType,
-                    stepPrompt = wrong.stepPrompt,
-                    userAnswer = wrong.userAnswer,
-                    correctAnswer = wrong.correctAnswer,
-                    explanation = wrong.explanation,
-                    mentorPrompt = prompt
-                )
+        val initial = AiMistakeExplainState(
+            stepType = wrong.stepType,
+            stepPrompt = wrong.stepPrompt,
+            userAnswer = wrong.userAnswer,
+            correctAnswer = wrong.correctAnswer,
+            explanation = wrong.explanation,
+            isLoading = true
+        )
+        _uiState.update { it.copy(aiExplainDialog = initial) }
+        fetchAiMistakeExplanation(initial)
+    }
+
+    fun retryAiExplain() {
+        val current = _uiState.value.aiExplainDialog ?: return
+        val loading = current.copy(isLoading = true, isGuest = false, errorMessage = null)
+        _uiState.update { it.copy(aiExplainDialog = loading) }
+        fetchAiMistakeExplanation(loading)
+    }
+
+    private fun fetchAiMistakeExplanation(request: AiMistakeExplainState) {
+        aiExplainJob?.cancel()
+        val track = _uiState.value.trackId
+        aiExplainJob = viewModelScope.launch {
+            val result = aiExplainer.explainMistake(
+                trackId = track,
+                stepType = request.stepType,
+                prompt = request.stepPrompt,
+                userAnswer = request.userAnswer,
+                correctAnswer = request.correctAnswer
             )
+            _uiState.update { state ->
+                val active = state.aiExplainDialog ?: return@update state
+                val updated = when (result) {
+                    is MistakeAiExplainResult.Success -> active.copy(
+                        isLoading = false,
+                        isGuest = false,
+                        aiExplanation = result.explanation,
+                        whyWrong = result.whyWrong.takeIf { it.isNotBlank() && it != result.explanation },
+                        rule = result.rule.takeIf { it.isNotBlank() && it != result.explanation },
+                        example = result.example.takeIf { it.isNotBlank() },
+                        remainingQuota = result.remainingQuota,
+                        errorMessage = null
+                    )
+                    MistakeAiExplainResult.GuestNotSignedIn -> active.copy(
+                        isLoading = false,
+                        isGuest = true,
+                        errorMessage = null
+                    )
+                    is MistakeAiExplainResult.Failure -> active.copy(
+                        isLoading = false,
+                        isGuest = false,
+                        errorMessage = result.messageRu
+                    )
+                }
+                state.copy(aiExplainDialog = updated)
+            }
         }
     }
 
     fun dismissAiExplainDialog() {
+        aiExplainJob?.cancel()
         _uiState.update { it.copy(aiExplainDialog = null) }
     }
 

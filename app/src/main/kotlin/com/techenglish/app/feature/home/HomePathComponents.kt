@@ -2,7 +2,6 @@ package com.techenglish.app.feature.home
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -83,7 +82,9 @@ import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactilePalette
 import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.parseHexColor
+import com.techenglish.domain.catalog.TrackCatalog
 import com.techenglish.domain.model.CheatSheetEntry
 import com.techenglish.domain.model.LearningTrackId
 import com.techenglish.domain.model.PathNode
@@ -112,12 +113,19 @@ internal fun trackIconFor(trackId: LearningTrackId): ImageVector = when (trackId
 }
 
 internal fun resolveUnitAccentPair(unit: TrackUnit, palette: TactilePalette): Pair<Color, Color> {
-    val parsed = parseHexColor(unit.accentColorHex, fallback = palette.primaryGreen)
-    val lip = when (unit.number % 4) {
-        1 -> palette.primaryGreenLip
-        2 -> palette.accentBlueLip
-        3 -> palette.accentPurpleLip
-        else -> palette.accentGoldLip
+    val normalizedHex = unit.accentColorHex.trim().uppercase()
+    val parsed = parseHexColor(normalizedHex, fallback = palette.primaryGreen)
+    val lip = when (normalizedHex) {
+        TrackCatalog.GREEN -> palette.primaryGreenLip
+        TrackCatalog.BLUE -> palette.accentBlueLip
+        TrackCatalog.PURPLE -> palette.accentPurpleLip
+        TrackCatalog.GOLD -> palette.accentGoldLip
+        TrackCatalog.RED -> palette.dangerRedLip
+        else -> parsed.copy(
+            red = (parsed.red * 0.78f).coerceIn(0f, 1f),
+            green = (parsed.green * 0.78f).coerceIn(0f, 1f),
+            blue = (parsed.blue * 0.78f).coerceIn(0f, 1f)
+        )
     }
     return parsed to lip
 }
@@ -203,7 +211,7 @@ internal fun TrackSwitcherSheet(
                             }
                             Text(
                                 text = "${item.progressPercent}%",
-                                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                                style = NumericCounterTextStyle,
                                 color = if (item.isActive) palette.accentBlue else palette.textSecondary
                             )
                         }
@@ -240,14 +248,12 @@ internal fun TrackSwitcherSheet(
 @Composable
 internal fun StickyUnitBanner(
     unit: TrackUnit,
+    bgColor: Color,
+    lipColor: Color,
     onOpenCheatSheet: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val palette = TactileTheme.palette
-    val duration = if (LocalTechInteractionConfig.current.reduceMotionEnabled) 0 else 220
-    val (targetBg, targetLip) = resolveUnitAccentPair(unit, palette)
-    val animatedBg by animateColorAsState(targetValue = targetBg, animationSpec = tween(duration), label = "unit_bg")
-    val animatedLip by animateColorAsState(targetValue = targetLip, animationSpec = tween(duration), label = "unit_lip")
     val shape = RoundedCornerShape(16.dp)
 
     Box(
@@ -256,14 +262,14 @@ internal fun StickyUnitBanner(
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .testTag(PATH_UNIT_BANNER_TAG)
             .clip(shape)
-            .background(animatedLip)
+            .background(lipColor)
             .padding(bottom = 4.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(animatedBg)
+                .background(bgColor)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)

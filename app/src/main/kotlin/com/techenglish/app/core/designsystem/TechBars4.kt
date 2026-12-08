@@ -193,7 +193,7 @@ private fun TopStatCounter(
         )
         Text(
             text = value,
-            style = MonoTagTextStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold),
+            style = NumericCounterTextStyle.copy(fontSize = 13.sp, fontWeight = FontWeight.ExtraBold),
             color = tint,
             maxLines = 1,
             softWrap = false

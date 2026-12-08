@@ -172,7 +172,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "4. Голосовые записи (Errata E5 / DEC-13): диктовка произношения и AI-интервью обрабатывается локально (0 дней хранения). Голосовые ответы в Peer Review Arena (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL) и полностью удаляются при удалении аккаунта.",
+                    text = "4. Голосовые записи: диктовка произношения и AI-интервью обрабатываются локально (не сохраняются на сервере). Голосовые ответы в Peer Review Arena (≤ 20 с) хранятся не более 30 дней и полностью удаляются при удалении аккаунта.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(

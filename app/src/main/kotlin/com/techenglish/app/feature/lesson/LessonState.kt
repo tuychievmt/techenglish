@@ -86,7 +86,14 @@ data class AiMistakeExplainState(
     val userAnswer: String,
     val correctAnswer: String,
     val explanation: String,
-    val mentorPrompt: String
+    val isLoading: Boolean = false,
+    val isGuest: Boolean = false,
+    val aiExplanation: String? = null,
+    val whyWrong: String? = null,
+    val rule: String? = null,
+    val example: String? = null,
+    val remainingQuota: Int? = null,
+    val errorMessage: String? = null
 )
 
 data class LessonSummaryState(

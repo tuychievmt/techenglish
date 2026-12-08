@@ -68,6 +68,7 @@ data class AiMentorUiState(
     val remainingDailyQuota: Int = 15,
     val dailyLimit: Int = 15,
     val isOffline: Boolean = false,
+    val isSignedIn: Boolean = true,
     val isBusy: Boolean = false,
     val errorMessage: String? = null,
     val interviewSubmitSuccessSeq: Int = 0,
@@ -90,11 +91,14 @@ class AiMentorViewModel @Inject constructor(
 
     val uiState: StateFlow<AiMentorUiState> = combine(
         internalState,
-        settingsRepository.observeSettings()
-    ) { local, settings ->
+        settingsRepository.observeSettings(),
+        tokenStore.sessionFlow
+    ) { local, settings, session ->
+        val signedIn = !session.isGuest && !tokenStore.getAccessToken().isNullOrBlank()
         local.copy(
             consentAccepted = local.consentAccepted || settings.aiConsentAccepted,
-            isOffline = !apiClient.isNetworkAvailable()
+            isOffline = !apiClient.isNetworkAvailable(),
+            isSignedIn = signedIn
         )
     }.stateIn(
         scope = viewModelScope,
@@ -173,9 +177,8 @@ class AiMentorViewModel @Inject constructor(
         }
     }
 
-    private suspend fun reportError(msg: String) {
+    private fun reportError(msg: String) {
         internalState.update { it.copy(isBusy = false, errorMessage = msg) }
-        _events.emit(msg)
     }
 
     fun submitInterviewAnswer(rawAnswer: String) {
@@ -185,7 +188,7 @@ class AiMentorViewModel @Inject constructor(
                 uiState.value.consentAccepted ||
                 runCatching { settingsRepository.observeSettings().first().aiConsentAccepted }.getOrDefault(false)
             if (!hasConsent) {
-                reportError("Сначала подтвердите согласие на отправку обезличенного текста на AI-прокси (ФТ-8.3).")
+                reportError("Сначала подтвердите согласие на отправку обезличенного текста в AI-ментор.")
                 return@launch
             }
             val cleanText = sanitizePii(rawAnswer)
@@ -198,7 +201,7 @@ class AiMentorViewModel @Inject constructor(
                 return@launch
             }
             if (tokenStore.getAccessToken().isNullOrBlank()) {
-                reportError("Войдите в облачный аккаунт (Профиль → Облако и Sync), чтобы отправлять ответы AI-ментору.")
+                internalState.update { it.copy(isBusy = false, isSignedIn = false, errorMessage = null) }
                 return@launch
             }
             internalState.update { it.copy(isBusy = true, errorMessage = null) }
@@ -258,7 +261,7 @@ class AiMentorViewModel @Inject constructor(
                 uiState.value.consentAccepted ||
                 runCatching { settingsRepository.observeSettings().first().aiConsentAccepted }.getOrDefault(false)
             if (!hasConsent) {
-                reportError("Сначала подтвердите согласие на отправку обезличенного текста на AI-прокси (ФТ-8.3).")
+                reportError("Сначала подтвердите согласие на отправку обезличенного текста в AI-ментор.")
                 return@launch
             }
             val cleanText = sanitizePii(rawDraft)
@@ -271,7 +274,7 @@ class AiMentorViewModel @Inject constructor(
                 return@launch
             }
             if (tokenStore.getAccessToken().isNullOrBlank()) {
-                reportError("Войдите в облачный аккаунт (Профиль → Облако и Sync), чтобы использовать AI Code Reviewer.")
+                internalState.update { it.copy(isBusy = false, isSignedIn = false, errorMessage = null) }
                 return@launch
             }
             internalState.update { it.copy(isBusy = true, errorMessage = null) }

@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -66,6 +67,12 @@ import com.techenglish.domain.model.TrackUnit
 import kotlinx.coroutines.launch
 
 const val PATH_SCROLL_TO_ACTIVE_TAG = "path_scroll_to_active"
+
+private data class StickyUnitBannerState(
+    val unit: TrackUnit,
+    val bgColor: Color,
+    val lipColor: Color
+)
 
 private sealed interface PathListRow {
     val key: String
@@ -206,9 +213,13 @@ internal fun HomePathContent(
         rows.indexOfFirst { it is PathListRow.NodeRow && it.node.id == state.activeNodeId }
     }
 
-    val currentStickyUnit by remember(rows, listState) {
+    val stickyBannerState by remember(rows, listState, palette) {
         derivedStateOf {
-            rows.getOrNull(listState.firstVisibleItemIndex)?.unit ?: state.units.firstOrNull()
+            val unit = rows.getOrNull(listState.firstVisibleItemIndex)?.unit ?: state.units.firstOrNull()
+            unit?.let {
+                val (bg, lip) = resolveUnitAccentPair(it, palette)
+                StickyUnitBannerState(unit = it, bgColor = bg, lipColor = lip)
+            }
         }
     }
 
@@ -261,10 +272,12 @@ internal fun HomePathContent(
                         selectedNodeId = null
                     }
                 )
-                currentStickyUnit?.let { unit ->
+                stickyBannerState?.let { banner ->
                     StickyUnitBanner(
-                        unit = unit,
-                        onOpenCheatSheet = { cheatSheetUnit = unit }
+                        unit = banner.unit,
+                        bgColor = banner.bgColor,
+                        lipColor = banner.lipColor,
+                        onOpenCheatSheet = { cheatSheetUnit = banner.unit }
                     )
                 }
             }

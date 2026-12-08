@@ -60,8 +60,12 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
+import com.techenglish.app.core.designsystem.tactileCardColors
+import com.techenglish.app.core.designsystem.tactileTopAppBarColors
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.PeerReviewSubmission
 
@@ -119,11 +123,14 @@ fun PeerReviewArenaContent(
     var feedbackTarget by remember { mutableStateOf<PeerReviewSubmission?>(null) }
     var moderationTarget by remember { mutableStateOf<PeerReviewSubmission?>(null) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("Peer Review Arena") },
+                colors = tactileTopAppBarColors(),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
@@ -136,7 +143,7 @@ fun PeerReviewArenaContent(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -152,7 +159,7 @@ fun PeerReviewArenaContent(
 
             item {
                 val c = state.dailyCase
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -178,7 +185,7 @@ fun PeerReviewArenaContent(
                             ) {
                                 Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Text(
-                                    text = "Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более ${state.voiceTtlDays} дней (TTL, Errata E5) и удаляются вместе с аккаунтом.",
+                                    text = "Голосовые ответы (≤ 20 с) хранятся не более ${state.voiceTtlDays} дней и удаляются вместе с аккаунтом.",
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -251,7 +258,7 @@ fun PeerReviewArenaContent(
             }
 
             items(state.submissions, key = { it.id }) { sub ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                ElevatedCard(colors = tactileCardColors(), modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -285,7 +292,7 @@ fun PeerReviewArenaContent(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = TechColors.EmeraldDark)
                                     Text(
-                                        text = "Голос: ${sub.voiceDurationSeconds} с (TTL 30 дн.)",
+                                        text = "Голос: ${sub.voiceDurationSeconds} с (до 30 дн.)",
                                         style = MonoTagTextStyle,
                                         color = TechColors.EmeraldDark
                                     )
@@ -328,6 +335,9 @@ fun PeerReviewArenaContent(
         var comment by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { feedbackTarget = null },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Peer Review для @${target.authorUsername}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

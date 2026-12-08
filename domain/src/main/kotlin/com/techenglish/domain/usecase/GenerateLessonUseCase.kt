@@ -89,13 +89,15 @@ private data class VocabItem(
     val term: String,
     val translation: String,
     val example: String,
+    val explanationRu: String = "",
     val code: String
 )
 
 private data class CodeSample(
     val code: String,
     val titleRu: String,
-    val explanationRu: String
+    val explanationRu: String,
+    val isSnippetCatalog: Boolean
 )
 
 private class LessonGenerator(
@@ -143,8 +145,12 @@ private class LessonGenerator(
         val unitCategories = unit.wordCategoryNames.toSet()
         val (unitWords, trackWords) = words.partition { it.categoryName in unitCategories }
         val ordered = rank(unitWords, nowMillis) + rank(trackWords, nowMillis)
-        val fromDb = ordered.map { VocabItem(it.id, it.term, it.translation, it.example, code = "") }
-        val fromCheatSheet = unit.cheatSheet.map { VocabItem(null, it.term, it.translationRu, example = "", code = it.code) }
+        val fromDb = ordered.map {
+            VocabItem(it.id, it.term, it.translation, it.example, explanationRu = it.explanationRu, code = "")
+        }
+        val fromCheatSheet = unit.cheatSheet.map {
+            VocabItem(null, it.term, it.translationRu, example = "", explanationRu = "", code = it.code)
+        }
         return (fromDb + fromCheatSheet)
             .filter { it.term.isNotBlank() && it.translation.isNotBlank() }
             .distinctBy { it.term.trim().lowercase() }
@@ -164,9 +170,21 @@ private class LessonGenerator(
         val others = snippets.filter { it !in preferred }.shuffled(random)
         val fromDb = (preferred.shuffled(random) + others)
             .filter { it.code.isNotBlank() }
-            .map { CodeSample(trimCode(it.code), it.taskTitleRu, it.explanationRu.ifBlank { it.taskTitleRu }) }
+            .map {
+                CodeSample(
+                    code = trimCode(it.code),
+                    titleRu = it.taskTitleRu,
+                    explanationRu = it.explanationRu.ifBlank { it.taskTitleRu },
+                    isSnippetCatalog = true
+                )
+            }
         val fromCheatSheet = unit.cheatSheet.map {
-            CodeSample(it.code, it.translationRu, "«${it.term}» — ${it.translationRu}: ${it.code}")
+            CodeSample(
+                code = it.code,
+                titleRu = it.translationRu,
+                explanationRu = "«${it.term}» — ${it.translationRu}: ${it.code}",
+                isSnippetCatalog = false
+            )
         }
         return fromDb + fromCheatSheet
     }
@@ -194,21 +212,32 @@ private class LessonGenerator(
     }
 
     private fun buildPhrase(item: VocabItem): LessonStep.BuildPhrase {
-        val exampleTokens = tokenize(item.example)
-        val (tokens, prompt, explanation) = when {
-            exampleTokens.size >= MIN_PHRASE_TOKENS -> Triple(
-                phraseWindow(exampleTokens, item.term),
-                "Соберите фразу с термином «${item.term}» (${item.translation})",
-                item.example
-            )
-            item.code.isNotBlank() && tokenize(item.code).size >= 2 -> Triple(
-                tokenize(item.code).take(MAX_PHRASE_TOKENS),
-                "Соберите строку кода: ${item.translation}",
-                "«${item.term}» — ${item.translation}: ${item.code}"
+        val (tokens, prompt, contextHintRu, explanation) = when {
+            item.example.isNotBlank() -> {
+                val (enTpl, ruTpl) = BILINGUAL_PHRASE_TEMPLATES[random.nextInt(BILINGUAL_PHRASE_TEMPLATES.size)]
+                val sentence = enTpl.replace("%TERM%", item.term)
+                val hintRu = ruTpl.replace("%RU%", item.translation)
+                PhraseParts(
+                    tokens = tokenize(sentence),
+                    prompt = "Переведите на английский",
+                    contextHintRu = hintRu,
+                    explanation = "$sentence. ${item.example}"
+                )
+            }
+            item.code.isNotBlank() && tokenize(item.code).size >= 2 -> PhraseParts(
+                tokens = tokenize(item.code).take(MAX_PHRASE_TOKENS),
+                prompt = "Соберите строку кода",
+                contextHintRu = "Конструкция для «${item.translation}» (${item.term})",
+                explanation = "«${item.term}» — ${item.translation}: ${item.code}"
             )
             else -> {
                 val sentence = "We need to discuss the ${item.term} today"
-                Triple(tokenize(sentence), "Соберите фразу с термином «${item.term}» (${item.translation})", sentence)
+                PhraseParts(
+                    tokens = tokenize(sentence),
+                    prompt = "Переведите на английский",
+                    contextHintRu = "Нам нужно обсудить «${item.translation}» сегодня",
+                    explanation = sentence
+                )
             }
         }
         val used = tokens.map { it.lowercase() }.toSet()
@@ -222,9 +251,17 @@ private class LessonGenerator(
             targetTokens = tokens,
             distractorTokens = distractors,
             explanation = explanation,
+            contextHintRu = contextHintRu,
             wordIds = listOfNotNull(item.wordId)
         )
     }
+
+    private data class PhraseParts(
+        val tokens: List<String>,
+        val prompt: String,
+        val contextHintRu: String,
+        val explanation: String
+    )
 
     private fun matchPairs(): LessonStep.MatchPairs {
         val items = List(MATCH_PAIRS) { nextVocab() }.distinctBy { it.term.lowercase() }
@@ -249,7 +286,12 @@ private class LessonGenerator(
     }
 
     private fun explainCode(sample: CodeSample): LessonStep.ExplainCode {
-        val distractors = (codeSamples.map { it.titleRu } + fallbackTitles)
+        val pool = if (sample.isSnippetCatalog) {
+            codeSamples.filter { it.isSnippetCatalog }.map { it.titleRu } + CODE_CONSTRUCT_TITLES_RU
+        } else {
+            codeSamples.filter { !it.isSnippetCatalog }.map { it.titleRu } + fallbackTitles
+        }
+        val distractors = pool
             .filter { !it.equals(sample.titleRu, ignoreCase = true) }
             .distinct()
             .shuffled(random)
@@ -343,5 +385,39 @@ private class LessonGenerator(
         const val MAX_CODE_LINES = 12
         val WHITESPACE = Regex("\\s+")
         val IDENTIFIER = Regex("[A-Za-z_]{4,}")
+
+        val BILINGUAL_PHRASE_TEMPLATES: List<Pair<String, String>> = listOf(
+            "Check the %TERM% before deploy" to "Проверьте «%RU%» перед деплоем",
+            "Always test the %TERM% first" to "Всегда сначала тестируйте «%RU%»",
+            "The team reviewed the %TERM% today" to "Команда проверила «%RU%» сегодня",
+            "We use %TERM% in production" to "Мы используем «%RU%» в продакшене",
+            "Please update the %TERM% config" to "Пожалуйста, обновите настройку «%RU%»",
+            "Fix the %TERM% before release" to "Исправьте «%RU%» перед релизом",
+            "Document the %TERM% for the team" to "Задокументируйте «%RU%» для команды",
+            "Monitor the %TERM% under load" to "Отслеживайте «%RU%» под нагрузкой"
+        )
+
+        val CODE_CONSTRUCT_TITLES_RU: List<String> = listOf(
+            "Вывод Hello World",
+            "Переменные и типы",
+            "Условные конструкции",
+            "Циклы",
+            "Функции",
+            "Массивы и коллекции",
+            "Классы и структуры",
+            "Чтение файла",
+            "Асинхронные операции",
+            "HTTP-запрос",
+            "Обработка ошибок",
+            "Парсинг JSON",
+            "Регулярные выражения",
+            "Юнит-тестирование",
+            "Паттерн Одиночка (Singleton)",
+            "Паттерн Фабрика (Factory)",
+            "Работа со строками",
+            "Сортировка",
+            "Рекурсия",
+            "Дженерики и шаблоны"
+        )
     }
 }

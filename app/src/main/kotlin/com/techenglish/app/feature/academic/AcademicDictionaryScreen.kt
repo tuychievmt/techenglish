@@ -49,6 +49,8 @@ import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -75,9 +77,9 @@ fun AcademicDictionaryScreen(
 
     AuroraScreenContainer {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = TactileTheme.palette.bgCanvas,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snackbarHostState) },
+            snackbarHost = { TactileSnackbarHost(snackbarHostState) },
             topBar = {
                 Surface(color = Color.Transparent) {
                     Column(
@@ -300,7 +302,7 @@ fun AcademicDictionaryScreen(
                     item {
                         SkeletonListPlaceholder(
                             itemCount = 4,
-                            statusMessage = "Compiling vocabulary...",
+                            statusMessage = "Загрузка словаря…",
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }

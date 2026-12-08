@@ -214,16 +214,19 @@ class CompleteLessonNodeUseCase @Inject constructor(
             )
         }
 
-        // 4. XP + streak live in study_logs (the sync event is enqueued by recordLessonCompletion).
-        studyLogRepository.insertLog(
-            StudyLog(
-                actionType = StudyActionType.LESSON,
-                isCorrect = accuracy >= PASS_ACCURACY_PERCENT,
-                xpEarned = xp.totalXp,
-                timestamp = nowMillis,
-                sessionDurationMs = sessionDurationMs
+        // 4. XP + streak + per-step accuracy/reviews live in study_logs (sync event is enqueued by recordLessonCompletion).
+        outcomes.forEachIndexed { idx, outcome ->
+            studyLogRepository.insertLog(
+                StudyLog(
+                    wordId = outcome.step.wordIds.firstOrNull(),
+                    actionType = StudyActionType.LESSON,
+                    isCorrect = outcome.isCorrect,
+                    xpEarned = if (idx == 0) xp.totalXp else 0,
+                    timestamp = nowMillis,
+                    sessionDurationMs = if (idx == 0) sessionDurationMs else 0L
+                )
             )
-        )
+        }
 
         // 5. Lesson-first onboarding: remember that the first lesson happened before OAuth.
         val draft = learningPathRepository.getOnboardingDraft()

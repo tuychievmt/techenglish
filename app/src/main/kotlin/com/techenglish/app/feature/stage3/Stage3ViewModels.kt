@@ -588,7 +588,7 @@ class DeveloperCardViewModel @Inject constructor(
                 return@launch
             }
             if (!validateSocialActions.isAvatarAllowed(avatarKey)) {
-                _events.emit("Errata E2: разрешены только встроенные пресеты или верифицированный OAuth-аватар.")
+                _events.emit("Разрешены только встроенные пресеты или верифицированный OAuth-аватар.")
                 return@launch
             }
             val current = uiState.value
@@ -810,7 +810,7 @@ class FriendsAndFeedViewModel @Inject constructor(
                 val msg = if (!friend.acceptsPings) {
                     "@${friend.username} отключил напоминания от друзей."
                 } else {
-                    "Лимит ФТ-12.3: пнуть @${friend.username} можно не чаще 1 раза в 24 часа."
+                    "Напомнить @${friend.username} можно не чаще 1 раза в 24 часа."
                 }
                 _events.emit(msg)
                 return@launch
