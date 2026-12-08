@@ -57,6 +57,8 @@ sealed interface OnboardingAuthNavEvent {
 data class OnboardingAuthUiState(
     val isBusy: Boolean = false,
     val isProcessingOAuth: Boolean = false,
+    /** Cold Render + Neon backend: the OAuth exchange is being retried automatically. */
+    val isWakingServer: Boolean = false,
     val showEmailForm: Boolean = false,
     val isRegisterMode: Boolean = false,
     val errorMessage: String? = null
@@ -86,6 +88,11 @@ class OnboardingAuthViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            apiClient.isWakingServer.collect { waking ->
+                _uiState.update { it.copy(isWakingServer = waking) }
+            }
+        }
+        viewModelScope.launch {
             oauthCallbackHandler.callbackResults.collect { evt ->
                 when (evt) {
                     is OAuthCallbackEvent.Error -> {
@@ -93,6 +100,7 @@ class OnboardingAuthViewModel @Inject constructor(
                             it.copy(
                                 isBusy = false,
                                 isProcessingOAuth = false,
+                                isWakingServer = false,
                                 errorMessage = evt.messageRu
                             )
                         }
@@ -107,6 +115,11 @@ class OnboardingAuthViewModel @Inject constructor(
 
     fun dismissError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    /** Silent `GET /health` on screen open so the backend boots while the user picks an account. */
+    fun warmUpServer() {
+        viewModelScope.launch { apiClient.warmUpServerSilently() }
     }
 
     fun toggleEmailForm() {

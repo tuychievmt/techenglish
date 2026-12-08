@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -313,16 +314,31 @@ fun LargeTitleHeader(
     }
 }
 
-/** 48.dp touch target wrapping a 36.dp circular violet-glow profile avatar button. */
+const val GUEST_AVATAR_INITIAL = "M"
+
+/** Avatar letter from the single profile state: displayName, then username, then [GUEST_AVATAR_INITIAL]. */
+fun resolveProfileAvatarInitial(displayName: String?, username: String?): String {
+    val source = displayName?.trim().orEmpty().ifEmpty { username?.trim().orEmpty() }
+    return source.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: GUEST_AVATAR_INITIAL
+}
+
+/** Avatar letter provided once by the nav shell so all 5 tabs show the same profile. */
+val LocalProfileAvatarInitial = compositionLocalOf<String?> { null }
+
+/**
+ * 48.dp touch target wrapping a 36.dp circular violet-glow profile avatar button.
+ * The letter comes from [LocalProfileAvatarInitial] when the nav shell provides it; [initial] is only a fallback.
+ */
 @Composable
 fun ProfileAvatarButton(
-    initial: String = "M",
+    initial: String = GUEST_AVATAR_INITIAL,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = "Профиль и настройки"
 ) {
     val palette = LocalLiquidGlassPalette.current
-    val displayInitial = initial.trim().take(1).uppercase().ifEmpty { "M" }
+    val displayInitial = (LocalProfileAvatarInitial.current ?: initial)
+        .trim().take(1).uppercase().ifEmpty { GUEST_AVATAR_INITIAL }
 
     Box(
         modifier = modifier

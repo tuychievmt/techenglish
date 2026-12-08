@@ -1,9 +1,14 @@
 package com.techenglish.app.core.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -39,11 +44,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -59,6 +69,7 @@ import com.techenglish.app.core.designsystem.FloatingCapsuleNavDock
 import com.techenglish.app.core.designsystem.GlassToastMessage
 import com.techenglish.app.core.designsystem.InAppGlassToast
 import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
+import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
 import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.TechEmptyView
@@ -89,6 +100,7 @@ import com.techenglish.app.feature.stage3.CommunityArenaHubScreen
 import com.techenglish.app.feature.stage3.DeveloperProfileCardScreen
 import com.techenglish.app.feature.stage3.FriendsAndFeedScreen
 import com.techenglish.app.feature.stage3.LeaderboardsScreen
+import com.techenglish.app.feature.stage3.ProfileAvatarViewModel
 import com.techenglish.app.feature.stage4a.CommentsMnemonicsScreen
 import com.techenglish.app.feature.stage4a.CommunityDecksScreen
 import com.techenglish.app.feature.stage4b.AiMentorScreen
@@ -187,7 +199,7 @@ enum class BottomNavTab(
 fun resolveStartDestination(isInitialSetupCompleted: Boolean): String =
     if (isInitialSetupCompleted) Routes.HOME else Routes.ONBOARDING_AUTH
 
-private fun resolveAmbientAccent(route: String?): AmbientTabAccent = when (route) {
+internal fun resolveAmbientAccent(route: String?): AmbientTabAccent = when (route) {
     Routes.VOCABULARY,
     Routes.ACADEMIC_DICTIONARY,
     Routes.ACADEMIC_TERM_DETAIL,
@@ -295,8 +307,15 @@ fun TechEnglishNavShell(
     }
 
     fun navigateTopLevel(route: String) {
+        // After onboarding the graph start (onboarding_auth) is no longer on the back stack, and popUpTo
+        // to it would be ignored: anchor the tabs on «Путь» instead so every tab switch behaves the same.
+        val homeOnBackStack = runCatching { navController.getBackStackEntry(Routes.HOME) }.isSuccess
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            if (homeOnBackStack) {
+                popUpTo(Routes.HOME) { saveState = true }
+            } else {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            }
             launchSingleTop = true
             restoreState = true
         }
@@ -344,11 +363,13 @@ fun TechEnglishNavShell(
     val activeDockRoute = BottomNavTab.entries
         .firstOrNull { tab -> currentDestination?.hierarchy?.any { it.route == tab.route } == true }
         ?.route
-    val ambientAccent = resolveAmbientAccent(currentDestination?.route)
+    val avatarViewModel: ProfileAvatarViewModel = hiltViewModel()
+    val avatarInitial by avatarViewModel.avatarInitial.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(
         LocalShowGlassToast provides showGlassToast,
-        LocalOpenProfileSheet provides { showProfileSheet = true }
+        LocalOpenProfileSheet provides { showProfileSheet = true },
+        LocalProfileAvatarInitial provides avatarInitial
     ) {
         Box(
             modifier = Modifier
@@ -368,11 +389,6 @@ fun TechEnglishNavShell(
                     }
                     .background(glass.canvas)
             ) {
-                AmbientTopGlow(
-                    accent = ambientAccent,
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
@@ -389,9 +405,14 @@ fun TechEnglishNavShell(
                         startDestination = startDestination,
                         modifier = Modifier
                             .padding(innerPadding)
-                            .consumeWindowInsets(innerPadding)
+                            .consumeWindowInsets(innerPadding),
+                        // Fade-through: the old screen is gone before the new one fades in, so text never overlaps.
+                        enterTransition = { navEnterTransition(reduceMotion) },
+                        exitTransition = { navExitTransition(reduceMotion) },
+                        popEnterTransition = { navEnterTransition(reduceMotion) },
+                        popExitTransition = { navExitTransition(reduceMotion) }
                     ) {
-            composable(Routes.ONBOARDING_AUTH) {
+            screen(Routes.ONBOARDING_AUTH) {
                 OnboardingAuthScreen(
                     onNavigateToProfileSetup = { navigateSafe(Routes.ONBOARDING_PROFILE_SETUP) },
                     onNavigateToHome = {
@@ -403,7 +424,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.ONBOARDING_PROFILE_SETUP) {
+            screen(Routes.ONBOARDING_PROFILE_SETUP) {
                 OnboardingProfileSetupScreen(
                     onBack = { safePopBack() },
                     onSetupCompleted = {
@@ -415,7 +436,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.HOME) {
+            screen(Routes.HOME) {
                 HomeScreen(
                     onStartLearning = { navigateSafe(Routes.flashcards()) },
                     onOpenVocabulary = { navigateTopLevel(Routes.VOCABULARY) },
@@ -431,7 +452,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.VOCABULARY) {
+            screen(Routes.VOCABULARY) {
                 VocabularyScreen(
                     onStartFlashcards = { catId -> navController.navigate(Routes.flashcards(catId)) },
                     onOpenAcademicDictionary = { navController.navigate(Routes.ACADEMIC_DICTIONARY) },
@@ -441,7 +462,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.ACADEMIC_DICTIONARY) {
+            screen(Routes.ACADEMIC_DICTIONARY) {
                 AcademicDictionaryScreen(
                     onBack = { navController.popBackStack() },
                     onOpenTermDetail = { id -> navController.navigate(Routes.academicTermDetail(id)) },
@@ -449,7 +470,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.ACADEMIC_TERM_DETAIL,
                 arguments = listOf(navArgument("termId") { type = NavType.IntType })
             ) {
@@ -461,18 +482,18 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.ACADEMIC_SRS) {
+            screen(Routes.ACADEMIC_SRS) {
                 AcademicSrsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(
+            screen(
                 route = Routes.FLASHCARDS,
                 arguments = listOf(navArgument("categoryId") { type = NavType.IntType; defaultValue = -1 })
             ) {
                 FlashcardsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.LANGUAGES) {
+            screen(Routes.LANGUAGES) {
                 LanguagesCatalogScreen(
                     onOpenLanguage = { id -> navController.navigate(Routes.languageDetail(id)) },
                     onOpenCompare = { a, b -> navController.navigate(Routes.languageCompare(a, b)) },
@@ -480,7 +501,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.LANGUAGE_DETAIL,
                 arguments = listOf(navArgument("languageId") { type = NavType.IntType })
             ) {
@@ -494,7 +515,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.CODE_BREAKDOWN,
                 arguments = listOf(navArgument("snippetId") { type = NavType.IntType })
             ) {
@@ -506,7 +527,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.LANGUAGE_COMPARE,
                 arguments = listOf(
                     navArgument("langAId") { type = NavType.IntType; defaultValue = 1 },
@@ -519,7 +540,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.PRACTICE) {
+            screen(Routes.PRACTICE) {
                 PracticeHubScreen(
                     onOpenScenario = { scenarioId -> navController.navigate(Routes.scenarioExercise(scenarioId)) },
                     onOpenDocs = { navController.navigate(Routes.DOCS_LIST) },
@@ -531,32 +552,32 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.SCENARIO_EXERCISE,
                 arguments = listOf(navArgument("scenarioId") { type = NavType.IntType })
             ) {
                 ScenarioExerciseScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.DOCS_LIST) {
+            screen(Routes.DOCS_LIST) {
                 DocumentationListScreen(
                     onBack = { navController.popBackStack() },
                     onOpenArticle = { id -> navController.navigate(Routes.docReader(id)) }
                 )
             }
 
-            composable(
+            screen(
                 route = Routes.DOC_READER,
                 arguments = listOf(navArgument("articleId") { type = NavType.IntType })
             ) {
                 DocReaderScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.LISTENING) {
+            screen(Routes.LISTENING) {
                 ListeningScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.PROFILE) {
+            screen(Routes.PROFILE) {
                 ProfileScreen(
                     onOpenStatistics = { navController.navigate(Routes.STATISTICS) },
                     onOpenCloudSync = { navController.navigate(Routes.CLOUD_ACCOUNT_SYNC) },
@@ -565,7 +586,7 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.COMMUNITY_ARENA_HUB) {
+            screen(Routes.COMMUNITY_ARENA_HUB) {
                 CommunityArenaHubScreen(
                     onBack = { navigateBackOrHome() },
                     onOpenLeaderboards = { navController.navigate(Routes.LEADERBOARDS) },
@@ -580,47 +601,47 @@ fun TechEnglishNavShell(
                 )
             }
 
-            composable(Routes.STATISTICS) {
+            screen(Routes.STATISTICS) {
                 StatisticsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.READ_OWN_DOCS) {
+            screen(Routes.READ_OWN_DOCS) {
                 ReadYourOwnDocsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.DEBUG_THE_LOG) {
+            screen(Routes.DEBUG_THE_LOG) {
                 DebugTheLogScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.PRONUNCIATION_TRAINER) {
+            screen(Routes.PRONUNCIATION_TRAINER) {
                 PronunciationTrainerScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.TIME_ATTACK) {
+            screen(Routes.TIME_ATTACK) {
                 TimeAttackScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.DECK_IMPORT_EXPORT) {
+            screen(Routes.DECK_IMPORT_EXPORT) {
                 DeckImportExportScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.CLOUD_ACCOUNT_SYNC) {
+            screen(Routes.CLOUD_ACCOUNT_SYNC) {
                 CloudAccountSyncScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.DEVELOPER_CARD) {
+            screen(Routes.DEVELOPER_CARD) {
                 DeveloperProfileCardScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.LEADERBOARDS) {
+            screen(Routes.LEADERBOARDS) {
                 LeaderboardsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.FRIENDS_HUB) {
+            screen(Routes.FRIENDS_HUB) {
                 FriendsAndFeedScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(
+            screen(
                 route = Routes.COMMENTS,
                 arguments = listOf(
                     navArgument("targetType") { type = NavType.StringType; defaultValue = "TERM" },
@@ -631,11 +652,11 @@ fun TechEnglishNavShell(
                 CommentsMnemonicsScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.COMMUNITY_DECKS) {
+            screen(Routes.COMMUNITY_DECKS) {
                 CommunityDecksScreen(onBack = { navController.popBackStack() })
             }
 
-            composable(Routes.AI_MENTOR) {
+            screen(Routes.AI_MENTOR) {
                 val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     AiMentorScreen(onBack = { navigateBackOrHome() })
@@ -644,7 +665,7 @@ fun TechEnglishNavShell(
                 }
             }
 
-            composable(Routes.SQUADS_HUB) {
+            screen(Routes.SQUADS_HUB) {
                 val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     SquadsScreen(onBack = { navController.popBackStack() })
@@ -653,7 +674,7 @@ fun TechEnglishNavShell(
                 }
             }
 
-            composable(Routes.CROWDSOURCE_PR) {
+            screen(Routes.CROWDSOURCE_PR) {
                 val enabled by FeatureFlags.stage4bEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     CrowdsourcePrScreen(onBack = { navController.popBackStack() })
@@ -662,7 +683,7 @@ fun TechEnglishNavShell(
                 }
             }
 
-            composable(Routes.THEMATIC_ROOMS) {
+            screen(Routes.THEMATIC_ROOMS) {
                 val enabled by FeatureFlags.stage4cEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     ThematicRoomsScreen(onBack = { navController.popBackStack() })
@@ -671,7 +692,7 @@ fun TechEnglishNavShell(
                 }
             }
 
-            composable(Routes.PVP_DUEL) {
+            screen(Routes.PVP_DUEL) {
                 val enabled by FeatureFlags.stage4cEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     PvpDuelScreen(onBack = { navController.popBackStack() })
@@ -680,7 +701,7 @@ fun TechEnglishNavShell(
                 }
             }
 
-            composable(Routes.PEER_REVIEW_ARENA) {
+            screen(Routes.PEER_REVIEW_ARENA) {
                 val enabled by FeatureFlags.stage4cEnabledFlow.collectAsStateWithLifecycle()
                 if (enabled) {
                     PeerReviewArenaScreen(onBack = { navController.popBackStack() })
@@ -737,6 +758,50 @@ fun TechEnglishNavShell(
                 }
             }
         }
+    }
+}
+
+private const val NAV_FADE_OUT_MS = 90
+private const val NAV_FADE_IN_MS = 210
+
+private fun navEnterTransition(reduceMotion: Boolean): EnterTransition =
+    if (reduceMotion) EnterTransition.None
+    else fadeIn(tween(durationMillis = NAV_FADE_IN_MS, delayMillis = NAV_FADE_OUT_MS))
+
+private fun navExitTransition(reduceMotion: Boolean): ExitTransition =
+    if (reduceMotion) ExitTransition.None
+    else fadeOut(tween(durationMillis = NAV_FADE_OUT_MS))
+
+const val NAV_DESTINATION_SURFACE_TAG = "nav_destination_surface"
+
+/**
+ * Registers a destination whose content sits on an opaque [MaterialTheme.colorScheme.background] base
+ * with its own [AmbientTopGlow], so during transitions screens cover each other instead of showing through.
+ */
+private fun NavGraphBuilder.screen(
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+    content: @Composable (NavBackStackEntry) -> Unit
+) {
+    val accent = resolveAmbientAccent(route)
+    composable(route = route, arguments = arguments) { entry ->
+        OpaqueDestinationSurface(accent = accent) { content(entry) }
+    }
+}
+
+@Composable
+internal fun OpaqueDestinationSurface(
+    accent: AmbientTabAccent,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .testTag(NAV_DESTINATION_SURFACE_TAG)
+    ) {
+        AmbientTopGlow(accent = accent, modifier = Modifier.align(Alignment.TopCenter))
+        content()
     }
 }
 

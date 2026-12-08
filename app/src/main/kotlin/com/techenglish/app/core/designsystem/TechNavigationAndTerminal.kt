@@ -18,6 +18,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,10 +27,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +57,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -195,6 +201,11 @@ fun IdeTerminalCard(
     }
 }
 
+private val DockHorizontalInset = 10.dp
+
+/** Stable test tag of a dock slot, used by UI tests to tap each of the 5 tabs. */
+fun dockItemTestTag(route: String): String = "dock_item_$route"
+
 @Immutable
 data class CapsuleDockItem(
     val route: String,
@@ -234,11 +245,14 @@ fun FloatingCapsuleNavDock(
         val pillShape = RoundedCornerShape(26.dp)
         val shadowAlpha = if (isDark) 0.42f else 0.16f
 
+        // Keep the capsule clear of the gesture-nav bar and of the side back-gesture zones, so the
+        // edge tabs (the rightmost «Ментор») are not swallowed by the system on gesture-navigation devices.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
+                .padding(horizontal = 6.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
             BoxWithConstraints(
@@ -249,7 +263,8 @@ fun FloatingCapsuleNavDock(
                     .background(palette.glassDock)
                     .border(1.dp, palette.borderStrong, dockShape)
                     .topSpecularEdge(palette.specular, horizontalInset = 22.dp)
-                    .padding(5.dp)
+                    // Horizontal inset keeps the edge slots inside the straight part of the 32.dp corners.
+                    .padding(horizontal = DockHorizontalInset, vertical = 5.dp)
             ) {
                 val itemCount = items.size.coerceAtLeast(1)
                 val slotWidth = maxWidth / itemCount
@@ -291,26 +306,39 @@ fun FloatingCapsuleNavDock(
                             label = "dock_item_scale"
                         )
 
-                        Column(
+                        // The hit box is the whole, unscaled slot (>= 48.dp): clip first, then clickable.
+                        // The press scale is applied only to the content, so it never shrinks the touch target.
+                        Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .sizeIn(minWidth = 48.dp, minHeight = slotHeight)
-                                .graphicsLayer { scaleX = itemScale; scaleY = itemScale }
+                                .sizeIn(minWidth = 48.dp, minHeight = maxOf(slotHeight, 48.dp))
                                 .clip(RoundedCornerShape(24.dp))
-                                .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(item) }
-                                .padding(vertical = 5.dp, horizontal = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                                .selectable(
+                                    selected = selected,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    role = Role.Tab
+                                ) { onSelect(item) }
+                                .testTag(dockItemTestTag(item.route)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(imageVector = item.icon, contentDescription = item.label, tint = tintColor, modifier = Modifier.size(20.dp))
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                color = tintColor
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .graphicsLayer { scaleX = itemScale; scaleY = itemScale }
+                                    .padding(vertical = 5.dp, horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                            ) {
+                                Icon(imageVector = item.icon, contentDescription = null, tint = tintColor, modifier = Modifier.size(20.dp))
+                                Text(
+                                    text = item.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = tintColor
+                                )
+                            }
                         }
                     }
                 }

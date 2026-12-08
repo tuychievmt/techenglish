@@ -22,6 +22,8 @@ import com.techenglish.app.core.network.RegisterBodyDto
 import com.techenglish.app.core.network.SyncBatchBodyDto
 import com.techenglish.app.core.network.SyncEventBodyDto
 import com.techenglish.app.core.network.TechEnglishApiClient
+import com.techenglish.app.core.designsystem.GUEST_AVATAR_INITIAL
+import com.techenglish.app.core.designsystem.resolveProfileAvatarInitial
 import com.techenglish.app.core.security.AndroidKeystoreTokenStore
 import com.techenglish.app.core.sync.CloudSyncEngine
 import com.techenglish.domain.model.AuthProvider
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -57,6 +60,28 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
+
+/**
+ * Single profile state behind [com.techenglish.app.core.designsystem.ProfileAvatarButton] on all 5 tabs:
+ * displayName from settings, then the cloud username, then the guest letter.
+ */
+@HiltViewModel
+class ProfileAvatarViewModel @Inject constructor(
+    settingsRepository: SettingsRepository,
+    tokenStore: AndroidKeystoreTokenStore
+) : ViewModel() {
+    val avatarInitial: StateFlow<String> = combine(
+        settingsRepository.observeSettings(),
+        tokenStore.sessionFlow
+    ) { settings, session ->
+        resolveProfileAvatarInitial(
+            displayName = settings.userName,
+            username = if (session.isGuest) null else session.username
+        )
+    }
+        .catch { emit(GUEST_AVATAR_INITIAL) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, GUEST_AVATAR_INITIAL)
+}
 
 // =========================================================================
 // 1. Cloud Account, Outbox Sync, Guest Link & OTA Delivery (ФТ-9.1, 9.2, 9.4, 14.5)
@@ -102,6 +127,17 @@ class CloudAccountSyncViewModel @Inject constructor(
         viewModelScope.launch {
             oauthCallbackHandler.events.collect { msg -> _events.emit(msg) }
         }
+        viewModelScope.launch {
+            // OAuth exchange hit a cold Render + Neon backend and is retrying: tell the user why it takes longer.
+            apiClient.isWakingServer.collect { waking ->
+                if (waking) _events.emit(TechEnglishApiClient.SERVER_WAKING_MESSAGE_RU)
+            }
+        }
+    }
+
+    /** Silent `GET /health` so the backend boots while the user is in the OAuth browser. */
+    fun warmUpServer() {
+        viewModelScope.launch { apiClient.warmUpServerSilently() }
     }
 
     val uiState: StateFlow<CloudAccountSyncUiState> = combine(

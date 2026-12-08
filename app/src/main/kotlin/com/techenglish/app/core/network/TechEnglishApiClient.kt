@@ -11,6 +11,8 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
@@ -48,6 +50,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -60,6 +66,17 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 class ApiHttpException(val statusCode: Int, val detail: String) : Exception(detail)
+
+/** Render/Neon cold start answers 502/503/504 or times out while the instance boots: safe to retry. */
+internal fun isServerWakeRetryable(error: Throwable): Boolean = when (error) {
+    is ApiHttpException -> error.statusCode in SERVER_WAKE_RETRY_STATUS_CODES
+    is HttpRequestTimeoutException,
+    is ConnectTimeoutException,
+    is java.net.SocketTimeoutException -> true
+    else -> false
+}
+
+private val SERVER_WAKE_RETRY_STATUS_CODES = setOf(502, 503, 504)
 
 @Serializable
 private data class ApiErrorDetailDto(val detail: String = "")
@@ -104,9 +121,25 @@ class TechEnglishApiClient internal constructor(
     @Volatile
     private var cachedAccessTokenSnapshot: String? = null
 
+    private val _isWakingServer = MutableStateFlow(false)
+
+    /** True while a request is waiting for a cold Render + Neon backend before an automatic retry. */
+    val isWakingServer: StateFlow<Boolean> = _isWakingServer.asStateFlow()
+
+    /** Pause between cold-start retries; tests shorten it. */
+    @Volatile
+    internal var serverWakeRetryDelayMs: Long = SERVER_WAKE_RETRY_DELAY_MS
+
+    @Volatile
+    private var lastWarmUpStartedAtMs: Long = 0L
+
     private suspend fun HttpResponse.requireSuccess(): HttpResponse {
         if (status.isSuccess()) return this
         val rawBody = runCatching { bodyAsText() }.getOrDefault("")
+        if (status.value in SERVER_WAKE_RETRY_STATUS_CODES && !rawBody.trimStart().startsWith("{")) {
+            // Render's edge returns an HTML page here: never show raw HTML to the user.
+            throw ApiHttpException(status.value, "Сервер временно недоступен (HTTP ${status.value}). Повторите попытку через минуту.")
+        }
         val parsedDetail = runCatching {
             if (rawBody.trimStart().startsWith("{")) {
                 jsonConfig.decodeFromString<ApiErrorDetailDto>(rawBody).detail.trim()
@@ -303,10 +336,13 @@ class TechEnglishApiClient internal constructor(
 
     suspend fun exchangeOAuthTicket(ticket: String, codeVerifier: String? = null): AuthResponseDto {
         val base = resolveBaseUrl()
-        val response: AuthResponseDto = httpClient.post("$base/v1/auth/oauth/ticket/exchange") {
-            contentType(ContentType.Application.Json)
-            setBody(OAuthTicketExchangeBodyDto(ticket = ticket, codeVerifier = codeVerifier))
-        }.requireSuccess().body()
+        // A 502/503/504 or timeout means the cold backend never processed the ticket, so it is still unused.
+        val response: AuthResponseDto = withServerWakeRetry {
+            httpClient.post("$base/v1/auth/oauth/ticket/exchange") {
+                contentType(ContentType.Application.Json)
+                setBody(OAuthTicketExchangeBodyDto(ticket = ticket, codeVerifier = codeVerifier))
+            }.requireSuccess().body()
+        }
         synchronized(authCacheLock) {
             clearAuthCache(httpClient)
         }
@@ -896,6 +932,50 @@ class TechEnglishApiClient internal constructor(
         httpClient.get("$base/health").status.isSuccess()
     }.getOrDefault(false)
 
+    /**
+     * Silent `GET /health` so Render and Neon start booting while the user is still in the OAuth browser.
+     * Never throws and never reports errors; repeated calls within [WARM_UP_DEDUP_WINDOW_MS] are skipped.
+     */
+    suspend fun warmUpServerSilently() {
+        val now = System.currentTimeMillis()
+        synchronized(authCacheLock) {
+            if (now - lastWarmUpStartedAtMs < WARM_UP_DEDUP_WINDOW_MS) return
+            lastWarmUpStartedAtMs = now
+        }
+        if (!isNetworkAvailable()) return
+        try {
+            warmupHealth()
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (_: Exception) {
+            // Warm-up is best effort.
+        }
+    }
+
+    /**
+     * Runs [block], retrying up to [MAX_SERVER_WAKE_RETRIES] times after [serverWakeRetryDelayMs]
+     * when the backend is still waking up (HTTP 502/503/504 or a timeout). [isWakingServer] is true meanwhile.
+     */
+    internal suspend fun <T> withServerWakeRetry(block: suspend () -> T): T {
+        var retries = 0
+        try {
+            while (true) {
+                try {
+                    return block()
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (error: Exception) {
+                    if (retries >= MAX_SERVER_WAKE_RETRIES || !isServerWakeRetryable(error)) throw error
+                    retries++
+                    _isWakingServer.value = true
+                    delay(serverWakeRetryDelayMs)
+                }
+            }
+        } finally {
+            if (retries > 0) _isWakingServer.value = false
+        }
+    }
+
     companion object {
         val DEFAULT_BASE_URL: String = BuildConfig.API_BASE_URL
         const val CONNECT_TIMEOUT_MS = 30_000L
@@ -904,5 +984,9 @@ class TechEnglishApiClient internal constructor(
         const val CALL_TIMEOUT_MS = 60_000L
         const val REQUEST_TIMEOUT_MS = CALL_TIMEOUT_MS
         const val SOCKET_TIMEOUT_MS = READ_TIMEOUT_MS
+        const val MAX_SERVER_WAKE_RETRIES = 2
+        const val SERVER_WAKE_RETRY_DELAY_MS = 3_500L
+        const val WARM_UP_DEDUP_WINDOW_MS = 60_000L
+        const val SERVER_WAKING_MESSAGE_RU = "Пробуждаем сервер…"
     }
 }

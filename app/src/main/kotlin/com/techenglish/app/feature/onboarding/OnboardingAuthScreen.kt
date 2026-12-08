@@ -56,6 +56,7 @@ import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.SegmentedPillToggle
+import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.feature.stage3.CloudAuthHeroSection
 import com.techenglish.app.feature.stage3.PrivacyPolicyDialog
 import com.techenglish.domain.model.AuthProvider
@@ -68,6 +69,11 @@ fun OnboardingAuthScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        // Silent Render + Neon warm-up while the user is still choosing a Google/GitHub account.
+        viewModel.warmUpServer()
+    }
 
     LaunchedEffect(Unit) {
         viewModel.navEvents.collect { evt ->
@@ -134,11 +140,12 @@ fun OnboardingAuthContent(
                         guestButtonText = stringResource(R.string.onboarding_continue_offline),
                         activeStepIndex = 0,
                         totalSteps = 2,
-                        isBusy = state.isBusy || state.isProcessingOAuth
+                        isBusy = state.isBusy || state.isProcessingOAuth || state.isWakingServer,
+                        warmUpServerOnShow = false
                     )
                 }
 
-                if (state.isBusy || state.isProcessingOAuth) {
+                if (state.isBusy || state.isProcessingOAuth || state.isWakingServer) {
                     item {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -153,7 +160,11 @@ fun OnboardingAuthContent(
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Text(
-                                    text = if (state.isProcessingOAuth) stringResource(R.string.onboarding_oauth_busy) else stringResource(R.string.onboarding_sync_busy),
+                                    text = when {
+                                        state.isWakingServer -> TechEnglishApiClient.SERVER_WAKING_MESSAGE_RU
+                                        state.isProcessingOAuth -> stringResource(R.string.onboarding_oauth_busy)
+                                        else -> stringResource(R.string.onboarding_sync_busy)
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )

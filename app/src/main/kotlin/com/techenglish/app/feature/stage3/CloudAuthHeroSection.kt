@@ -27,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,11 +39,37 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.network.TechEnglishApiClient
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CancellationException
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface ServerWarmUpEntryPoint {
+    fun apiClient(): TechEnglishApiClient
+}
+
+/** Silent best-effort `GET /health`: no Hilt graph (previews, tests) or no network means nothing happens. */
+private suspend fun warmUpServerQuietly(context: android.content.Context) {
+    try {
+        EntryPointAccessors.fromApplication(context.applicationContext, ServerWarmUpEntryPoint::class.java)
+            .apiClient()
+            .warmUpServerSilently()
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (_: Exception) {
+        // Warm-up must never surface an error to the user.
+    }
+}
 
 /**
  * Onboarding 3/3 Cloud Sync Auth Hero card matching Stitch `3_techenglish` / `3_light_ceramic_techenglish`.
@@ -58,9 +85,16 @@ fun CloudAuthHeroSection(
     activeStepIndex: Int = 0,
     totalSteps: Int = 2,
     isBusy: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    warmUpServerOnShow: Boolean = true
 ) {
     val isDark = LocalTechInteractionConfig.current.isDarkTheme
+    val context = LocalContext.current
+
+    // Render + Neon need ~25–40 s to wake: start booting them before the user picks an account in the browser.
+    LaunchedEffect(Unit) {
+        if (warmUpServerOnShow) warmUpServerQuietly(context)
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),

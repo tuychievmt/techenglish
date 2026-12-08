@@ -1,6 +1,47 @@
 package com.techenglish.app.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.techenglish.app.core.designsystem.AmbientTabAccent
+import com.techenglish.app.core.designsystem.CapsuleDockItem
+import com.techenglish.app.core.designsystem.FloatingCapsuleNavDock
+import com.techenglish.app.core.designsystem.GUEST_AVATAR_INITIAL
+import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
+import com.techenglish.app.core.designsystem.ProfileAvatarButton
+import com.techenglish.app.core.designsystem.dockItemTestTag
+import com.techenglish.app.core.designsystem.resolveProfileAvatarInitial
+import com.techenglish.app.core.navigation.NAV_DESTINATION_SURFACE_TAG
+import com.techenglish.app.core.navigation.OpaqueDestinationSurface
+import com.techenglish.app.core.navigation.resolveAmbientAccent
+import com.techenglish.app.core.network.ApiHttpException
+import com.techenglish.app.core.network.TechEnglishApiClient
+import com.techenglish.app.core.network.isServerWakeRetryable
+import com.techenglish.app.core.security.AndroidKeystoreTokenStore
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -882,5 +923,192 @@ class TechEnglishUiTest {
         )
         composeRule.onNodeWithText("Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL, Errata E5) и удаляются вместе с аккаунтом.")
             .assertIsDisplayed()
+    }
+
+    // ---------------------------------------------------------------------
+    // v3.2.1 video-test fixes: dock tabs, opaque nav surfaces, avatar, OAuth 502
+    // ---------------------------------------------------------------------
+
+    private fun dockItemsForTest(): List<CapsuleDockItem> =
+        BottomNavTab.entries.map { tab ->
+            CapsuleDockItem(route = tab.route, label = tab.labelRu, icon = tab.icon)
+        }
+
+    @Test
+    fun `dock exposes 5 tappable tabs with at least 48dp hit boxes including the rightmost Mentor`() {
+        val selected = mutableListOf<String>()
+        composeRule.setContent {
+            TechEnglishTheme {
+                Box(Modifier.fillMaxSize()) {
+                    FloatingCapsuleNavDock(
+                        items = dockItemsForTest(),
+                        selectedRoute = Routes.HOME,
+                        onSelect = { selected += it.route },
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+            }
+        }
+
+        BottomNavTab.entries.forEach { tab ->
+            composeRule.onNodeWithTag(dockItemTestTag(tab.route))
+                .assertIsDisplayed()
+                .assertWidthIsAtLeast(48.dp)
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
+        }
+        composeRule.runOnIdle {
+            assertEquals(BottomNavTab.entries.map { it.route }, selected)
+        }
+
+        // Tapping near the right edge of the Mentor slot (not just its centre) must still hit it.
+        selected.clear()
+        composeRule.onNodeWithTag(dockItemTestTag(Routes.AI_MENTOR))
+            .performTouchInput { click(Offset(width * 0.85f, centerY)) }
+        composeRule.runOnIdle { assertEquals(listOf(Routes.AI_MENTOR), selected) }
+    }
+
+    @Test
+    fun `switching all 5 dock tabs navigates to each destination including Mentor on opaque surfaces`() {
+        composeRule.setContent {
+            TechEnglishTheme {
+                val navController = rememberNavController()
+                val entry by navController.currentBackStackEntryAsState()
+                Column(Modifier.fillMaxSize()) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Routes.HOME,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        BottomNavTab.entries.forEach { tab ->
+                            composable(tab.route) {
+                                OpaqueDestinationSurface(accent = resolveAmbientAccent(tab.route)) {
+                                    Text("screen:${tab.route}")
+                                }
+                            }
+                        }
+                    }
+                    FloatingCapsuleNavDock(
+                        items = dockItemsForTest(),
+                        selectedRoute = entry?.destination?.route,
+                        onSelect = { item ->
+                            navController.navigate(item.route) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        val order = listOf(
+            BottomNavTab.VOCABULARY, BottomNavTab.PRACTICE, BottomNavTab.ARENA,
+            BottomNavTab.MENTOR, BottomNavTab.HOME, BottomNavTab.MENTOR
+        )
+        order.forEach { tab ->
+            composeRule.onNodeWithTag(dockItemTestTag(tab.route)).performClick()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("screen:${tab.route}").assertIsDisplayed()
+            composeRule.onNodeWithTag(dockItemTestTag(tab.route)).assertIsSelected()
+        }
+        // Only the destination on screen is composed: no ghost of the previous tab remains.
+        composeRule.onAllNodesWithTag(NAV_DESTINATION_SURFACE_TAG).assertCountEquals(1)
+        assertEquals(AmbientTabAccent.MENTOR, resolveAmbientAccent(Routes.AI_MENTOR))
+    }
+
+    @Test
+    fun `avatar initial comes from the single profile state and ignores per-screen hardcoded letters`() {
+        assertEquals("A", resolveProfileAvatarInitial(displayName = "  alex", username = "dev_bob"))
+        assertEquals("B", resolveProfileAvatarInitial(displayName = "", username = "bob"))
+        assertEquals("Р", resolveProfileAvatarInitial(displayName = "Разработчик", username = null))
+        assertEquals(GUEST_AVATAR_INITIAL, resolveProfileAvatarInitial(displayName = " ", username = null))
+        assertEquals(GUEST_AVATAR_INITIAL, resolveProfileAvatarInitial(displayName = null, username = "@"))
+
+        composeRule.setContent {
+            TechEnglishTheme {
+                CompositionLocalProvider(LocalProfileAvatarInitial provides "A") {
+                    Column {
+                        ProfileAvatarButton(initial = "D", onClick = {}, contentDescription = "avatar_vocabulary")
+                        ProfileAvatarButton(onClick = {}, contentDescription = "avatar_home")
+                    }
+                }
+            }
+        }
+        composeRule.onAllNodesWithText("A").assertCountEquals(2)
+        composeRule.onAllNodesWithText("D").assertCountEquals(0)
+    }
+
+    private fun oauthClientWith(responder: MockRequestHandler): Pair<TechEnglishApiClient, AndroidKeystoreTokenStore> {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val tokenStore = AndroidKeystoreTokenStore(context)
+        runBlocking { tokenStore.setApiBaseUrl("https://api.techenglish.app") }
+        val client = TechEnglishApiClient(context, tokenStore, engineOverride = MockEngine(responder))
+        client.serverWakeRetryDelayMs = 5L
+        return client to tokenStore
+    }
+
+    private val oauthSuccessJson =
+        """{"access_token":"at","refresh_token":"rt","user_id":"u1","username":"mirzo","provider":"GOOGLE"}"""
+
+    @Test
+    fun `OAuth ticket exchange retries Render cold-start 502 and 504 then succeeds`() = runBlocking {
+        val calls = AtomicInteger(0)
+        val wakingSeen = AtomicInteger(0)
+        lateinit var clientRef: TechEnglishApiClient
+        val (client, _) = oauthClientWith { request ->
+            assertEquals("/v1/auth/oauth/ticket/exchange", request.url.encodedPath)
+            if (clientRef.isWakingServer.value) wakingSeen.incrementAndGet()
+            when (calls.incrementAndGet()) {
+                1 -> respond("<html>502 Bad Gateway</html>", HttpStatusCode.BadGateway)
+                2 -> respond("<html>504</html>", HttpStatusCode.GatewayTimeout)
+                else -> respond(oauthSuccessJson, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+        }
+        clientRef = client
+
+        val auth = client.exchangeOAuthTicket("ticket-1", "verifier")
+
+        assertEquals("mirzo", auth.username)
+        assertEquals(3, calls.get())
+        assertEquals("Retries must run with the «Пробуждаем сервер…» status on", 2, wakingSeen.get())
+        assertFalse(client.isWakingServer.value)
+    }
+
+    @Test
+    fun `OAuth ticket exchange gives up after 2 retries on persistent 502 with a readable message`() = runBlocking {
+        val calls = AtomicInteger(0)
+        val (client, _) = oauthClientWith {
+            calls.incrementAndGet()
+            respond("<html>Bad Gateway</html>", HttpStatusCode.BadGateway)
+        }
+
+        val error = runCatching { client.exchangeOAuthTicket("ticket-2") }.exceptionOrNull()
+
+        assertTrue(error is ApiHttpException)
+        assertEquals(502, (error as ApiHttpException).statusCode)
+        assertFalse("Raw HTML must never reach the UI", error.detail.contains("<html>"))
+        assertEquals(1 + TechEnglishApiClient.MAX_SERVER_WAKE_RETRIES, calls.get())
+        assertFalse(client.isWakingServer.value)
+    }
+
+    @Test
+    fun `OAuth ticket exchange does not retry client errors and classifies timeouts as retryable`() = runBlocking {
+        val calls = AtomicInteger(0)
+        val (client, _) = oauthClientWith {
+            calls.incrementAndGet()
+            respond("""{"detail":"ticket expired"}""", HttpStatusCode.BadRequest, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+
+        val error = runCatching { client.exchangeOAuthTicket("ticket-3") }.exceptionOrNull()
+
+        assertEquals(400, (error as ApiHttpException).statusCode)
+        assertEquals("ticket expired", error.detail)
+        assertEquals(1, calls.get())
+        assertTrue(isServerWakeRetryable(ApiHttpException(503, "")))
+        assertTrue(isServerWakeRetryable(java.net.SocketTimeoutException("read timed out")))
+        assertFalse(isServerWakeRetryable(ApiHttpException(500, "")))
+        assertFalse(isServerWakeRetryable(IllegalStateException("boom")))
     }
 }
