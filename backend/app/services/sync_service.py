@@ -39,6 +39,12 @@ from app.models import (
 )
 from app.schemas.sync import SyncBatchRequest
 from app.security import create_jwt
+from app.services.learning_path_sync import (
+    V4_EVENT_TYPES,
+    InvalidV4Payload,
+    LearningPathSyncContext,
+    parse_v4_payload,
+)
 
 logger = logging.getLogger("techenglish.sync")
 
@@ -218,12 +224,22 @@ def _apply_sync_batch(
     seen_event_ids: Set[str] = set()
     tampering_flags = 0
     awarded_batch_xp = 0
+    learning_path = LearningPathSyncContext(db, user, srv_now)
 
     for ev in body.events:
         if ev.event_id in seen_event_ids or ev.event_id in existing_event_ids:
             duplicate_ids.append(ev.event_id)
             continue
         seen_event_ids.add(ev.event_id)
+
+        v4_payload = None
+        if ev.event_type in V4_EVENT_TYPES:
+            try:
+                v4_payload = parse_v4_payload(ev.event_type, ev.payload_json, ev.client_timestamp_ms, srv_now)
+            except InvalidV4Payload as exc:
+                logger.info("Rejected %s event %s: %s", ev.event_type, ev.event_id, exc)
+                rejected_events.append({"event_id": ev.event_id, "reason": "INVALID_PAYLOAD"})
+                continue
 
         if is_unranked:
             if ev.client_timestamp_ms > srv_now + MAX_FUTURE_SKEW_MS:
@@ -248,6 +264,10 @@ def _apply_sync_batch(
                 rejected_events.append({"event_id": ev.event_id, "reason": verdict.reject_reason or "REJECTED"})
                 continue
             event_xp = 0 if ranked_xp_blocked_unverified else verdict.awarded_xp
+            if event_xp > 0 and v4_payload is not None and not learning_path.is_xp_eligible(
+                ev.event_type, v4_payload, ev.client_timestamp_ms, ev.session_duration_ms
+            ):
+                event_xp = 0
 
         try:
             with db.begin_nested():
@@ -263,6 +283,8 @@ def _apply_sync_batch(
                         week_start_utc5_ms=wk_start,
                     )
                 )
+                if v4_payload is not None:
+                    learning_path.apply(v4_payload, ev.client_timestamp_ms)
                 db.flush()
         except IntegrityError:
             duplicate_ids.append(ev.event_id)

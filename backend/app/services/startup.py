@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import logging
 import os
 
 from app.config import get_jwt_secret, is_deployed_env, is_prod_env, is_weak_jwt_secret
 from app.email_sender import get_email_sender
 from app.integrity import get_integrity_verifier, is_play_integrity_strict
 from app.models import SessionLocal, init_db
-from app.version import load_ota_latest_defaults
+from app.version import SHA256_HEX_RE, resolve_apk_sha256
+
+logger = logging.getLogger("techenglish.startup")
 
 
 def validate_production_startup_config() -> None:
@@ -29,13 +32,20 @@ def validate_production_startup_config() -> None:
         or os.getenv("PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON", "").strip()
     ):
         raise RuntimeError("Play Integrity API credentials must be configured in production.")
-    ota_defaults = load_ota_latest_defaults()
-    resolved_sha256 = (
-        os.getenv("LATEST_APK_SHA256", "").strip()
-        or str(ota_defaults.get("apk_sha256", "")).strip()
-    ).lower()
+    resolved_sha256, sha_source = resolve_apk_sha256()
     if not resolved_sha256:
-        raise RuntimeError("APK SHA-256 (LATEST_APK_SHA256 or ota/latest.json apk_sha256) must be configured in production.")
+        raise RuntimeError(
+            "APK SHA-256 must be configured in production "
+            "(LATEST_APK_SHA256 env, ota/latest.json or APP_APK_SHA256 in app/version.py)."
+        )
+    if not SHA256_HEX_RE.match(resolved_sha256):
+        raise RuntimeError(f"APK SHA-256 from {sha_source} is not a 64-char hex digest.")
+    if os.getenv("LATEST_VERSION_CODE", "").strip() and sha_source != "env":
+        logger.warning(
+            "LATEST_VERSION_CODE is overridden by env but apk_sha256 comes from %s: "
+            "set LATEST_APK_SHA256 too, or clients will reject the new APK checksum.",
+            sha_source,
+        )
     voice_backend = os.getenv("VOICE_STORAGE_BACKEND", "").strip().lower()
     if voice_backend == "s3" and not os.getenv("VOICE_STORAGE_ENDPOINT", "").strip():
         raise RuntimeError("VOICE_STORAGE_ENDPOINT must be configured in production when VOICE_STORAGE_BACKEND=s3.")

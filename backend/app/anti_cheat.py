@@ -23,6 +23,25 @@ CANONICAL_XP_BY_EVENT = {
     "TIME_ATTACK_COMPLETE": 25,
     "CUSTOM_WORD_UPSERT": 0,
     "FAVORITE_TOGGLE": 0,
+    # 4.0.0 «Путь» events (must match domain SyncEventType.canonicalXp on the client).
+    "LESSON_NODE_COMPLETED": 20,
+    "TRACK_CHANGED": 0,
+    # Quest rewards stay client-side: quest progress cannot be verified server-side, so claims never
+    # award ranked XP (anti-farming). The server only stores the claim for cross-device restore.
+    "DAILY_QUEST_CLAIMED": 0,
+}
+
+# A 2-minute lesson has 8–10 steps: anything faster than this is not a human playing it.
+# Such completions still sync the node (progress restore) but award 0 ranked XP.
+MIN_LESSON_SESSION_MS = 10_000
+
+V4_TRACK_IDS = frozenset({"BACKEND", "ANDROID_KOTLIN", "FRONTEND", "SYSTEM_DESIGN", "ALGORITHMS"})
+DEFAULT_TRACK_ID = "BACKEND"
+# quest_type -> target, mirrors domain DailyQuestType.
+V4_DAILY_QUEST_TARGETS = {
+    "COMPLETE_LESSON": 1,
+    "REVIEW_10_TERMS": 10,
+    "PRACTICE_OR_ARENA": 1,
 }
 
 USERNAME_REGEX = re.compile(r"^[a-z][a-z0-9_]{2,19}$")

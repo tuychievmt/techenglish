@@ -19,8 +19,10 @@ from app.integrity import (
 from app.models import Sm2StateRow, UserCustomWordRow, UserFavoriteRow, UserRow
 from app.redis_client import get_redis_client
 from app.schemas.sync import SyncBatchRequest
+from app.deps import now_ms
+from app.services.learning_path_sync import build_learning_path_snapshot
 from app.services.sync_service import _apply_sync_batch, load_ota_packs
-from app.version import APP_VERSION, APP_VERSION_CODE, load_ota_latest_defaults
+from app.version import APP_VERSION, APP_VERSION_CODE, load_ota_latest_defaults, resolve_apk_sha256
 
 router = APIRouter(tags=['sync'])
 
@@ -59,7 +61,7 @@ def get_sync_state(user: UserRow = Depends(get_current_user), db: Session = Depe
         r.normalized_term: r.translation
         for r in db.query(UserCustomWordRow).filter(UserCustomWordRow.user_id == user.id).all()
     }
-    return {
+    snapshot = {
         "user_id": user.id,
         "server_total_xp": user.total_xp,
         "rank_title": rank_title_for_xp(user.total_xp),
@@ -81,6 +83,9 @@ def get_sync_state(user: UserRow = Depends(get_current_user), db: Session = Depe
         "favorite_terms": favs,
         "custom_words": custom,
     }
+    # 4.0.0 additive fields (ignored by v3.2.x clients): active track, completed nodes, today's quests.
+    snapshot.update(build_learning_path_snapshot(db, user, now_ms()))
+    return snapshot
 
 
 @router.get("/v1/ota/manifest")
@@ -139,7 +144,6 @@ def get_app_version():
     default_latest_name = str(defaults.get("latest_version_name", APP_VERSION)).strip() or APP_VERSION
     default_force = "true" if defaults.get("force_update", False) else "false"
     default_apk_url = str(defaults.get("apk_url", "")).strip()
-    default_apk_sha256 = str(defaults.get("apk_sha256", "")).strip().lower()
     default_changelog = str(defaults.get("changelog_ru", "")).strip()
 
     latest_code = _parse_int_env("LATEST_VERSION_CODE", default_latest_code)
@@ -147,7 +151,7 @@ def get_app_version():
     force_update = os.getenv("FORCE_UPDATE", default_force).strip().lower() in {"1", "true", "yes", "on"}
     latest_name = os.getenv("LATEST_VERSION_NAME", default_latest_name).strip() or default_latest_name
     apk_url = os.getenv("LATEST_APK_URL", default_apk_url).strip()
-    apk_sha256 = os.getenv("LATEST_APK_SHA256", default_apk_sha256).strip().lower()
+    apk_sha256, _ = resolve_apk_sha256()
     changelog_ru = os.getenv("LATEST_CHANGELOG_RU", default_changelog).replace("\\n", "\n").strip()
     return {
         "latest_version_code": latest_code,

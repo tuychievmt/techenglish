@@ -576,6 +576,16 @@ class TechEnglishApiClient internal constructor(
         }.requireSuccess().body()
     }
 
+    /** 4.0.0: short AI explanation of a lesson mistake (shares the AI rate limits and daily quota). */
+    suspend fun explainMistake(body: ExplainMistakeRequestDto): ExplainMistakeResponseDto {
+        val base = resolveBaseUrl()
+        tokenStore.getAccessToken() ?: error("Not authenticated")
+        return httpClient.post("$base/v1/ai/explain-mistake") {
+            contentType(ContentType.Application.Json)
+            setBody(body)
+        }.requireSuccess().body()
+    }
+
     // Stage 4B — Squads (ФТ-14.4)
 
     suspend fun fetchMySquad(): MySquadResponseDto {
