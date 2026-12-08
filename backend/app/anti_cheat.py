@@ -56,6 +56,16 @@ def week_start_utc5_ms(now_ms: int) -> int:
     return int(monday.timestamp() * 1000)
 
 
+def utc5_day_str(now_ms: int) -> str:
+    """Returns YYYY-MM-DD in Asia/Dushanbe (UTC+5) for streak calculations."""
+    return datetime.fromtimestamp(now_ms / 1000.0, tz=DUSHANBE_TZ).strftime("%Y-%m-%d")
+
+
+def utc5_yesterday_str(now_ms: int) -> str:
+    """Returns previous calendar day YYYY-MM-DD in Asia/Dushanbe (UTC+5)."""
+    return (datetime.fromtimestamp(now_ms / 1000.0, tz=DUSHANBE_TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
+
+
 def rank_title_for_xp(total_xp: int) -> str:
     level = 1 + (max(0, total_xp) // 150)
     if level <= 2:
@@ -130,7 +140,8 @@ def evaluate_ranked_event(
     if client_timestamp_ms > server_received_ms + MAX_FUTURE_SKEW_MS:
         return AntiCheatResult(False, 0, True, "FUTURE_TIMESTAMP_SKEW")
     if server_received_ms - client_timestamp_ms > MAX_OFFLINE_AGE_MS:
-        return AntiCheatResult(False, 0, False, "STALE_EVENT_TIMESTAMP")
+        # Preserve offline personal event history without awarding ranked XP (A-05)
+        return AntiCheatResult(True, 0, False, None)
 
     base_xp = CANONICAL_XP_BY_EVENT.get(event_type, 0)
     canonical_xp = base_xp if is_correct else min(5, base_xp)

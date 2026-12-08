@@ -1,7 +1,6 @@
 package com.techenglish.app.feature.home
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,51 +15,65 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.AuroraScreenContainer
-import com.techenglish.app.core.designsystem.BentoGlassCard
-import com.techenglish.app.core.designsystem.CircularProgressRingCanvas
+import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.ErrorStateView
-import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
+import com.techenglish.app.core.designsystem.FrostedLargeTitleTopBar
+import com.techenglish.app.core.designsystem.GlassCard
+import com.techenglish.app.core.designsystem.LargeTitleHeader
+import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
+import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.ProfileAvatarButton
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
-import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.formatCountSpaced
-import com.techenglish.app.core.designsystem.resolveHeroPalette
+import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 
 @Composable
 fun HomeScreen(
@@ -79,10 +92,16 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    AuroraScreenContainer {
+    Box(modifier = Modifier.fillMaxSize()) {
         when (val current = state) {
-            HomeUiState.Loading -> SkeletonListPlaceholder(itemCount = 5, modifier = Modifier.statusBarsPadding())
-            is HomeUiState.Error -> ErrorStateView(message = current.message, modifier = Modifier.statusBarsPadding())
+            HomeUiState.Loading -> SkeletonListPlaceholder(
+                itemCount = 5,
+                modifier = Modifier.statusBarsPadding()
+            )
+            is HomeUiState.Error -> ErrorStateView(
+                message = current.message,
+                modifier = Modifier.statusBarsPadding()
+            )
             is HomeUiState.Content -> HomeContent(
                 content = current,
                 onSpeakWord = { term -> viewModel.audioController.speakQuick(term) },
@@ -118,215 +137,425 @@ private fun HomeContent(
     onOpenLeaderboards: () -> Unit,
     onOpenFriends: () -> Unit
 ) {
-    val config = LocalTechInteractionConfig.current
-    val isDark = config.isDarkTheme
+    val glass = LocalLiquidGlassPalette.current
+    val openProfileSheet = LocalOpenProfileSheet.current
+    val showToast = LocalShowGlassToast.current
     val daily = content.dailyProgress
     val level = daily.levelProgress
-    val heroPalette = remember(config.themeMode, isDark) {
-        resolveHeroPalette(config.themeMode, isDark)
+    val listState = rememberLazyListState()
+    val isScrolled by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 36
+        }
     }
+    var chestClaimed by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    val avatarInitial = remember(content.userName) {
+        content.userName.trim().firstOrNull()?.uppercase() ?: "M"
+    }
+    val firstPack = content.categoryPacks.firstOrNull()
+    val remaining = (daily.dailyGoal - daily.reviewedCardsToday).coerceAtLeast(0)
+    val journeyNodes = remember(
+        firstPack,
+        daily.dueWordsCount,
+        remaining,
+        daily.isGoalReached,
+        content.languagesCount,
+        content.completedScenariosCount,
+        chestClaimed
     ) {
-        // 1. Atmospheric Header: TechEnglish + ● OFFLINE READY + XP Pill
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Terminal,
-                                contentDescription = null,
-                                tint = if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                    Column {
-                        Text(
-                            text = "TechEnglish",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(6.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isDark) TechColors.Emerald else TechColors.EmeraldDark)
-                            )
-                            Text(
-                                text = "OFFLINE READY",
-                                style = MonoTagTextStyle,
-                                color = if (isDark) TechColors.Emerald else TechColors.EmeraldDark
-                            )
-                        }
+        listOf(
+            JourneyNodeSpec(
+                id = "node_done_pack",
+                title = firstPack?.categoryName ?: "HTTP & Idempotency",
+                subtitle = if (firstPack != null) {
+                    "${firstPack.learnedWords}/${firstPack.totalWords} слов · Офлайн"
+                } else {
+                    "Пройдено · 100%"
+                },
+                kind = JourneyNodeKind.DONE,
+                icon = Icons.Rounded.Check,
+                offsetX = (-14).dp,
+                onClick = onOpenVocabulary
+            ),
+            JourneyNodeSpec(
+                id = "node_active_sm2",
+                title = "Повторение SM-2 · ${daily.dueWordsCount.coerceAtLeast(6)} слов",
+                subtitle = if (daily.isGoalReached) "Цель дня выполнена · +45 XP" else "Осталось $remaining · +45 XP",
+                kind = JourneyNodeKind.ACTIVE,
+                icon = Icons.Rounded.PlayArrow,
+                offsetX = (-28).dp,
+                badgeText = if (daily.isGoalReached) "ПОВТОРИТЬ" else "НАЧАТЬ",
+                onClick = onStartLearning
+            ),
+            JourneyNodeSpec(
+                id = "node_languages_code",
+                title = "Разбор кода и языки",
+                subtitle = "${content.languagesCount} языков · сравнение EN / RU",
+                kind = JourneyNodeKind.SECONDARY,
+                icon = Icons.Rounded.Code,
+                offsetX = 30.dp,
+                onClick = onOpenLanguages
+            ),
+            JourneyNodeSpec(
+                id = "node_practice_scenarios",
+                title = "Инженерные сценарии",
+                subtitle = "Пройдено: ${content.completedScenariosCount} · PR & Standup",
+                kind = JourneyNodeKind.SECONDARY,
+                icon = Icons.Rounded.Forum,
+                offsetX = (-22).dp,
+                onClick = onOpenScenarios
+            ),
+            JourneyNodeSpec(
+                id = "node_daily_chest",
+                title = if (chestClaimed) "Сундук открыт (+50 XP)" else "Сундук дня (+50 XP)",
+                subtitle = if (daily.isGoalReached) "Нажми, чтобы забрать награду" else "Бонус за дневной урок",
+                kind = JourneyNodeKind.CHEST,
+                icon = Icons.Rounded.CardGiftcard,
+                offsetX = 0.dp,
+                isClaimed = chestClaimed,
+                onClick = {
+                    if (!chestClaimed) {
+                        chestClaimed = true
+                        showToast("Сундук дня открыт! +50 XP", glass.amber)
+                    } else {
+                        showToast("Сундук дня уже открыт (+50 XP)", glass.green)
                     }
                 }
+            )
+        )
+    }
 
-                val xpBg = if (isDark) TechColors.AmberContainerDark else TechColors.AmberContainerLight
-                val xpFg = if (isDark) TechColors.OnAmberContainerDark else TechColors.OnAmberContainerLight
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = xpBg,
-                    border = BorderStroke(1.dp, TechColors.Amber.copy(alpha = 0.35f))
+    Column(modifier = Modifier.fillMaxSize()) {
+        FrostedLargeTitleTopBar(
+            compactTitle = "Путь",
+            isScrolled = isScrolled,
+            leadingContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    TopStatPillButton(
+                        icon = Icons.Rounded.LocalFireDepartment,
+                        label = "${daily.streakDays}",
+                        tint = glass.amber,
+                        containerColor = glass.amberSoft,
+                        contentDescription = "Серия ${daily.streakDays} дней",
+                        onClick = onOpenStatistics
+                    )
+                    TopStatPillButton(
+                        icon = Icons.Rounded.Bolt,
+                        label = formatCountSpaced(level.totalXp),
+                        tint = glass.cyan,
+                        containerColor = glass.cyanSoft,
+                        contentDescription = "Опыт ${level.totalXp} XP",
+                        onClick = onOpenStatistics
+                    )
+                }
+            },
+            trailingContent = {
+                ProfileAvatarButton(
+                    initial = avatarInitial,
+                    onClick = openProfileSheet
+                )
+            }
+        )
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 116.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // 1. iOS Large Title Header + Quick Docs Chip
+            item(key = "home_large_title") {
+                LargeTitleHeader(
+                    title = "Путь",
+                    subtitle = "Ур. ${level.level} · ${level.rankTitleRu}",
+                    trailing = {
+                        QuickDocsChip(onClick = onOpenDocs)
+                    }
+                )
+            }
+
+            // 2. Hero Mission Card (1 tap SM-2 start without scrolling)
+            item(key = "home_hero_mission") {
+                HeroMissionCard(
+                    moduleLabel = firstPack?.categoryName ?: "Distributed Systems",
+                    daily = daily,
+                    onStartLearning = onStartLearning
+                )
+            }
+
+            // 3. S-Path Journey Map with live measured cubic Bezier curve
+            item(key = "home_s_path") {
+                SPathJourneyMap(nodes = journeyNodes)
+            }
+
+            // 4. Word of the Day Card with 48.dp TTS button + GlassToast
+            item(key = "home_word_of_day") {
+                WordOfTheDaySpotlightCard(
+                    word = content.wordOfTheDay,
+                    onSpeak = onSpeakWord,
+                    onOpenVocabulary = onOpenVocabulary
+                )
+            }
+
+            // 5. 2-Column Equal-Height Bento Stats Row: СЕРИЯ & ОСВОЕНО
+            item(key = "home_stats_bento") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StreakBentoTile(
+                        streakDays = daily.streakDays,
+                        bestStreak = content.bestStreakDays,
+                        last7Days = daily.yearlyActivity.takeLast(7),
+                        onClick = onOpenStatistics,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                    MasteredBentoTile(
+                        learnedCount = content.learnedWordsCount,
+                        weeklyDelta = content.weeklyLearnedDelta,
+                        accuracyPercent = content.accuracyPercent,
+                        sparkValues = daily.yearlyActivity.takeLast(7).map { it.count.toFloat() },
+                        onClick = onOpenStatistics,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                    )
+                }
+            }
+
+            // 6. Offline Packs 2-Column Cards
+            item(key = "home_offline_packs") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bolt,
-                            contentDescription = null,
-                            tint = if (isDark) TechColors.Amber else TechColors.AmberDark,
-                            modifier = Modifier.size(15.dp)
-                        )
                         Text(
-                            text = "${level.totalXp} XP",
-                            style = MonoTagTextStyle,
-                            color = xpFg
+                            text = stringResource(R.string.home_offline_packs),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = glass.textPrimary
                         )
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(role = Role.Button, onClick = onOpenVocabulary)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Все ${content.categoryPacks.size.coerceAtLeast(4)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = glass.cyan
+                            )
+                        }
+                    }
+
+                    val topPacks = content.categoryPacks.take(2)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (topPacks.isNotEmpty()) {
+                            topPacks.forEachIndexed { idx, pack ->
+                                OfflinePackBentoCard(
+                                    pack = pack,
+                                    accent = if (idx == 0) glass.cyan else glass.violet,
+                                    onClick = onOpenVocabulary,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        } else {
+                            OfflinePackFallbackCard(
+                                title = "Distributed Systems",
+                                accent = glass.cyan,
+                                onClick = onOpenVocabulary,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                            OfflinePackFallbackCard(
+                                title = "Rust Async",
+                                accent = glass.violet,
+                                onClick = onOpenVocabulary,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // 2. Flagship Hero Card «Дневная цель»
-        item {
-            val remaining = (daily.dailyGoal - daily.reviewedCardsToday).coerceAtLeast(0)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
-                color = Color.Transparent,
-                border = BorderStroke(
-                    1.dp,
-                    if (isDark) Color.White.copy(alpha = 0.16f) else Color.Transparent
-                )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    heroPalette.gradientStart,
-                                    heroPalette.gradientMid,
-                                    heroPalette.gradientEnd
-                                )
-                            )
-                        )
-                        .padding(20.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // 7. Compact Developer Modules Grid (all callbacks reachable cleanly)
+            item(key = "home_modules") {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(R.string.home_tools_modules),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary
+                    )
+                    GlassCard(
+                        onClick = onOpenAcademicDictionary,
+                        contentPadding = PaddingValues(14.dp),
+                        modifier = Modifier.sizeIn(minHeight = 56.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = heroPalette.badgeBg
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = glass.cyanSoft,
+                                    modifier = Modifier.size(36.dp)
                                 ) {
-                                    Text(
-                                        text = "SM-2 · $remaining ОСТАЛОСЬ",
-                                        style = MonoTagTextStyle,
-                                        color = heroPalette.badgeContent,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.School,
+                                            contentDescription = null,
+                                            tint = glass.cyan,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
                                 }
-                                Text(
-                                    text = "Дневная цель",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = heroPalette.onHero
-                                )
-                                Text(
-                                    text = "${daily.reviewedCardsToday} / ${daily.dailyGoal}",
-                                    style = MaterialTheme.typography.displaySmall,
-                                    color = heroPalette.onHero
-                                )
-                                Text(
-                                    text = "Ур. ${level.level} · ${level.xpInCurrentLevel}/${level.xpForNextLevel} XP",
-                                    style = MonoTagTextStyle,
-                                    color = heroPalette.onHeroMuted
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.92f)
-                                        .height(6.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.14f))
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth(level.progressFraction.coerceIn(0.04f, 1f))
-                                            .fillMaxHeight()
-                                            .clip(CircleShape)
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    listOf(heroPalette.ringEnd, heroPalette.ringStart)
-                                                )
-                                            )
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Academic Technical Dictionary",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = glass.textPrimary
+                                    )
+                                    Text(
+                                        text = "${formatCountSpaced(content.academicTermCount)} терминов · 36 областей",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = glass.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            Spacer(Modifier.width(12.dp))
-                            CircularProgressRingCanvas(
-                                progress = daily.goalProgressFraction,
-                                centerLabel = "${(daily.goalProgressFraction * 100).toInt()}%",
-                                startColor = heroPalette.ringStart,
-                                endColor = heroPalette.ringEnd,
-                                trackColor = Color.White.copy(alpha = 0.14f),
-                                tipColor = Color.White,
-                                labelColor = heroPalette.onHero,
-                                size = 90.dp,
-                                strokeWidth = 8.dp
-                            )
-                        }
-
-                        Button(
-                            onClick = onStartLearning,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = heroPalette.ctaBackground,
-                                contentColor = heroPalette.onCta
-                            )
-                        ) {
-                            Text(
-                                text = "Начать сессию",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                            Spacer(Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
+                                tint = glass.textSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompactModuleTile(
+                            title = "Языки кода",
+                            subtitle = "${content.languagesCount} языков",
+                            icon = Icons.Rounded.Code,
+                            accent = glass.cyan,
+                            onClick = onOpenLanguages,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CompactModuleTile(
+                            title = "Сравнение",
+                            subtitle = "Код EN / RU",
+                            icon = Icons.AutoMirrored.Rounded.CompareArrows,
+                            accent = glass.violet,
+                            onClick = onOpenCompare,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompactModuleTile(
+                            title = "Документация",
+                            subtitle = "Прочитано: ${content.completedDocsCount}",
+                            icon = Icons.AutoMirrored.Rounded.MenuBook,
+                            accent = glass.green,
+                            onClick = onOpenDocs,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CompactModuleTile(
+                            title = "Аудирование",
+                            subtitle = "TTS + Media3",
+                            icon = Icons.Rounded.Headphones,
+                            accent = glass.rose,
+                            onClick = onOpenListening,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CompactModuleTile(
+                            title = "Сценарии",
+                            subtitle = "Пройдено: ${content.completedScenariosCount}",
+                            icon = Icons.Rounded.Forum,
+                            accent = glass.amber,
+                            onClick = onOpenScenarios,
+                            modifier = Modifier.weight(1f)
+                        )
+                        CompactModuleTile(
+                            title = "Лидерборды",
+                            subtitle = "Топ-10 и лиги",
+                            icon = Icons.Rounded.EmojiEvents,
+                            accent = glass.violet,
+                            onClick = onOpenLeaderboards,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    GlassCard(
+                        onClick = onOpenFriends,
+                        contentPadding = PaddingValues(14.dp),
+                        modifier = Modifier.sizeIn(minHeight = 52.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Group,
+                                    contentDescription = null,
+                                    tint = glass.green
+                                )
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(R.string.home_friends_feed),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = glass.textPrimary
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = glass.textSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -334,245 +563,88 @@ private fun HomeContent(
                 }
             }
         }
+    }
+}
 
-        // 3. 2-Column Equal-Height Bento Row: СЕРИЯ & ОСВОЕНО
-        item {
+@Composable
+private fun TopStatPillButton(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    containerColor: Color,
+    contentDescription: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = containerColor,
+            border = BorderStroke(1.dp, tint.copy(alpha = 0.28f))
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                StreakBentoTile(
-                    streakDays = daily.streakDays,
-                    bestStreak = content.bestStreakDays,
-                    last7Days = daily.yearlyActivity.takeLast(7),
-                    onClick = onOpenStatistics,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(14.dp)
                 )
-                MasteredBentoTile(
-                    learnedCount = content.learnedWordsCount,
-                    weeklyDelta = content.weeklyLearnedDelta,
-                    accuracyPercent = content.accuracyPercent,
-                    sparkValues = daily.yearlyActivity.takeLast(7).map { it.count.toFloat() },
-                    onClick = onOpenStatistics,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
-            }
-        }
-
-        // 4. Raycast-Style «Термин дня» Spotlight Card
-        item {
-            WordOfTheDaySpotlightCard(
-                word = content.wordOfTheDay,
-                onSpeak = onSpeakWord,
-                onOpenVocabulary = onOpenVocabulary
-            )
-        }
-
-        // 5. «Офлайн-пакеты» 2-Column Cards
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Офлайн-пакеты",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Все ${content.categoryPacks.size.coerceAtLeast(4)} →",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(onClick = onOpenVocabulary)
-                    )
-                }
-
-                val topPacks = content.categoryPacks.take(2)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (topPacks.isNotEmpty()) {
-                        topPacks.forEachIndexed { idx, pack ->
-                            OfflinePackBentoCard(
-                                pack = pack,
-                                accent = if (idx == 0) TechColors.Cyan else TechColors.Violet,
-                                onClick = onOpenVocabulary,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            )
-                        }
-                    } else {
-                        OfflinePackFallbackCard(
-                            title = "Distributed Systems",
-                            accent = TechColors.Cyan,
-                            onClick = onOpenVocabulary,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                        OfflinePackFallbackCard(
-                            title = "Rust Async",
-                            accent = TechColors.Violet,
-                            onClick = onOpenVocabulary,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                        )
-                    }
-                }
-            }
-        }
-
-        // 6. Compact Developer Modules Grid
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Инструменты и модули",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
+                    text = label,
+                    style = MonoTagTextStyle.copy(fontSize = 11.5.sp, fontWeight = FontWeight.ExtraBold),
+                    color = tint,
+                    maxLines = 1
                 )
-                BentoGlassCard(onClick = onOpenAcademicDictionary) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Rounded.School,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text("Academic Technical Dictionary", style = MaterialTheme.typography.titleSmall)
-                                Text(
-                                    text = "${formatCountSpaced(content.academicTermCount)} терминов · 36 областей · AI/ML, Systems",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CompactModuleTile(
-                        title = "Языки кода",
-                        subtitle = "${content.languagesCount} языков",
-                        icon = Icons.Rounded.Code,
-                        accent = TechColors.Cyan,
-                        onClick = onOpenLanguages,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CompactModuleTile(
-                        title = "Сравнение",
-                        subtitle = "Код EN / RU",
-                        icon = Icons.AutoMirrored.Rounded.CompareArrows,
-                        accent = TechColors.Violet,
-                        onClick = onOpenCompare,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CompactModuleTile(
-                        title = "Документация",
-                        subtitle = "Прочитано: ${content.completedDocsCount}",
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        accent = TechColors.EmeraldMid,
-                        onClick = onOpenDocs,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CompactModuleTile(
-                        title = "Аудирование",
-                        subtitle = "TTS + Media3",
-                        icon = Icons.Rounded.Headphones,
-                        accent = TechColors.Rose,
-                        onClick = onOpenListening,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    CompactModuleTile(
-                        title = "Сценарии",
-                        subtitle = "Пройдено: ${content.completedScenariosCount}",
-                        icon = Icons.Rounded.Forum,
-                        accent = TechColors.Amber,
-                        onClick = onOpenScenarios,
-                        modifier = Modifier.weight(1f)
-                    )
-                    CompactModuleTile(
-                        title = "Лидерборды",
-                        subtitle = "Топ-10 и лиги",
-                        icon = Icons.Rounded.EmojiEvents,
-                        accent = TechColors.Indigo,
-                        onClick = onOpenLeaderboards,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                BentoGlassCard(onClick = onOpenFriends) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Group, contentDescription = null, tint = TechColors.EmeraldMid)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Друзья и лента активности", style = MaterialTheme.typography.titleSmall)
-                        }
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickDocsChip(
+    onClick: () -> Unit
+) {
+    val glass = LocalLiquidGlassPalette.current
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "Открыть справку и документацию" },
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = glass.cyanSoft,
+            border = BorderStroke(1.dp, glass.cyan.copy(alpha = 0.35f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                    contentDescription = null,
+                    tint = glass.cyan,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = "Справка",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = glass.cyan,
+                    maxLines = 1
+                )
             }
         }
     }

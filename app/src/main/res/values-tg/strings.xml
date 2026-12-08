@@ -9,4 +9,95 @@
     <string name="app_subtitle">Technical English for Developers</string>
     <string name="notification_channel_name">Напоминания о повторении</string>
     <string name="notification_channel_desc">Уведомления о терминах, готовых к интервальному повторению SM-2</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Путь</string>
+    <string name="nav_vocabulary">Словарь</string>
+    <string name="nav_practice">Практика</string>
+    <string name="nav_arena">Арена</string>
+    <string name="nav_mentor">Ментор</string>
+    <string name="nav_profile">Профиль</string>
+    <string name="nav_languages">Языки</string>
+
+    <!-- Common states & actions -->
+    <string name="action_retry">Повторить</string>
+    <string name="action_back">Назад</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_done">Готово</string>
+    <string name="state_loading">Загрузка...</string>
+    <string name="state_empty_title">Ничего не найдено</string>
+    <string name="state_error_title">Произошла ошибка</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_step_1">ШАГ 1 / 2</string>
+    <string name="onboarding_step_2">ШАГ 2 / 2</string>
+    <string name="onboarding_continue_offline">Продолжить офлайн без облака</string>
+    <string name="onboarding_oauth_busy">Завершаем вход через OAuth…</string>
+    <string name="onboarding_sync_busy">Проверяем профиль и синхронизацию…</string>
+    <string name="onboarding_dismiss_error">Скрыть ошибку</string>
+    <string name="onboarding_email_toggle">Войти или создать аккаунт по Email</string>
+    <string name="onboarding_login_tab">Вход</string>
+    <string name="onboarding_register_tab">Регистрация (16+)</string>
+    <string name="onboarding_email_label">Email</string>
+    <string name="onboarding_password_label">Пароль (минимум 8 символов)</string>
+    <string name="onboarding_create_account">Создать аккаунт →</string>
+    <string name="onboarding_login_email">Войти по Email →</string>
+    <string name="onboarding_privacy_16">16+ и Политика конфиденциальности</string>
+    <string name="onboarding_profile_setup_title">Настройка профиля</string>
+    <string name="onboarding_profile_cloud_ok">Облачный аккаунт подключён</string>
+    <string name="onboarding_profile_local">Локальный профиль (Offline-First)</string>
+    <string name="onboarding_profile_dev_section">Профиль разработчика</string>
+    <string name="onboarding_learning_section">Обучение и переводы</string>
+    <string name="onboarding_theme_section">Тема оформления</string>
+    <string name="onboarding_finish_cta">Завершить и начать →</string>
+    <string name="onboarding_saving">Сохранение…</string>
+
+    <!-- Home -->
+    <string name="home_offline_ready">OFFLINE READY</string>
+    <string name="home_daily_goal">Дневная цель</string>
+    <string name="home_start_session">Начать сессию</string>
+    <string name="home_offline_packs">Офлайн-пакеты</string>
+    <string name="home_tools_modules">Инструменты и модули</string>
+    <string name="home_friends_feed">Друзья и лента активности</string>
+
+    <!-- Flashcards -->
+    <string name="flashcards_empty_title">На сегодня все слова повторены!</string>
+    <string name="flashcards_empty_subtitle">Алгоритм SM-2 запланировал следующие интервалы. Вы можете добавить новые термины или изучить документацию.</string>
+    <string name="flashcards_back_btn">Вернуться назад</string>
+    <string name="flashcards_show_answer">Показать ответ и пояснение</string>
+    <string name="flashcards_rate_prompt">Оцените, насколько уверенно вспомнили термин (SM-2)</string>
+    <string name="flashcards_session_done">Сессия завершена!</string>
+    <string name="flashcards_repeat_batch">Повторить ещё партию</string>
+    <string name="flashcards_speak_cd">Озвучить произношение</string>
+    <string name="flashcards_favorite_cd">Избранное</string>
+
+    <!-- Settings & Profile -->
+    <string name="settings_themes_title">IDE-темы и оформление</string>
+    <string name="settings_dynamic_colors">Dynamic Colors (Material You)</string>
+    <string name="settings_dynamic_colors_sub">Палитра из обоев Android 12+</string>
+    <string name="settings_learning_title">Обучение и доступность</string>
+    <string name="settings_daily_goal">Дневная цель</string>
+    <string name="settings_translation_lang">Язык перевода</string>
+    <string name="settings_haptics">Тактильный отклик (Haptics)</string>
+    <string name="settings_reduce_motion">Убрать анимации (Reduce Motion)</string>
+    <string name="settings_doc_font_size">Размер текста документации</string>
+    <string name="settings_reminders">Напоминания о повторении</string>
+    <string name="settings_reminders_sub">Локальная проверка SM-2 через WorkManager</string>
+    <string name="settings_test_notif">Проверить локальное уведомление сейчас</string>
+    <string name="settings_tts_title">Синтез речи (TTS) и офлайн-режим</string>
+    <string name="settings_about_licenses">О приложении и лицензии (SIL OFL)</string>
+    <string name="settings_community_arena">Сообщество и Арена</string>
+    <string name="settings_cloud_sync">Облако и Sync (OAuth · OTA)</string>
+    <string name="settings_detailed_stats">Подробная статистика</string>
+
+    <!-- Update Gate -->
+    <string name="update_required_badge">ТРЕБУЕТСЯ ОБНОВЛЕНИЕ</string>
+    <string name="update_outdated_title">Версия устарела</string>
+    <string name="update_download_install">Скачать и установить →</string>
+    <string name="update_retry_download">Повторить скачивание →</string>
+    <string name="update_ready_install">Установить скачанный APK →</string>
+    <string name="update_allow_install">Разрешить установку APK →</string>
+    <string name="update_downloading">Загрузка APK…</string>
+    <string name="update_open_browser">Открыть страницу загрузки в браузере</string>
 </resources>

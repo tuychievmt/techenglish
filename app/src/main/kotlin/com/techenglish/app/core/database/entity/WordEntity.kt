@@ -76,5 +76,7 @@ data class WordEntity(
         term = term,
         translation = translation,
         explanationRu = explanationRu
-    )
+    ),
+    @ColumnInfo(name = "srs_updated_at", defaultValue = "0")
+    val srsUpdatedAt: Long = 0L
 )

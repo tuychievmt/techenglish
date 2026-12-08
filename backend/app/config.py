@@ -58,6 +58,15 @@ def get_public_base_url() -> str:
     return os.getenv("PUBLIC_BASE_URL", settings.public_base_url).strip().rstrip("/")
 
 
+def get_trusted_proxy_hops() -> int:
+    raw = os.getenv("TRUSTED_PROXY_HOPS", "1").strip()
+    try:
+        hops = int(raw)
+    except ValueError:
+        return 1
+    return max(0, hops)
+
+
 def get_cors_origins() -> list[str]:
     raw = os.getenv("CORS_ALLOW_ORIGINS", settings.cors_allow_origins).strip()
     origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]

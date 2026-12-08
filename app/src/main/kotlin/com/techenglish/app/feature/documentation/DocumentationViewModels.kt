@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.documentation
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,6 +17,9 @@ import com.techenglish.domain.usecase.LookupWordUseCase
 import com.techenglish.domain.usecase.UpdateReadingProgressUseCase
 import com.techenglish.domain.usecase.UpdateSettingsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,11 +34,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Immutable
 data class DocListUiState(
     val isLoading: Boolean = true,
     val query: String = "",
     val selectedTag: String? = null,
-    val articles: List<DocArticle> = emptyList()
+    val articles: ImmutableList<DocArticle> = persistentListOf()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,7 +63,7 @@ class DocListViewModel @Inject constructor(
                     isLoading = false,
                     query = query,
                     selectedTag = tag,
-                    articles = articles
+                    articles = articles.toImmutableList()
                 )
             }
         }
@@ -74,6 +79,7 @@ class DocListViewModel @Inject constructor(
     }
 }
 
+@Immutable
 data class DocReaderUiState(
     val isLoading: Boolean = true,
     val article: DocArticle? = null,

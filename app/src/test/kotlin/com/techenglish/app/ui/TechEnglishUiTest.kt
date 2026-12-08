@@ -177,11 +177,27 @@ class TechEnglishUiTest {
     }
 
     @Test
-    fun `navigation bottom bar defines all 5 mandatory tabs and academic route builders`() {
+    fun `navigation bottom bar defines 5 mandatory tabs and languages route with academic route builders`() {
+        val context: Context = ApplicationProvider.getApplicationContext()
         assertEquals(
-            listOf("Главная", "Словарь", "Языки", "Практика", "Профиль"),
+            listOf("Путь", "Словарь", "Практика", "Арена", "Ментор"),
             BottomNavTab.entries.map { it.labelRu }
         )
+        assertEquals(
+            listOf(
+                Routes.HOME,
+                Routes.VOCABULARY,
+                Routes.PRACTICE,
+                Routes.COMMUNITY_ARENA_HUB,
+                Routes.AI_MENTOR
+            ),
+            BottomNavTab.entries.map { it.route }
+        )
+        assertEquals("Путь", context.getString(com.techenglish.app.R.string.nav_home))
+        assertEquals("Арена", context.getString(com.techenglish.app.R.string.nav_arena))
+        assertEquals("Ментор", context.getString(com.techenglish.app.R.string.nav_mentor))
+        assertEquals("languages", Routes.LANGUAGES)
+        assertEquals("Языки", context.getString(com.techenglish.app.R.string.nav_languages))
         assertEquals("flashcards?categoryId=3", Routes.flashcards(3))
         assertEquals("language_detail/19", Routes.languageDetail(19))
         assertEquals("code_breakdown/42", Routes.codeBreakdown(42))
@@ -591,7 +607,7 @@ class TechEnglishUiTest {
                         targetType = CommentTargetType.TERM,
                         targetId = 42,
                         targetTitle = "Idempotency",
-                        comments = listOf(sample),
+                        comments = listOf(sample).toImmutableList(),
                         isOffline = true
                     ),
                     onBack = {},
@@ -634,7 +650,7 @@ class TechEnglishUiTest {
             TechEnglishTheme {
                 CommunityDecksContent(
                     state = CommunityDecksUiState(
-                        decks = listOf(deck),
+                        decks = listOf(deck).toImmutableList(),
                         myCustomWordsCount = 4,
                         isOffline = true
                     ),
@@ -796,7 +812,7 @@ class TechEnglishUiTest {
                 ThematicRoomsContent(
                     state = ThematicRoomsUiState(
                         selectedRoom = ThematicRoomChannel.CODE_REVIEW_PRACTICE,
-                        messages = listOf(msg),
+                        messages = listOf(msg).toImmutableList(),
                         isOffline = true
                     ),
                     onBack = {},

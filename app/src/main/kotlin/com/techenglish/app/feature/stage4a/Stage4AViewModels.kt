@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage4a
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import com.techenglish.app.core.database.dao.CommunityDecksDao
 import com.techenglish.app.core.database.entity.CommentCacheEntity
 import com.techenglish.app.core.database.entity.CommunityDeckEntity
 import com.techenglish.app.core.database.entity.CommunityDeckTermEntity
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.app.core.network.CommunityDeckTermDto
 import com.techenglish.app.core.network.PublishDeckBodyDto
 import com.techenglish.app.core.network.TechEnglishApiClient
@@ -23,6 +25,9 @@ import com.techenglish.domain.usecase.PrepareDeckForLocalImportUseCase
 import com.techenglish.domain.usecase.SortAndFilterCommentsUseCase
 import com.techenglish.domain.usecase.ValidateUgcContentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,12 +45,13 @@ import javax.inject.Inject
 // 1. Comments & Mnemonics ViewModel (ФТ-13.1 + ФТ-9.4 UGC Moderation)
 // =========================================================================
 
+@Immutable
 data class CommentsMnemonicsUiState(
     val targetType: CommentTargetType = CommentTargetType.TERM,
     val targetId: Int = 0,
     val targetTitle: String = "",
     val sortOrder: CommentSortOrder = CommentSortOrder.TOP_VOTED,
-    val comments: List<CommunityComment> = emptyList(),
+    val comments: ImmutableList<CommunityComment> = persistentListOf(),
     val isOffline: Boolean = false,
     val isBusy: Boolean = false
 )
@@ -85,7 +91,7 @@ class CommentsMnemonicsViewModel @Inject constructor(
             targetId = targetId,
             targetTitle = targetTitle,
             sortOrder = sortOrder,
-            comments = sorted,
+            comments = sorted.toImmutableList(),
             isOffline = !apiClient.isNetworkAvailable(),
             isBusy = busy
         )
@@ -269,8 +275,9 @@ class CommentsMnemonicsViewModel @Inject constructor(
 // 2. Community Decks ViewModel (ФТ-13.2 + ФТ-9.4 UGC Moderation)
 // =========================================================================
 
+@Immutable
 data class CommunityDecksUiState(
-    val decks: List<CommunityDeck> = emptyList(),
+    val decks: ImmutableList<CommunityDeck> = persistentListOf(),
     val selectedTag: String = "",
     val searchQuery: String = "",
     val myCustomWordsCount: Int = 0,
@@ -327,7 +334,7 @@ class CommunityDecksViewModel @Inject constructor(
         }
 
         CommunityDecksUiState(
-            decks = filtered,
+            decks = filtered.toImmutableList(),
             selectedTag = tag,
             searchQuery = query,
             myCustomWordsCount = customCount,
@@ -447,7 +454,7 @@ class CommunityDecksViewModel @Inject constructor(
                     "Колода «${deck.title}» сохранена в Room: добавлено ${plan.wordsToInsert.size} слов (пропущено дублей: ${plan.skippedDuplicatesCount})."
                 )
             }.onFailure { err ->
-                _events.emit("Ошибка скачивания колоды: ${err.localizedMessage ?: "повторите попытку"}")
+                _events.emit("Ошибка скачивания колоды: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }

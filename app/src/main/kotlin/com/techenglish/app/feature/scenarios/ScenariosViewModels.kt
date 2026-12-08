@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.scenarios
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +22,9 @@ import com.techenglish.domain.usecase.GetScenariosUseCase
 import com.techenglish.domain.usecase.GetWorkPhrasesUseCase
 import com.techenglish.domain.usecase.SubmitScenarioAnswerUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,14 +41,15 @@ import javax.inject.Inject
 
 // ==================== PRACTICE HUB & PHRASES VIEWMODEL ====================
 
+@Immutable
 data class PracticeHubUiState(
     val isLoading: Boolean = true,
     val selectedTab: Int = 0, // 0 = Scenarios, 1 = Phrases
     val selectedScenarioType: ScenarioType? = null,
     val phraseQuery: String = "",
-    val scenarios: List<WorkScenario> = emptyList(),
+    val scenarios: ImmutableList<WorkScenario> = persistentListOf(),
     val completedScenarioIds: Set<Int> = emptySet(),
-    val phrases: List<WorkPhrase> = emptyList()
+    val phrases: ImmutableList<WorkPhrase> = persistentListOf()
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -79,9 +84,9 @@ class PracticeHubViewModel @Inject constructor(
             selectedTab = tab,
             selectedScenarioType = type,
             phraseQuery = query,
-            scenarios = scenarios,
+            scenarios = scenarios.toImmutableList(),
             completedScenarioIds = completedIds,
-            phrases = phrases
+            phrases = phrases.toImmutableList()
         )
     }.stateIn(
         scope = viewModelScope,
@@ -112,12 +117,13 @@ class PracticeHubViewModel @Inject constructor(
 
 // ==================== INTERACTIVE SCENARIO EXERCISE VIEWMODEL ====================
 
+@Immutable
 data class ScenarioExerciseUiState(
     val isLoading: Boolean = true,
     val scenario: WorkScenario? = null,
     val nextScenarioId: Int? = null,
     val selectedOption: String? = null,
-    val selectedSentenceBlocks: List<Int> = emptyList(), // indices into scenario.options
+    val selectedSentenceBlocks: ImmutableList<Int> = persistentListOf(), // indices into scenario.options
     val customBlankInput: String = "",
     val comboState: ComboStreakState = ComboStreakState(),
     val submissionResult: ScenarioSubmissionResult? = null
@@ -199,12 +205,12 @@ class ScenarioExerciseViewModel @Inject constructor(
         } else {
             current + optionIndex
         }
-        _uiState.value = _uiState.value.copy(selectedSentenceBlocks = updated)
+        _uiState.value = _uiState.value.copy(selectedSentenceBlocks = updated.toImmutableList())
     }
 
     fun clearSentenceBlocks() {
         if (_uiState.value.submissionResult != null) return
-        _uiState.value = _uiState.value.copy(selectedSentenceBlocks = emptyList())
+        _uiState.value = _uiState.value.copy(selectedSentenceBlocks = persistentListOf())
     }
 
     @Volatile
@@ -236,7 +242,7 @@ class ScenarioExerciseViewModel @Inject constructor(
         val current = _uiState.value
         _uiState.value = current.copy(
             selectedOption = null,
-            selectedSentenceBlocks = emptyList(),
+            selectedSentenceBlocks = persistentListOf(),
             customBlankInput = "",
             submissionResult = null
         )

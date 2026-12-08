@@ -1,9 +1,11 @@
 package com.techenglish.app.feature.home
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.audio.TechAudioController
 import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.domain.model.CategoryProgress
 import com.techenglish.domain.model.DailyProgress
 import com.techenglish.domain.model.DayActivity
@@ -17,6 +19,9 @@ import com.techenglish.domain.repository.StudyLogRepository
 import com.techenglish.domain.repository.VocabularyRepository
 import com.techenglish.domain.usecase.GetDailyProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +33,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 
+@Immutable
 data class Recommendation(
     val title: String,
     val subtitle: String,
@@ -39,14 +45,20 @@ enum class RecommendationTarget {
     FLASHCARDS, DOCUMENTATION, SCENARIOS, LISTENING, COMPARE_LANGUAGES
 }
 
+@Immutable
 sealed interface HomeUiState {
+    @Immutable
     data object Loading : HomeUiState
+
+    @Immutable
     data class Error(val message: String) : HomeUiState
+
+    @Immutable
     data class Content(
         val greetingRu: String,
         val userName: String,
         val dailyProgress: DailyProgress,
-        val recentActivity: List<StudyLog>,
+        val recentActivity: ImmutableList<StudyLog>,
         val languagesCount: Int,
         val completedDocsCount: Int,
         val completedScenariosCount: Int,
@@ -57,7 +69,7 @@ sealed interface HomeUiState {
         val weeklyLearnedDelta: Int = 0,
         val bestStreakDays: Int = 0,
         val wordOfTheDay: Word? = null,
-        val categoryPacks: List<CategoryProgress> = emptyList(),
+        val categoryPacks: ImmutableList<CategoryProgress> = persistentListOf(),
         val academicTermCount: Int = DEFAULT_ACADEMIC_TERMS_COUNT
     ) : HomeUiState
 }
@@ -121,7 +133,7 @@ class HomeViewModel @Inject constructor(
             greetingRu = timeBasedGreeting(),
             userName = settings.userName,
             dailyProgress = daily,
-            recentActivity = allLogs.sortedByDescending { it.timestamp }.take(6),
+            recentActivity = allLogs.sortedByDescending { it.timestamp }.take(6).toImmutableList(),
             languagesCount = languagesCount,
             completedDocsCount = completedDocs,
             completedScenariosCount = completedScenarios,
@@ -132,12 +144,12 @@ class HomeViewModel @Inject constructor(
             weeklyLearnedDelta = weeklyDelta,
             bestStreakDays = bestStreak,
             wordOfTheDay = wordOfDay,
-            categoryPacks = packs,
+            categoryPacks = packs.toImmutableList(),
             academicTermCount = if (academicCount > 0) academicCount else DEFAULT_ACADEMIC_TERMS_COUNT
         ) as HomeUiState
     }
         .flowOn(Dispatchers.Default)
-        .catch { emit(HomeUiState.Error(it.localizedMessage ?: "Не удалось загрузить данные")) }
+        .catch { emit(HomeUiState.Error(it.toUserMessageRu())) }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),

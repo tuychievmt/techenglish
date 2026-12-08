@@ -121,6 +121,7 @@ class LanguageDetailViewModel @Inject constructor(
 
 // ==================== 3. CODE BREAKDOWN VIEWMODEL ====================
 
+@Immutable
 data class CodeBreakdownUiState(
     val isLoading: Boolean = true,
     val language: ProgrammingLanguage? = null,
@@ -213,9 +214,10 @@ class CodeBreakdownViewModel @Inject constructor(
 
 // ==================== 4. SIDE-BY-SIDE COMPARISON VIEWMODEL ====================
 
+@Immutable
 data class LanguageComparisonUiState(
     val isLoading: Boolean = true,
-    val allLanguages: List<ProgrammingLanguage> = emptyList(),
+    val allLanguages: ImmutableList<ProgrammingLanguage> = persistentListOf(),
     val comparison: LanguageComparison? = null,
     val explanationInRussian: Boolean = true
 )
@@ -242,7 +244,7 @@ class LanguageComparisonViewModel @Inject constructor(
             val comparison = compareLanguages(langA, langB)
             _uiState.value = LanguageComparisonUiState(
                 isLoading = false,
-                allLanguages = all,
+                allLanguages = all.toImmutableList(),
                 comparison = comparison
             )
         }

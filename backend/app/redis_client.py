@@ -96,8 +96,8 @@ def consume_ws_ticket(
         data = json.loads(raw_val)
     except Exception:
         return None
-    scope = data.get("scope", "ws")
-    if expected_scope and scope != "ws" and scope != expected_scope:
+    scope = data.get("scope")
+    if expected_scope and scope != expected_scope:
         return None
     user_id = data.get("user_id")
     return str(user_id) if user_id else None

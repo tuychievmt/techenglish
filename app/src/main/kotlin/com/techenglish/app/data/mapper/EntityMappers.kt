@@ -120,7 +120,8 @@ fun WordWithDetails.toDomain(): Word = Word(
     repetitions = word.repetitions,
     easeFactor = word.easeFactor,
     intervalDays = word.intervalDays,
-    nextReviewAt = word.nextReviewAt
+    nextReviewAt = word.nextReviewAt,
+    srsUpdatedAt = word.srsUpdatedAt
 )
 
 fun WordEntity.toDomain(categoryName: String = "", languageName: String? = null): Word = Word(
@@ -139,7 +140,8 @@ fun WordEntity.toDomain(categoryName: String = "", languageName: String? = null)
     repetitions = repetitions,
     easeFactor = easeFactor,
     intervalDays = intervalDays,
-    nextReviewAt = nextReviewAt
+    nextReviewAt = nextReviewAt,
+    srsUpdatedAt = srsUpdatedAt
 )
 
 fun Word.toEntity(): WordEntity = WordEntity(
@@ -156,7 +158,8 @@ fun Word.toEntity(): WordEntity = WordEntity(
     repetitions = repetitions,
     easeFactor = easeFactor,
     intervalDays = intervalDays,
-    nextReviewAt = nextReviewAt
+    nextReviewAt = nextReviewAt,
+    srsUpdatedAt = srsUpdatedAt
 )
 
 fun ProgrammingLanguageEntity.toDomain(): ProgrammingLanguage = ProgrammingLanguage(

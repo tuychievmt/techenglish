@@ -86,7 +86,7 @@ import com.techenglish.app.core.database.entity.WorkPhraseEntity
         RoomMessageCacheEntity::class,
         SquadCacheEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class TechEnglishDatabase : RoomDatabase() {
@@ -613,12 +613,25 @@ abstract class TechEnglishDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Lossless forward migration from v6 to v7 (D-01, A-03, D-07):
+         * Adds `srs_updated_at` to `words` for accurate delta sync and conflict resolution,
+         * and `session_duration_ms` to `sync_queue` for accurate anti-cheat telemetry.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `words` ADD COLUMN `srs_updated_at` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `sync_queue` ADD COLUMN `session_duration_ms` INTEGER NOT NULL DEFAULT 3000")
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
             MIGRATION_3_4,
             MIGRATION_4_5,
-            MIGRATION_5_6
+            MIGRATION_5_6,
+            MIGRATION_6_7
         )
     }
 }

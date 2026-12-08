@@ -126,6 +126,16 @@ class TechEnglishDatabaseTest {
         val unverifiedCount = cursorUnverified.use { if (it.moveToFirst()) it.getInt(0) else -1 }
         assertEquals(0, unverifiedCount)
 
+        // Verify Room v7 version & identityHash on pre-populated seed DB
+        val userVersion = db.openHelper.readableDatabase.query("PRAGMA user_version").use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        }
+        assertEquals("Seed DB must be Room v7", 7, userVersion)
+        val identityHash = db.openHelper.readableDatabase.query(
+            "SELECT identity_hash FROM room_master_table WHERE id = 42"
+        ).use { c -> if (c.moveToFirst()) c.getString(0) else "" }
+        assertEquals("0d2298914a028743d4126c1f675aa273", identityHash)
+
         val mandatoryNames = setOf(
             "Python", "SQL", "C", "C++", "Java", "Kotlin", "C#", "Go",
             "JavaScript", "Swift", "Scala", "Assembly", "Pascal", "Ruby",
@@ -1030,6 +1040,109 @@ class TechEnglishDatabaseTest {
                 )
             )
             assertEquals(1, migratedDb.roomMessagesCacheDao().observeRoomMessages("code-review-practice").first().size)
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(migDbName)
+        }
+    }
+
+    private fun createRawDbFromSchemaJson(migDbName: String, version: Int, populate: (SQLiteDatabase) -> Unit) {
+        val migDbFile = context.getDatabasePath(migDbName)
+        migDbFile.parentFile?.mkdirs()
+        val schemaFile = listOf(
+            File("schemas/com.techenglish.app.core.database.TechEnglishDatabase/$version.json"),
+            File("app/schemas/com.techenglish.app.core.database.TechEnglishDatabase/$version.json")
+        ).first { it.exists() }
+        val schemaDb = org.json.JSONObject(schemaFile.readText()).getJSONObject("database")
+        val raw = SQLiteDatabase.openOrCreateDatabase(migDbFile, null)
+        try {
+            val entities = schemaDb.getJSONArray("entities")
+            for (i in 0 until entities.length()) {
+                val entity = entities.getJSONObject(i)
+                val tableName = entity.getString("tableName")
+                raw.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", tableName))
+                val indices = entity.optJSONArray("indices")
+                if (indices != null) {
+                    for (j in 0 until indices.length()) {
+                        val idxSql = indices.getJSONObject(j).getString("createSql").replace("\${TABLE_NAME}", tableName)
+                        raw.execSQL(idxSql)
+                    }
+                }
+            }
+            val setupQueries = schemaDb.getJSONArray("setupQueries")
+            for (i in 0 until setupQueries.length()) {
+                raw.execSQL(setupQueries.getString(i))
+            }
+            raw.version = version
+            populate(raw)
+        } finally {
+            raw.close()
+        }
+    }
+
+    @Test
+    fun `MIGRATION_5_6 and MIGRATION_6_7 upgrade v5 to v7 losslessly preserving data and adding srs_updated_at`() = runTest {
+        val migDbName = "mig_v5_v7_${UUID.randomUUID()}.db"
+        createRawDbFromSchemaJson(migDbName, 5) { raw ->
+            raw.execSQL("INSERT INTO categories (id, name, icon, is_system) VALUES (11, 'Мои слова', 'bookmark_added', 1)")
+            raw.execSQL("INSERT INTO words (id, category_id, term, transcription, translation, example, explanation_ru, is_favorite, is_custom, repetitions, ease_factor, interval_days, next_review_at) VALUES (501, 11, 'Idempotency', '/aɪ/', 'идемпотентность', 'ex', 'ru', 1, 1, 2, 2.5, 6, 1800000000000)")
+            raw.execSQL("INSERT INTO sync_queue (event_id, event_type, payload_json, created_at, retry_count, sync_status, last_error) VALUES ('ev-v5', 'FLASHCARD_CORRECT', '{}', 1760000000000, 0, 'PENDING', '')")
+        }
+
+        val migratedDb = Room.databaseBuilder(context, TechEnglishDatabase::class.java, migDbName)
+            .addMigrations(*TechEnglishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val word = migratedDb.wordDao().getById(501)
+            assertNotNull(word)
+            assertEquals(2, word!!.repetitions)
+            assertEquals(0L, word.srsUpdatedAt)
+            assertTrue(word.normalizedSearch.contains("idempotency"))
+
+            val pending = migratedDb.syncQueueDao().getPendingBatch(10)
+            assertEquals(1, pending.size)
+            assertEquals(3000L, pending.first().sessionDurationMs)
+        } finally {
+            migratedDb.close()
+            context.deleteDatabase(migDbName)
+        }
+    }
+
+    @Test
+    fun `MIGRATION_6_7 upgrades v6 to v7 adding srs_updated_at and session_duration_ms without data loss`() = runTest {
+        val migDbName = "mig_v6_v7_${UUID.randomUUID()}.db"
+        createRawDbFromSchemaJson(migDbName, 6) { raw ->
+            raw.execSQL("INSERT INTO categories (id, name, icon, is_system) VALUES (11, 'Мои слова', 'bookmark_added', 1)")
+            raw.execSQL("INSERT INTO words (id, category_id, term, transcription, translation, example, explanation_ru, is_favorite, is_custom, repetitions, ease_factor, interval_days, next_review_at, normalized_search) VALUES (601, 11, 'Deadlock', '/d/', 'взаимоблокировка', 'ex', 'ru', 1, 0, 3, 2.6, 10, 1800000000000, 'deadlock взаимоблокировка')")
+            raw.execSQL("INSERT INTO sync_queue (event_id, event_type, payload_json, created_at, retry_count, sync_status, last_error) VALUES ('ev-v6', 'SCENARIO_CORRECT', '{}', 1760000000000, 0, 'PENDING', '')")
+        }
+
+        val migratedDb = Room.databaseBuilder(context, TechEnglishDatabase::class.java, migDbName)
+            .addMigrations(*TechEnglishDatabase.ALL_MIGRATIONS)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val word = migratedDb.wordDao().getById(601)
+            assertNotNull(word)
+            assertEquals(3, word!!.repetitions)
+            assertEquals(0L, word.srsUpdatedAt)
+
+            migratedDb.wordDao().updateSrsState(
+                wordId = 601,
+                repetitions = 4,
+                easeFactor = 2.7f,
+                intervalDays = 15,
+                nextReviewAt = 1805000000000L,
+                srsUpdatedAt = 1760001000000L
+            )
+            val delta = migratedDb.wordDao().getWordsModifiedSince(1760000000000L)
+            assertEquals(1, delta.size)
+            assertEquals(1760001000000L, delta.first().srsUpdatedAt)
+
+            val pending = migratedDb.syncQueueDao().getPendingBatch(10)
+            assertEquals(1, pending.size)
+            assertEquals(3000L, pending.first().sessionDurationMs)
         } finally {
             migratedDb.close()
             context.deleteDatabase(migDbName)

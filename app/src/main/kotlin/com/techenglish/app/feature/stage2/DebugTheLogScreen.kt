@@ -44,8 +44,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.ChameleonScenarioContainer
+import com.techenglish.app.core.designsystem.CodeTextStyle
 import com.techenglish.app.core.designsystem.ComboStreakBanner
 import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
+import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
 import com.techenglish.domain.model.ChameleonThemeType
@@ -101,16 +103,14 @@ fun DebugTheLogScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Surface(
-                        color = Color(0xFF0D1117),
+                        color = TechColors.TerminalDarkBg,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = challenge.rawLog,
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 12.sp,
-                            lineHeight = 18.sp,
-                            color = Color(0xFFFF7B72),
+                            style = CodeTextStyle,
+                            color = TechColors.TerminalErrorRed,
                             modifier = Modifier.padding(12.dp)
                         )
                     }

@@ -47,10 +47,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.SegmentedPillToggle
@@ -128,8 +130,8 @@ fun OnboardingAuthContent(
                         onGithubClick = onGithubClick,
                         onContinueAsGuest = onContinueOffline,
                         isOnboarding = true,
-                        stepBadgeText = "ШАГ 1 / 2",
-                        guestButtonText = "Продолжить офлайн без облака",
+                        stepBadgeText = stringResource(R.string.onboarding_step_1),
+                        guestButtonText = stringResource(R.string.onboarding_continue_offline),
                         activeStepIndex = 0,
                         totalSteps = 2,
                         isBusy = state.isBusy || state.isProcessingOAuth
@@ -151,7 +153,7 @@ fun OnboardingAuthContent(
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Text(
-                                    text = if (state.isProcessingOAuth) "Завершаем вход через OAuth…" else "Проверяем профиль и синхронизацию…",
+                                    text = if (state.isProcessingOAuth) stringResource(R.string.onboarding_oauth_busy) else stringResource(R.string.onboarding_sync_busy),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
@@ -188,7 +190,7 @@ fun OnboardingAuthContent(
                                 IconButton(onClick = onDismissError, modifier = Modifier.size(32.dp)) {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Скрыть ошибку",
+                                        contentDescription = stringResource(R.string.onboarding_dismiss_error),
                                         tint = MaterialTheme.colorScheme.onErrorContainer,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -223,7 +225,7 @@ fun OnboardingAuthContent(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "Войти или создать аккаунт по Email",
+                                        text = stringResource(R.string.onboarding_email_toggle),
                                         style = MaterialTheme.typography.titleSmall
                                     )
                                 }
@@ -237,21 +239,21 @@ fun OnboardingAuthContent(
                             AnimatedVisibility(visible = state.showEmailForm) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     SegmentedPillToggle(
-                                        options = listOf("Вход", "Регистрация (16+)"),
+                                        options = listOf(stringResource(R.string.onboarding_login_tab), stringResource(R.string.onboarding_register_tab)),
                                         selectedIndex = if (state.isRegisterMode) 1 else 0,
                                         onSelect = { onSetRegisterMode(it == 1) }
                                     )
                                     OutlinedTextField(
                                         value = email,
                                         onValueChange = { email = it },
-                                        label = { Text("Email") },
+                                        label = { Text(stringResource(R.string.onboarding_email_label)) },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     OutlinedTextField(
                                         value = password,
                                         onValueChange = { password = it },
-                                        label = { Text("Пароль (минимум 8 символов)") },
+                                        label = { Text(stringResource(R.string.onboarding_password_label)) },
                                         visualTransformation = PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
@@ -284,7 +286,7 @@ fun OnboardingAuthContent(
                                         shape = RoundedCornerShape(50),
                                         modifier = Modifier.fillMaxWidth().height(48.dp)
                                     ) {
-                                        Text(if (state.isRegisterMode) "Создать аккаунт →" else "Войти по Email →")
+                                        Text(if (state.isRegisterMode) stringResource(R.string.onboarding_create_account) else stringResource(R.string.onboarding_login_email))
                                     }
                                 }
                             }
@@ -300,7 +302,7 @@ fun OnboardingAuthContent(
                         TextButton(onClick = { showPrivacyDialog = true }) {
                             Icon(Icons.Rounded.Policy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("16+ и Политика конфиденциальности", style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.onboarding_privacy_16), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }

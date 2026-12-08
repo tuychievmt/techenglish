@@ -98,12 +98,12 @@ class Sp204FtsAndCyrillicSearchTest {
     }
 
     @Test
-    fun `database is Room v6 with prebuilt FTS4 table and sub-15ms search latency on 30k terms`() = runTest {
+    fun `database is Room v7 with prebuilt FTS4 table and sub-15ms search latency on 30k terms`() = runTest {
         val rawDb = db.openHelper.writableDatabase
         val version = rawDb.query("PRAGMA user_version").use { c ->
             if (c.moveToFirst()) c.getInt(0) else 0
         }
-        assertEquals("Prebuilt DB must be upgraded to Room v6 (R12)", 6, version)
+        assertEquals("Prebuilt DB must be upgraded to Room v7", 7, version)
 
         val ftsExists = rawDb.query(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='academic_terms_fts'"

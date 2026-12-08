@@ -14,6 +14,7 @@ import com.techenglish.app.core.designsystem.TechEnglishTheme
 import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.core.security.AndroidKeystoreTokenStore
 import com.techenglish.app.core.update.ApkDownloadState
+import com.techenglish.app.core.update.ApkSignatureVerifier
 import com.techenglish.app.core.update.AppUpdateGateManager
 import com.techenglish.app.core.update.UpdateGateState
 import com.techenglish.app.feature.update.ForceUpdateScreen
@@ -285,8 +286,34 @@ class AppUpdateGateTest {
             currentVersionCode = 310,
             currentVersionName = "3.1.0",
             fallbackManifestUrl = "",
-            clockMs = { 120_000L }
+            clockMs = { 120_000L },
+            allowedHosts = setOf("cdn.techenglish.dev", "github.com"),
+            apkSignatureVerifier = ApkSignatureVerifier { _, _ -> true }
         )
+
+        // 0. Empty SHA-256 MUST fail with Error & block download/install (Q-05, TC-06)
+        val emptyShaResult = manager.downloadAndVerifyApk(
+            apkUrl = "https://cdn.techenglish.dev/update.apk",
+            expectedSha256 = ""
+        )
+        assertTrue("Empty SHA-256 must fail", emptyShaResult.isFailure)
+        assertTrue(manager.downloadState.value is ApkDownloadState.Error)
+
+        // 0b. Plaintext HTTP URL MUST be blocked
+        val httpResult = manager.downloadAndVerifyApk(
+            apkUrl = "http://cdn.techenglish.dev/update.apk",
+            expectedSha256 = realSha256
+        )
+        assertTrue("HTTP URL must be blocked", httpResult.isFailure)
+        assertTrue(manager.downloadState.value is ApkDownloadState.Error)
+
+        // 0c. Untrusted host MUST be blocked
+        val untrustedResult = manager.downloadAndVerifyApk(
+            apkUrl = "https://evil.example.com/update.apk",
+            expectedSha256 = realSha256
+        )
+        assertTrue("Untrusted host must be blocked", untrustedResult.isFailure)
+        assertTrue(manager.downloadState.value is ApkDownloadState.Error)
 
         // 1. Mismatched SHA-256 must fail and delete the file
         val badResult = manager.downloadAndVerifyApk(
@@ -300,7 +327,7 @@ class AppUpdateGateTest {
         val targetApkFile = File(File(context.cacheDir, AppUpdateGateManager.APK_CACHE_SUBDIR), AppUpdateGateManager.APK_FILE_NAME)
         assertFalse("Corrupt/tampered APK must not remain on disk", targetApkFile.exists())
 
-        // 2. Valid SHA-256 succeeds and prepares ReadyToInstall
+        // 2. Valid case-insensitive SHA-256 + matching signature succeeds and prepares ReadyToInstall
         val goodResult = manager.downloadAndVerifyApk(
             apkUrl = "https://cdn.techenglish.dev/update.apk",
             expectedSha256 = realSha256.uppercase()
@@ -310,6 +337,27 @@ class AppUpdateGateTest {
         assertTrue("Expected ReadyToInstall, got $readyState", readyState is ApkDownloadState.ReadyToInstall)
         assertTrue(targetApkFile.exists())
         assertEquals(fakeApkBytes.size.toLong(), targetApkFile.length())
+
+        // 3. Signing certificate mismatch MUST fail and delete the APK
+        val badSigManager = AppUpdateGateManager(
+            context = context,
+            apiClient = apiClient,
+            userPrefs = userPrefs,
+            appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
+            currentVersionCode = 310,
+            currentVersionName = "3.1.0",
+            fallbackManifestUrl = "",
+            clockMs = { 120_000L },
+            allowedHosts = setOf("cdn.techenglish.dev", "github.com"),
+            apkSignatureVerifier = ApkSignatureVerifier { _, _ -> false }
+        )
+        val badSigResult = badSigManager.downloadAndVerifyApk(
+            apkUrl = "https://cdn.techenglish.dev/update.apk",
+            expectedSha256 = realSha256
+        )
+        assertTrue("Signing cert mismatch must fail", badSigResult.isFailure)
+        assertTrue(badSigManager.downloadState.value is ApkDownloadState.Error)
+        assertFalse("APK with mismatched signing cert must be deleted", targetApkFile.exists())
         }
     }
 }

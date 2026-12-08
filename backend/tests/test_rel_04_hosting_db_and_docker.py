@@ -10,8 +10,9 @@ if str(BACKEND_DIR) not in sys.path:
 
 def test_dockerfile_configured_for_render_free_proxy_and_port():
     dockerfile = (BACKEND_DIR / "Dockerfile").read_text(encoding="utf-8")
+    assert "alembic upgrade head" in dockerfile
     assert "${PORT:-8000}" in dockerfile
-    assert "--workers 1" in dockerfile
+    assert "--workers ${UVICORN_WORKERS:-2}" in dockerfile
     assert "--proxy-headers" in dockerfile
     assert "--forwarded-allow-ips" in dockerfile
     assert "--limit-concurrency 64" in dockerfile

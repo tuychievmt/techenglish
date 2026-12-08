@@ -45,10 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
@@ -136,13 +138,13 @@ fun OnboardingProfileSetupContent(
                                 modifier = Modifier.size(40.dp).clickable(onClick = onBack)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", modifier = Modifier.size(20.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back), modifier = Modifier.size(20.dp))
                                 }
                             }
                             Column {
-                                Text("Настройка профиля", style = MaterialTheme.typography.headlineSmall)
+                                Text(stringResource(R.string.onboarding_profile_setup_title), style = MaterialTheme.typography.headlineSmall)
                                 Text(
-                                    text = if (state.isAuthenticated) "Облачный аккаунт подключён" else "Локальный профиль (Offline-First)",
+                                    text = if (state.isAuthenticated) stringResource(R.string.onboarding_profile_cloud_ok) else stringResource(R.string.onboarding_profile_local),
                                     style = MonoTagTextStyle,
                                     color = if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary
                                 )
@@ -155,7 +157,7 @@ fun OnboardingProfileSetupContent(
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                         ) {
                             Text(
-                                text = "ШАГ 2 / 2",
+                                text = stringResource(R.string.onboarding_step_2),
                                 style = MonoTagTextStyle,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -191,7 +193,7 @@ fun OnboardingProfileSetupContent(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Профиль разработчика", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.onboarding_profile_dev_section), style = MaterialTheme.typography.titleMedium)
 
                             OutlinedTextField(
                                 value = state.username,
@@ -238,7 +240,7 @@ fun OnboardingProfileSetupContent(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Обучение и переводы", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.onboarding_learning_section), style = MaterialTheme.typography.titleMedium)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -314,7 +316,7 @@ fun OnboardingProfileSetupContent(
                             modifier = Modifier.padding(vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text("Тема оформления", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
+                            Text(stringResource(R.string.onboarding_theme_section), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
 
                             val baseModes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
                             val baseSelectedIdx = baseModes.indexOf(state.themeMode).coerceAtLeast(-1)
@@ -397,9 +399,9 @@ fun OnboardingProfileSetupContent(
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text("Сохранение…")
+                                Text(stringResource(R.string.onboarding_saving))
                             } else {
-                                Text("Завершить и начать →")
+                                Text(stringResource(R.string.onboarding_finish_cta))
                             }
                         }
 
@@ -422,7 +424,7 @@ fun OnboardingProfileSetupContent(
                                         Brush.horizontalGradient(
                                             listOf(
                                                 if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                                                if (isDark) TechColors.Indigo else Color(0xFF4338CA)
+                                                if (isDark) TechColors.Indigo else TechColors.IndigoDeep
                                             )
                                         )
                                     )

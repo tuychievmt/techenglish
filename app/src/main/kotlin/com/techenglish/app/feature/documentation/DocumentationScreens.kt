@@ -144,7 +144,7 @@ fun DocumentationListScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(viewModel.techTags) { tag ->
+                    items(viewModel.techTags, key = { it }) { tag ->
                         FilterChip(
                             selected = state.selectedTag == tag,
                             onClick = { viewModel.onTagToggle(tag) },
@@ -408,7 +408,7 @@ fun DocReaderScreen(
                         lineHeight = (state.fontSizeSp * 1.48f).sp,
                         fontFamily = if (docChameleonTheme == ChameleonThemeType.TERMINAL) JetBrainsMonoFontFamily
                         else MaterialTheme.typography.bodyLarge.fontFamily,
-                        color = if (docChameleonTheme == ChameleonThemeType.TERMINAL) androidx.compose.ui.graphics.Color(0xFFE6EDF3)
+                        color = if (docChameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalBodyFg
                         else MaterialTheme.colorScheme.onSurface
                     ),
                     onTextLayout = { layoutResult = it },

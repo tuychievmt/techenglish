@@ -121,6 +121,7 @@ class AndroidKeystoreTokenStore internal constructor(
         val API_BASE_URL = stringPreferencesKey("api_base_url")
         val OAUTH_PENDING_STATE = stringPreferencesKey("oauth_pending_state")
         val OAUTH_PENDING_PROVIDER = stringPreferencesKey("oauth_pending_provider")
+        val OAUTH_PENDING_CODE_VERIFIER = stringPreferencesKey("oauth_pending_code_verifier")
     }
 
     private val _reauthRequired = MutableStateFlow(false)
@@ -175,18 +176,30 @@ class AndroidKeystoreTokenStore internal constructor(
 
     suspend fun getApiBaseUrl(): String = apiBaseUrlFlow.first()
 
-    suspend fun setApiBaseUrl(url: String) {
+    suspend fun setApiBaseUrl(url: String): Boolean {
         val clean = url.trim().trimEnd('/')
-        val allowLocalCleartext = com.techenglish.app.BuildConfig.DEBUG
-        if (
-            clean.startsWith("https://") ||
-            (allowLocalCleartext && (
-                clean.startsWith("http://10.0.2.2") ||
-                clean.startsWith("http://localhost") ||
-                clean.startsWith("http://127.0.0.1")
-            ))
-        ) {
-            context.tokenDataStore.edit { it[Keys.API_BASE_URL] = clean }
+        if (clean.isBlank()) return false
+
+        val isDebug = com.techenglish.app.BuildConfig.DEBUG
+        val defaultClean = DEFAULT_API_BASE_URL.trim().trimEnd('/')
+        val isAllowed = if (!isDebug) {
+            clean == defaultClean
+        } else {
+            clean.startsWith("https://") || isLocalDebugHost(clean)
+        }
+        if (!isAllowed) return false
+
+        val previous = getApiBaseUrl().trim().trimEnd('/')
+        if (previous != clean) {
+            clearSession()
+        }
+        context.tokenDataStore.edit { it[Keys.API_BASE_URL] = clean }
+        return true
+    }
+
+    private fun isLocalDebugHost(cleanUrl: String): Boolean {
+        return listOf("http://10.0.2.2", "http://localhost", "http://127.0.0.1").any { prefix ->
+            cleanUrl == prefix || cleanUrl.startsWith("$prefix:") || cleanUrl.startsWith("$prefix/")
         }
     }
 
@@ -237,10 +250,19 @@ class AndroidKeystoreTokenStore internal constructor(
         }
     }
 
-    suspend fun savePendingOAuthState(state: String, provider: AuthProvider) {
+    suspend fun savePendingOAuthState(
+        state: String,
+        provider: AuthProvider,
+        codeVerifier: String? = null
+    ) {
         context.tokenDataStore.edit { prefs ->
             prefs[Keys.OAUTH_PENDING_STATE] = state
             prefs[Keys.OAUTH_PENDING_PROVIDER] = provider.name
+            if (!codeVerifier.isNullOrBlank()) {
+                prefs[Keys.OAUTH_PENDING_CODE_VERIFIER] = codeVerifier
+            } else {
+                prefs.remove(Keys.OAUTH_PENDING_CODE_VERIFIER)
+            }
         }
     }
 
@@ -251,6 +273,7 @@ class AndroidKeystoreTokenStore internal constructor(
             val providerRaw = prefs[Keys.OAUTH_PENDING_PROVIDER]
             prefs.remove(Keys.OAUTH_PENDING_STATE)
             prefs.remove(Keys.OAUTH_PENDING_PROVIDER)
+            prefs.remove(Keys.OAUTH_PENDING_CODE_VERIFIER)
             if (!state.isNullOrBlank()) {
                 result = state to AuthProvider.fromRaw(providerRaw ?: "GITHUB")
             }
@@ -277,9 +300,14 @@ class AndroidKeystoreTokenStore internal constructor(
             )
             if (matches) {
                 val providerRaw = prefs[Keys.OAUTH_PENDING_PROVIDER]
+                val codeVerifier = prefs[Keys.OAUTH_PENDING_CODE_VERIFIER]
                 prefs.remove(Keys.OAUTH_PENDING_STATE)
                 prefs.remove(Keys.OAUTH_PENDING_PROVIDER)
-                matchResult = OAuthStateMatchResult.Matched(AuthProvider.fromRaw(providerRaw ?: "GITHUB"))
+                prefs.remove(Keys.OAUTH_PENDING_CODE_VERIFIER)
+                matchResult = OAuthStateMatchResult.Matched(
+                    provider = AuthProvider.fromRaw(providerRaw ?: "GITHUB"),
+                    codeVerifier = codeVerifier
+                )
             } else {
                 matchResult = OAuthStateMatchResult.MISMATCH
             }
@@ -288,7 +316,10 @@ class AndroidKeystoreTokenStore internal constructor(
     }
 
     sealed interface OAuthStateMatchResult {
-        data class Matched(val provider: AuthProvider) : OAuthStateMatchResult
+        data class Matched(
+            val provider: AuthProvider,
+            val codeVerifier: String? = null
+        ) : OAuthStateMatchResult
         data object MISSING : OAuthStateMatchResult
         data object MISMATCH : OAuthStateMatchResult
     }
@@ -303,6 +334,7 @@ class AndroidKeystoreTokenStore internal constructor(
             prefs.remove(Keys.PROVIDER)
             prefs.remove(Keys.OAUTH_PENDING_STATE)
             prefs.remove(Keys.OAUTH_PENDING_PROVIDER)
+            prefs.remove(Keys.OAUTH_PENDING_CODE_VERIFIER)
         }
     }
 

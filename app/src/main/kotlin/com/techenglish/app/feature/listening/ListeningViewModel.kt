@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.listening
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.audio.AudioPlaybackState
@@ -12,17 +13,21 @@ import com.techenglish.domain.usecase.EvaluateListeningAnswerUseCase
 import com.techenglish.domain.usecase.GenerateListeningSessionUseCase
 import com.techenglish.domain.usecase.LogListeningAttemptUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Immutable
 data class ListeningUiState(
     val isLoading: Boolean = true,
     val mode: ListeningMode = ListeningMode.CHOOSE,
     val includePhrases: Boolean = true,
-    val questions: List<ListeningQuestion> = emptyList(),
+    val questions: ImmutableList<ListeningQuestion> = persistentListOf(),
     val currentIndex: Int = 0,
     val selectedOption: String? = null,
     val dictationInput: String = "",
@@ -69,7 +74,7 @@ class ListeningViewModel @Inject constructor(
                 isLoading = false,
                 mode = mode,
                 includePhrases = includePhrases,
-                questions = questions,
+                questions = questions.toImmutableList(),
                 isFinished = questions.isEmpty()
             )
         }

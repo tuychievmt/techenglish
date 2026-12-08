@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.profile
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.audio.TechAudioController
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Immutable
 data class ProfileUiState(
     val settings: UserSettings = UserSettings(),
     val dailyProgress: DailyProgress? = null,

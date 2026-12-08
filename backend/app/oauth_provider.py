@@ -12,8 +12,9 @@ from urllib.parse import urlencode
 
 import httpx
 
-from app.config import is_deployed_env, is_prod_env
-from app.security import hash_action_token
+from app.config import get_public_base_url, is_deployed_env, is_prod_env
+from app.security import hash_action_token, verify_pkce_s256
+from app.version import APP_VERSION
 
 
 @dataclass(frozen=True)
@@ -47,7 +48,13 @@ def compute_pkce_s256_challenge(code_verifier: str) -> str:
 
 
 def get_allowed_redirect_uris() -> Set[str]:
-    base = {"techenglish://auth/callback"}
+    base = {
+        "techenglish://auth/callback",
+        "https://techenglish-trwk.onrender.com/auth/callback",
+    }
+    public_base = get_public_base_url()
+    if public_base:
+        base.add(f"{public_base}/auth/callback")
     extra = os.getenv("OAUTH_ALLOWED_REDIRECT_URIS", "").strip()
     if extra:
         for item in extra.split(","):
@@ -123,7 +130,7 @@ class HttpOAuthProviderClient:
             if prov == "GITHUB":
                 tok = http.post(
                     "https://github.com/login/oauth/access_token",
-                    headers={"Accept": "application/json", "User-Agent": "TechEnglish-API/3.1"},
+                    headers={"Accept": "application/json", "User-Agent": f"TechEnglish-API/{APP_VERSION}"},
                     data={
                         "client_id": client_id,
                         "client_secret": client_secret,
@@ -143,7 +150,7 @@ class HttpOAuthProviderClient:
                 auth_headers = {
                     "Authorization": f"Bearer {access_token}",
                     "Accept": "application/vnd.github+json",
-                    "User-Agent": "TechEnglish-API/3.1",
+                    "User-Agent": f"TechEnglish-API/{APP_VERSION}",
                     "X-GitHub-Api-Version": "2022-11-28",
                 }
                 profile = http.get("https://api.github.com/user", headers=auth_headers)
@@ -366,6 +373,7 @@ class OAuthFlowStore:
         provider: str,
         redirect_uri: str,
         client_state: Optional[str] = None,
+        client_code_challenge: Optional[str] = None,
     ) -> tuple[str, str, str]:
         now = int(time.time() * 1000)
         state = secrets.token_urlsafe(32)
@@ -376,6 +384,7 @@ class OAuthFlowStore:
             "code_verifier": code_verifier,
             "redirect_uri": redirect_uri,
             "client_state": client_state,
+            "client_code_challenge": client_code_challenge,
             "expires_at_ms": now + self.STATE_TTL_MS,
         }
         self._redis().set(
@@ -394,12 +403,17 @@ class OAuthFlowStore:
             return None
         return record
 
-    def issue_ticket(self, user_id: str) -> str:
+    def issue_ticket(
+        self,
+        user_id: str,
+        client_code_challenge: Optional[str] = None,
+    ) -> str:
         now = int(time.time() * 1000)
         raw_ticket = secrets.token_urlsafe(32)
         ticket_hash = hash_action_token(raw_ticket)
         record = {
             "user_id": user_id,
+            "client_code_challenge": client_code_challenge,
             "expires_at_ms": now + self.TICKET_TTL_MS,
         }
         self._redis().set(
@@ -409,7 +423,11 @@ class OAuthFlowStore:
         )
         return raw_ticket
 
-    def consume_ticket(self, raw_ticket: str) -> Optional[str]:
+    def consume_ticket(
+        self,
+        raw_ticket: str,
+        code_verifier: Optional[str] = None,
+    ) -> Optional[str]:
         if not raw_ticket:
             return None
         ticket_hash = hash_action_token(raw_ticket.strip())
@@ -419,6 +437,10 @@ class OAuthFlowStore:
         now = int(time.time() * 1000)
         if now > int(record.get("expires_at_ms", 0)):
             return None
+        expected_challenge = record.get("client_code_challenge")
+        if expected_challenge:
+            if not code_verifier or not verify_pkce_s256(code_verifier.strip(), str(expected_challenge)):
+                return None
         return str(record["user_id"])
 
 

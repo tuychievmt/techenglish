@@ -33,7 +33,7 @@ SCHEMA_PATH = (
     / "app"
     / "schemas"
     / "com.techenglish.app.core.database.TechEnglishDatabase"
-    / "6.json"
+    / "7.json"
 )
 OUTPUT_DB = ROOT / "content_pack" / "src" / "main" / "assets" / "databases" / "tech_english.db"
 
@@ -143,8 +143,8 @@ def build_database() -> None:
                 category_id, language_id, term, transcription, translation,
                 example, explanation_ru, is_favorite, is_custom,
                 repetitions, ease_factor, interval_days, next_review_at,
-                normalized_search
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 2.5, 0, 0, ?);
+                normalized_search, srs_updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 2.5, 0, 0, ?, 0);
             """,
             [
                 (

@@ -79,7 +79,7 @@ fun AgeGate16PlusScreen(
                 Box(contentAlignment = Alignment.Center) {
                     CodeSlashEmblem(
                         startColor = if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                        endColor = if (isDark) TechColors.Violet else Color(0xFF4338CA),
+                        endColor = if (isDark) TechColors.Violet else TechColors.IndigoDeep,
                         modifier = Modifier.size(40.dp)
                     )
                 }

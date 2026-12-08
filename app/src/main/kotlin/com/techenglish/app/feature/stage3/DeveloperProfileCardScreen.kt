@@ -298,7 +298,7 @@ fun DeveloperProfileCardScreen(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = badgeIconFor(badge.iconKey),
-                                    contentDescription = null,
+                                    contentDescription = badge.titleRu,
                                     tint = if (badge.isUnlocked) TechColors.EmeraldDark
                                     else MaterialTheme.colorScheme.onSurfaceVariant
                                 )

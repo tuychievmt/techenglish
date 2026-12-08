@@ -70,7 +70,8 @@ class ReviewWordUseCase @Inject constructor(
             repetitions = result.repetitions,
             easeFactor = result.easeFactor,
             intervalDays = result.intervalDays,
-            nextReviewAt = result.nextReviewAt
+            nextReviewAt = result.nextReviewAt,
+            srsUpdatedAt = nowMillis
         )
         val xpEarned = if (quality.isCorrect) XP_FLASHCARD_CORRECT else XP_FLASHCARD_RETRY
         studyLogRepository.insertLog(
@@ -199,7 +200,8 @@ class AddWordFromDocUseCase @Inject constructor(
         transcription: String = "",
         example: String = "",
         explanationRu: String = "",
-        languageId: Int? = null
+        languageId: Int? = null,
+        nowMillis: Long = System.currentTimeMillis()
     ): Result<Long> {
         val cleanTerm = term.trim()
         if (cleanTerm.isEmpty()) {
@@ -214,7 +216,8 @@ class AddWordFromDocUseCase @Inject constructor(
                 repetitions = existing.repetitions,
                 easeFactor = existing.easeFactor,
                 intervalDays = existing.intervalDays,
-                nextReviewAt = 0L
+                nextReviewAt = 0L,
+                srsUpdatedAt = nowMillis
             )
             return Result.success(existing.id.toLong())
         }

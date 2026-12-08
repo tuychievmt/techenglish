@@ -47,77 +47,146 @@ def _register(email: str, username: str):
     return d["user_id"], {"Authorization": f"Bearer {d['access_token']}"}
 
 
+def _clear_ai_rpm(user_id: str) -> None:
+    try:
+        from app.redis_client import get_redis_client
+
+        get_redis_client().delete(f"ai_rpm:{user_id}")
+    except Exception:
+        pass
+    from app.routers.ai import _AI_MEM_LOCK, _AI_MEM_RPM
+
+    with _AI_MEM_LOCK:
+        _AI_MEM_RPM.pop(user_id, None)
+
+
 def test_ai_proxy_consent_pii_scrubbing_and_daily_rate_limit():
-    _, hdr = _register("ai_user@dev.test", "ai_dev_user")
+    from app.ai_proxy import clear_ai_cache, get_gemini_client
 
-    # 1. Reject without explicit consent (ФТ-8.3)
-    no_consent = client.post(
-        "/v1/ai/interview",
-        headers=hdr,
-        json={
-            "role": "backend",
-            "level": "middle",
-            "user_answer_text": "We use idempotency keys for payment retries.",
-            "consent_accepted": False,
-        },
-    )
-    assert no_consent.status_code == 400
+    clear_ai_cache()
+    uid, hdr = _register("ai_user@dev.test", "ai_dev_user")
 
-    # 2. Succeed with consent, scrub PII, never store audio
-    ok = client.post(
-        "/v1/ai/interview",
-        headers=hdr,
-        json={
-            "role": "backend",
-            "level": "senior",
-            "user_answer_text": "I am @ai_dev_user (ai_user@dev.test) and I use idempotency keys and backoff retries.",
-            "consent_accepted": True,
-        },
-    )
-    assert ok.status_code == 200, ok.text
-    body = ok.json()
-    assert body["pii_scrubbed"] is True
-    assert body["audio_stored"] is False
-    assert "ai_user@dev.test" not in body["improved_answer_en"]
-    assert body["remaining_daily_quota"] == MAX_AI_REQUESTS_PER_DAY - 1
+    class QuotaGeminiClient:
+        model = "gemini-2.0-flash"
 
-    # 3. Code / PR Reviewer proxy (ФТ-8.2)
-    rev = client.post(
-        "/v1/ai/code-review",
-        headers=hdr,
-        json={
-            "draft_text": "This is wrong, fix this loop immediately.",
-            "context": "github_pr",
-            "consent_accepted": True,
-        },
-    )
-    assert rev.status_code == 200
-    assert rev.json()["remaining_daily_quota"] == MAX_AI_REQUESTS_PER_DAY - 2
+        def __init__(self) -> None:
+            self.fail = False
 
-    # 4. Exhaust daily quota -> 429 Too Many Requests
-    for _ in range(MAX_AI_REQUESTS_PER_DAY - 2):
-        r = client.post(
+        async def generate_json(self, prompt: str, response_schema: dict) -> dict:
+            if self.fail:
+                raise RuntimeError("Upstream Gemini temporarily down")
+            if "tone_assessment_ru" in str(response_schema):
+                return {
+                    "tone_assessment_ru": "Вежливый комментарий.",
+                    "improved_english_text": "Could we extract this into a helper?",
+                    "key_suggestions_ru": ["Смягчите формулировку."],
+                }
+            return {
+                "english_score": 90,
+                "technical_score": 92,
+                "feedback_ru": "Отличный ответ.",
+                "improved_answer_en": "We enforce idempotency keys and exponential backoff retries.",
+                "next_question_en": "How do you store idempotency keys?",
+            }
+
+    gemini = QuotaGeminiClient()
+    app.dependency_overrides[get_gemini_client] = lambda: gemini
+    try:
+        # 1. Reject without explicit consent (ФТ-8.3)
+        no_consent = client.post(
+            "/v1/ai/interview",
+            headers=hdr,
+            json={
+                "role": "backend",
+                "level": "middle",
+                "user_answer_text": "We use idempotency keys for payment retries.",
+                "consent_accepted": False,
+            },
+        )
+        assert no_consent.status_code == 400
+
+        # 2. Succeed with consent, scrub PII, never store audio (consumes 1 quota)
+        ok = client.post(
+            "/v1/ai/interview",
+            headers=hdr,
+            json={
+                "role": "backend",
+                "level": "senior",
+                "user_answer_text": "I am @ai_dev_user (ai_user@dev.test) and I use idempotency keys and backoff retries.",
+                "consent_accepted": True,
+            },
+        )
+        assert ok.status_code == 200, ok.text
+        body = ok.json()
+        assert body["pii_scrubbed"] is True
+        assert body["audio_stored"] is False
+        assert "ai_user@dev.test" not in body["improved_answer_en"]
+        assert body["remaining_daily_quota"] == MAX_AI_REQUESTS_PER_DAY - 1
+
+        # 3. Fallback refunds quota rather than consuming daily quota
+        gemini.fail = True
+        fb = client.post(
+            "/v1/ai/interview",
+            headers=hdr,
+            json={
+                "role": "backend",
+                "level": "senior",
+                "user_answer_text": "Unique fallback answer for refund verification.",
+                "consent_accepted": True,
+            },
+        )
+        assert fb.status_code == 200, fb.text
+        assert fb.json()["is_fallback"] is True
+        assert fb.json()["remaining_daily_quota"] == MAX_AI_REQUESTS_PER_DAY - 1
+        gemini.fail = False
+
+        # 4. Code / PR Reviewer proxy (ФТ-8.2)
+        rev = client.post(
             "/v1/ai/code-review",
             headers=hdr,
-            json={"draft_text": "Could we extract this into a helper?", "consent_accepted": True},
+            json={
+                "draft_text": "This is wrong, fix this loop immediately.",
+                "context": "github_pr",
+                "consent_accepted": True,
+            },
         )
-        assert r.status_code == 200
+        assert rev.status_code == 200
+        assert rev.json()["remaining_daily_quota"] == MAX_AI_REQUESTS_PER_DAY - 2
 
-    over_limit = client.post(
-        "/v1/ai/interview",
-        headers=hdr,
-        json={
-            "role": "android",
-            "level": "middle",
-            "user_answer_text": "Structured concurrency binds child coroutines to a scope.",
-            "consent_accepted": True,
-        },
-    )
-    assert over_limit.status_code == 429
+        # 5. Exhaust daily quota -> 429 Too Many Requests (clear per-min bucket between calls)
+        for i in range(MAX_AI_REQUESTS_PER_DAY - 2):
+            _clear_ai_rpm(uid)
+            r = client.post(
+                "/v1/ai/code-review",
+                headers=hdr,
+                json={"draft_text": f"Could we extract helper #{i}?", "consent_accepted": True},
+            )
+            assert r.status_code == 200, r.text
+
+        _clear_ai_rpm(uid)
+        over_limit = client.post(
+            "/v1/ai/interview",
+            headers=hdr,
+            json={
+                "role": "android",
+                "level": "middle",
+                "user_answer_text": "Structured concurrency binds child coroutines to a scope.",
+                "consent_accepted": True,
+            },
+        )
+        assert over_limit.status_code == 429
+    finally:
+        app.dependency_overrides.pop(get_gemini_client, None)
 
 
 def test_squads_5_to_10_bounds_weekly_goal_and_non_ranked_multiplier():
-    users = [_register(f"sq{i}@dev.test", f"squad_dev_{i}") for i in range(11)]
+    from app.deps import _AUTH_RATE_BUCKETS
+
+    users = []
+    for i in range(11):
+        if i == 10:
+            _AUTH_RATE_BUCKETS.clear()
+        users.append(_register(f"sq{i}@dev.test", f"squad_dev_{i}"))
     leader_id, leader_hdr = users[0]
 
     sq = client.post("/v1/squads", headers=leader_hdr, json={"name": "Kotlin Guild", "weekly_goal_xp": 500})

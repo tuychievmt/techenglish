@@ -124,7 +124,23 @@ class VocabularyRepositoryImpl @Inject constructor(
         easeFactor: Float,
         intervalDays: Int,
         nextReviewAt: Long
-    ) = wordDao.updateSrsState(wordId, repetitions, easeFactor, intervalDays, nextReviewAt)
+    ) = updateSrsState(
+        wordId = wordId,
+        repetitions = repetitions,
+        easeFactor = easeFactor,
+        intervalDays = intervalDays,
+        nextReviewAt = nextReviewAt,
+        srsUpdatedAt = System.currentTimeMillis()
+    )
+
+    override suspend fun updateSrsState(
+        wordId: Int,
+        repetitions: Int,
+        easeFactor: Float,
+        intervalDays: Int,
+        nextReviewAt: Long,
+        srsUpdatedAt: Long
+    ) = wordDao.updateSrsState(wordId, repetitions, easeFactor, intervalDays, nextReviewAt, srsUpdatedAt)
 
     override suspend fun setFavorite(wordId: Int, isFavorite: Boolean) =
         wordDao.updateFavorite(wordId, isFavorite)
@@ -232,7 +248,8 @@ class StudyLogRepositoryImpl @Inject constructor(
                 eventType = eventType.name,
                 payloadJson = payload,
                 createdAt = log.timestamp,
-                syncStatus = "PENDING"
+                syncStatus = "PENDING",
+                sessionDurationMs = log.sessionDurationMs
             )
         )
         return insertedId

@@ -240,6 +240,7 @@ class AcademicDictionaryViewModel @Inject constructor(
 
 // ==================== 2. ACADEMIC TERM DETAIL VIEWMODEL ====================
 
+@Immutable
 data class AcademicTermDetailUiState(
     val isLoading: Boolean = true,
     val detail: AcademicTermDetail? = null,
@@ -348,14 +349,15 @@ enum class AcademicPracticeFormat(val labelRu: String) {
     DEFINITION_QUIZ("Тест определений")
 }
 
+@Immutable
 data class AcademicSrsUiState(
     val isLoading: Boolean = true,
     val mode: AcademicSrsMode = AcademicSrsMode.ACADEMIC_VOCABULARY,
     val format: AcademicPracticeFormat = AcademicPracticeFormat.SM2_CARDS,
-    val deck: List<AcademicTerm> = emptyList(),
+    val deck: ImmutableList<AcademicTerm> = persistentListOf(),
     val currentIndex: Int = 0,
     val isFlipped: Boolean = false,
-    val quizOptions: List<String> = emptyList(),
+    val quizOptions: ImmutableList<String> = persistentListOf(),
     val selectedQuizOption: String? = null,
     val intervalPreviews: Map<ReviewQuality, Int> = emptyMap(),
     val reviewedCount: Int = 0,
@@ -394,7 +396,7 @@ class AcademicSrsViewModel @Inject constructor(
             format = format,
             isFlipped = false,
             selectedQuizOption = null,
-            quizOptions = if (term != null) buildQuizOptions(term, current.deck) else emptyList()
+            quizOptions = if (term != null) buildQuizOptions(term, current.deck) else persistentListOf()
         )
     }
 
@@ -413,10 +415,10 @@ class AcademicSrsViewModel @Inject constructor(
                 isLoading = false,
                 mode = mode,
                 format = format,
-                deck = deck,
+                deck = deck.toImmutableList(),
                 currentIndex = 0,
                 isFlipped = false,
-                quizOptions = if (first != null) buildQuizOptions(first, deck, lang) else emptyList(),
+                quizOptions = if (first != null) buildQuizOptions(first, deck, lang) else persistentListOf(),
                 intervalPreviews = first?.let { reviewTerm.previewIntervals(it) }.orEmpty(),
                 isSessionFinished = deck.isEmpty(),
                 translationLanguage = lang
@@ -468,7 +470,7 @@ class AcademicSrsViewModel @Inject constructor(
         _uiState.value = state.copy(
             currentIndex = nextIdx,
             selectedQuizOption = null,
-            quizOptions = if (nextTerm != null) buildQuizOptions(nextTerm, state.deck) else emptyList(),
+            quizOptions = if (nextTerm != null) buildQuizOptions(nextTerm, state.deck) else persistentListOf(),
             intervalPreviews = nextTerm?.let { reviewTerm.previewIntervals(it) }.orEmpty(),
             isSessionFinished = nextIdx >= state.deck.size
         )
@@ -482,7 +484,7 @@ class AcademicSrsViewModel @Inject constructor(
             currentIndex = nextIdx,
             isFlipped = false,
             selectedQuizOption = null,
-            quizOptions = if (nextTerm != null) buildQuizOptions(nextTerm, state.deck) else emptyList(),
+            quizOptions = if (nextTerm != null) buildQuizOptions(nextTerm, state.deck) else persistentListOf(),
             intervalPreviews = nextTerm?.let { reviewTerm.previewIntervals(it) }.orEmpty(),
             reviewedCount = state.reviewedCount + 1,
             correctCount = state.correctCount + if (isCorrect) 1 else 0,
@@ -496,14 +498,14 @@ class AcademicSrsViewModel @Inject constructor(
         target: AcademicTerm,
         pool: List<AcademicTerm>,
         language: TranslationLanguage = _uiState.value.translationLanguage
-    ): List<String> {
+    ): ImmutableList<String> {
         val correct = "${target.term} — ${target.displayTranslation(language)}"
         val distractors = pool
             .filter { it.id != target.id }
             .shuffled()
             .take(3)
             .map { "${it.term} — ${it.displayTranslation(language)}" }
-        return (distractors + correct).shuffled()
+        return (distractors + correct).shuffled().toImmutableList()
     }
 
     fun speak(text: String) {

@@ -1,0 +1,2895 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-code-theme="calm" data-platform="ios">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TechEnglish v2 — Liquid Glass iOS + Tactile EdTech</title>
+
+  <!-- Inter (кириллица, таджикский ғ, ӣ, қ, ӯ, ҳ, ҷ, IPA) + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       1. ДИЗАЙН-ТОКЕНЫ: LIQUID GLASS iOS 18/26 + TACTILE EDTECH (WCAG AA)
+       ========================================================================= */
+    :root,
+    [data-theme="dark"] {
+      --workspace-bg: #05080D;
+      --workspace-panel: #0D121B;
+      --canvas: #0A0F16;
+      --card: rgba(24, 33, 46, 0.72);
+      --card-solid: #16202D;
+      --elevated: rgba(34, 46, 62, 0.78);
+      --glass-dock: rgba(20, 28, 40, 0.76);
+      --glass-bar: rgba(10, 15, 22, 0.72);
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --specular: rgba(255, 255, 255, 0.14);
+
+      --text-primary: #F4F8FC;
+      --text-secondary: #9BB0C6;
+      --text-muted: #6C8198;
+
+      /* Акцентная палитра + объёмные нижние грани (3D Mechanical Keys) */
+      --green: #22C55E;
+      --green-lip: #15803D;
+      --green-glow: rgba(34, 197, 94, 0.30);
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --green-ink: #032210;
+
+      --cyan: #38BDF8;
+      --cyan-lip: #0284C7;
+      --cyan-glow: rgba(56, 189, 248, 0.28);
+      --cyan-soft: rgba(56, 189, 248, 0.15);
+      --cyan-ink: #041F30;
+
+      --amber: #F59E0B;
+      --amber-lip: #B45309;
+      --amber-glow: rgba(245, 158, 11, 0.28);
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --amber-ink: #381802;
+
+      --violet: #A78BFA;
+      --violet-btn: #8B5CF6;
+      --violet-lip: #6D28D9;
+      --violet-glow: rgba(139, 92, 246, 0.32);
+      --violet-soft: rgba(139, 92, 246, 0.18);
+      --violet-ink: #FFFFFF;
+
+      --rose: #FB7185;
+      --rose-btn: #F43F5E;
+      --rose-lip: #BE123C;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --rose-ink: #FFFFFF;
+
+      --key-surface: rgba(28, 39, 53, 0.86);
+      --key-lip: #090E14;
+      --key-border: rgba(255, 255, 255, 0.13);
+
+      --bezel: #181E28;
+      --bezel-ring: rgba(255, 255, 255, 0.15);
+      --sheet-backdrop: rgba(3, 6, 11, 0.65);
+      --shimmer-a: rgba(255, 255, 255, 0.04);
+      --shimmer-b: rgba(255, 255, 255, 0.12);
+      --kbd-bg: rgba(18, 25, 35, 0.94);
+      --kbd-key: #2B394B;
+      --kbd-key-alt: #1C2634;
+      --feedback-ok-bg: rgba(14, 38, 28, 0.95);
+      --feedback-err-bg: rgba(46, 18, 28, 0.95);
+      --toast-bg: rgba(20, 29, 41, 0.92);
+      --toast-text: #F4F8FC;
+      --ambient-opacity: 0.24;
+
+      --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --ios-bounce: cubic-bezier(0.22, 1.32, 0.36, 1);
+    }
+
+    [data-theme="light"] {
+      --workspace-bg: #DCE3EE;
+      --workspace-panel: #FFFFFF;
+      --canvas: #F2F5F9;
+      --card: rgba(255, 255, 255, 0.82);
+      --card-solid: #FFFFFF;
+      --elevated: rgba(235, 240, 247, 0.88);
+      --glass-dock: rgba(255, 255, 255, 0.82);
+      --glass-bar: rgba(242, 245, 249, 0.78);
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --specular: rgba(255, 255, 255, 0.95);
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+
+      /* WCAG AA >= 4.5:1 */
+      --green: #22C55E;
+      --green-lip: #15803D;
+      --green-glow: rgba(34, 197, 94, 0.24);
+      --green-soft: rgba(34, 197, 94, 0.13);
+      --green-ink: #032210;
+
+      --cyan: #0284C7;
+      --cyan-lip: #0369A1;
+      --cyan-glow: rgba(2, 132, 199, 0.22);
+      --cyan-soft: rgba(2, 132, 199, 0.11);
+      --cyan-ink: #FFFFFF;
+
+      --amber: #D97706;
+      --amber-lip: #92400E;
+      --amber-glow: rgba(217, 119, 6, 0.22);
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --amber-ink: #FFFFFF;
+
+      --violet: #7C3AED;
+      --violet-btn: #7C3AED;
+      --violet-lip: #5B21B6;
+      --violet-glow: rgba(124, 58, 237, 0.24);
+      --violet-soft: rgba(124, 58, 237, 0.11);
+      --violet-ink: #FFFFFF;
+
+      --rose: #E11D48;
+      --rose-btn: #E11D48;
+      --rose-lip: #9F1239;
+      --rose-soft: rgba(225, 29, 72, 0.11);
+      --rose-ink: #FFFFFF;
+
+      --key-surface: rgba(255, 255, 255, 0.95);
+      --key-lip: #CBD5E1;
+      --key-border: rgba(15, 23, 42, 0.11);
+
+      --bezel: #1B222C;
+      --bezel-ring: rgba(15, 23, 42, 0.18);
+      --sheet-backdrop: rgba(15, 23, 42, 0.36);
+      --shimmer-a: rgba(15, 23, 42, 0.05);
+      --shimmer-b: rgba(15, 23, 42, 0.11);
+      --kbd-bg: rgba(212, 219, 229, 0.95);
+      --kbd-key: #FFFFFF;
+      --kbd-key-alt: #C5CEDB;
+      --feedback-ok-bg: rgba(235, 252, 242, 0.96);
+      --feedback-err-bg: rgba(255, 237, 241, 0.96);
+      --toast-bg: rgba(15, 23, 42, 0.92);
+      --toast-text: #FFFFFF;
+      --ambient-opacity: 0.14;
+    }
+
+    /* =========================================================================
+       2. НЕЗАВИСИМЫЕ IDE-ТЕМЫ БЛОКОВ КОДА
+       ========================================================================= */
+    [data-theme="dark"][data-code-theme="calm"] {
+      --code-bg: #0B1016; --code-border: rgba(255,255,255,0.09); --code-active: rgba(56, 189, 248, 0.16);
+      --code-gutter: #55677D; --code-text: #E6EDF3;
+      --syn-kw: #C084FC; --syn-fn: #38BDF8; --syn-str: #4ADE80; --syn-type: #FBBF24; --syn-com: #64748B; --syn-num: #FB7185;
+    }
+    [data-theme="light"][data-code-theme="calm"] {
+      --code-bg: #F8FAFC; --code-border: #DCE3ED; --code-active: rgba(2, 132, 199, 0.11);
+      --code-gutter: #94A3B8; --code-text: #0F172A;
+      --syn-kw: #7C3AED; --syn-fn: #0284C7; --syn-str: #15803D; --syn-type: #B45309; --syn-com: #64748B; --syn-num: #E11D48;
+    }
+    [data-code-theme="tokyo"] {
+      --code-bg: #1A1B26; --code-border: #2A2F45; --code-active: rgba(122, 162, 247, 0.18);
+      --code-gutter: #565F89; --code-text: #C0CAF5;
+      --syn-kw: #BB9AF7; --syn-fn: #7AA2F7; --syn-str: #9ECE6A; --syn-type: #2AC3DE; --syn-com: #565F89; --syn-num: #FF9E64;
+    }
+    [data-code-theme="dracula"] {
+      --code-bg: #21222C; --code-border: #36394B; --code-active: rgba(189, 147, 249, 0.18);
+      --code-gutter: #6272A4; --code-text: #F8F8F2;
+      --syn-kw: #FF79C6; --syn-fn: #50FA7B; --syn-str: #F1FA8C; --syn-type: #8BE9FD; --syn-com: #6272A4; --syn-num: #BD93F9;
+    }
+    [data-code-theme="nord"] {
+      --code-bg: #242933; --code-border: #3B4252; --code-active: rgba(136, 192, 208, 0.18);
+      --code-gutter: #616E88; --code-text: #ECEFF4;
+      --syn-kw: #81A1C1; --syn-fn: #88C0D0; --syn-str: #A3BE8C; --syn-type: #EBCB8B; --syn-com: #616E88; --syn-num: #B48EAD;
+    }
+
+    /* =========================================================================
+       3. БАЗА, ТИПОГРАФИКА И LAYOUT
+       ========================================================================= */
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      background: var(--workspace-bg);
+      color: var(--text-primary);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select { font-family: inherit; color: inherit; border: none; background: none; }
+    button { cursor: pointer; }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .no-scroll::-webkit-scrollbar { display: none; }
+    .no-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    .thin-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    /* =========================================================================
+       4. РАБОЧАЯ ОБЛАСТЬ, ПАНЕЛЬ РЕВЬЮ И КОРПУС СМАРТФОНА
+       ========================================================================= */
+    .workspace { display: flex; width: 100vw; height: 100vh; overflow: hidden; }
+
+    .review-panel {
+      width: 330px; min-width: 330px;
+      background: var(--workspace-panel);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 50;
+      transition: margin-left 0.34s var(--ios-spring), transform 0.34s var(--ios-spring);
+    }
+    .review-panel.collapsed { margin-left: -330px; }
+
+    .review-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .review-scroll {
+      flex: 1; overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
+    .review-section-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 8px;
+    }
+
+    /* Нативный iOS Segmented Control */
+    .seg-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 3.5px; border-radius: 13px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+    .seg-btn {
+      padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.22s var(--ios-spring);
+    }
+    .seg-btn.active {
+      background: var(--card-solid); color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), inset 0 1px 0 var(--specular);
+      border: 1px solid var(--border-strong);
+    }
+
+    .stress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stress-btn {
+      padding: 8px 10px; border-radius: 12px; font-size: 11.5px; font-weight: 600;
+      text-align: left; background: var(--canvas); color: var(--text-secondary);
+      border: 1px solid var(--border); transition: all 0.18s var(--ios-spring);
+    }
+    .stress-btn.active { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan); }
+    .stress-btn.full { grid-column: 1 / -1; }
+
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .quick-chip {
+      padding: 6px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--canvas); color: var(--text-secondary);
+      border: 1px solid var(--border); transition: all 0.14s ease;
+    }
+    .quick-chip:hover { border-color: var(--cyan); color: var(--text-primary); }
+    .quick-chip.active { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+
+    .stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 16px; position: relative; overflow: hidden;
+      background:
+        radial-gradient(600px circle at 50% 15%, rgba(56, 189, 248, 0.08), transparent 65%),
+        var(--workspace-bg);
+    }
+
+    .reopen-panel-btn {
+      position: fixed; top: 16px; left: 16px; z-index: 40;
+      padding: 10px 14px; border-radius: 14px;
+      background: var(--card-solid); color: var(--text-primary);
+      border: 1px solid var(--border-strong); font-size: 12.5px; font-weight: 600;
+      display: none; align-items: center; gap: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+    .reopen-panel-btn.visible { display: inline-flex; }
+
+    .phone-frame {
+      width: 393px;
+      height: min(852px, calc(100vh - 28px));
+      background: #000;
+      border-radius: 52px;
+      border: 9px solid var(--bezel);
+      box-shadow:
+        0 0 0 1px var(--bezel-ring),
+        0 38px 100px rgba(0, 0, 0, 0.56);
+      position: relative; overflow: hidden; flex-shrink: 0;
+      transition: width 0.36s var(--ios-spring), border-radius 0.36s var(--ios-spring);
+    }
+    .phone-frame.w360 { width: 360px; border-radius: 34px; }
+
+    .phone-screen {
+      position: absolute; inset: 0;
+      background: var(--canvas);
+      display: flex; flex-direction: column; overflow: hidden;
+      transform-origin: center top;
+      transition: transform 0.4s var(--ios-spring), border-radius 0.4s var(--ios-spring), filter 0.36s ease;
+    }
+    .phone-screen.sheet-behind {
+      transform: scale(0.93) translateY(10px);
+      border-radius: 26px;
+      filter: brightness(0.68);
+      pointer-events: none;
+    }
+
+    /* Ambient Mesh Glow (живой iOS-фон, меняет цвет по контексту экрана) */
+    .ambient-orb {
+      position: absolute; top: -85px; left: 50%; transform: translateX(-50%);
+      width: 360px; height: 240px; border-radius: 50%;
+      filter: blur(64px);
+      opacity: var(--ambient-opacity);
+      pointer-events: none; z-index: 0;
+      transition: background 0.6s ease;
+    }
+    .ambient-path { background: radial-gradient(circle, #22C55E 0%, #38BDF8 65%, transparent 100%); }
+    .ambient-dict { background: radial-gradient(circle, #38BDF8 0%, #0EA5E9 65%, transparent 100%); }
+    .ambient-prac { background: radial-gradient(circle, #0EA5E9 0%, #8B5CF6 65%, transparent 100%); }
+    .ambient-arena { background: radial-gradient(circle, #F59E0B 0%, #F43F5E 65%, transparent 100%); }
+    .ambient-ai { background: radial-gradient(circle, #8B5CF6 0%, #38BDF8 65%, transparent 100%); }
+
+    .mobile-menu-btn { display: none; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.58); z-index: 45; display: none; }
+    .drawer-backdrop.open { display: block; }
+
+    @media (max-width: 860px) {
+      .review-panel {
+        position: fixed; top: 0; left: 0; bottom: 0;
+        width: min(330px, 88vw); min-width: 0;
+        transform: translateX(-100%); margin-left: 0 !important;
+        box-shadow: 18px 0 48px rgba(0, 0, 0, 0.5);
+      }
+      .review-panel.mobile-open { transform: translateX(0); }
+      .stage { padding: 0; }
+      .phone-frame, .phone-frame.w360 {
+        width: 100vw; height: 100vh; height: 100dvh;
+        border-radius: 0; border: none; box-shadow: none;
+      }
+      .reopen-panel-btn { display: none !important; }
+      .mobile-menu-btn { display: inline-flex; }
+    }
+
+    /* =========================================================================
+       5. STATUS BAR, LARGE TITLE COLLAPSE, FLOATING LIQUID DOCK И HOME BAR
+       ========================================================================= */
+    .status-bar {
+      height: 46px; padding: 0 22px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: relative; z-index: 42; flex-shrink: 0; user-select: none;
+    }
+    .w360 .status-bar { height: 34px; padding: 0 16px; }
+    .status-time { font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; }
+    .status-icons { display: flex; align-items: center; gap: 6px; }
+
+    .dynamic-island {
+      position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+      height: 28px; min-width: 96px; max-width: 196px;
+      padding: 0 11px; border-radius: 999px;
+      background: #05070B; color: #F0F6FC;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden;
+      z-index: 48;
+      transition: all 0.36s var(--ios-spring);
+    }
+    .dynamic-island.expanded { height: 32px; min-width: 164px; padding: 0 12px; }
+    .w360 .dynamic-island { display: none; }
+
+    .android-cam {
+      display: none; position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+      width: 14px; height: 14px; border-radius: 50%; background: #05070B;
+      border: 1.5px solid rgba(255,255,255,0.12); z-index: 48;
+    }
+    .w360 .android-cam { display: block; }
+
+    .android-status-pill {
+      display: none; font-size: 10.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--amber-soft); color: var(--amber);
+    }
+    .w360 .android-status-pill.active { display: inline-flex; align-items: center; gap: 4px; }
+
+    /* In-App Glass Toast */
+    .app-toast {
+      position: absolute; left: 50%; top: 98px;
+      transform: translateX(-50%) translateY(-14px) scale(0.95);
+      max-width: calc(100% - 32px);
+      padding: 9px 15px; border-radius: 999px;
+      background: var(--toast-bg); color: var(--toast-text);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.12);
+      -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+      font-size: 12.5px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      opacity: 0; pointer-events: none; z-index: 60;
+      transition: transform 0.3s var(--ios-spring), opacity 0.22s ease;
+    }
+    .w360 .app-toast { top: 86px; }
+    .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+    /* Липкий Frosted Glass Top Bar с реакцией на скролл (iOS Large Title) */
+    .top-bar {
+      min-height: 52px; padding: 6px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: transparent;
+      border-bottom: 1px solid transparent;
+      flex-shrink: 0; z-index: 30;
+      transition: background 0.22s ease, border-color 0.22s ease, backdrop-filter 0.22s ease;
+    }
+    .top-bar.scrolled {
+      background: var(--glass-bar);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      backdrop-filter: blur(26px) saturate(190%);
+      border-bottom-color: var(--border);
+    }
+    .top-bar.hidden { display: none; }
+
+    .top-bar-compact-title {
+      font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em;
+      opacity: 0; transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s var(--ios-spring);
+    }
+    .top-bar.scrolled .top-bar-compact-title { opacity: 1; transform: translateY(0); }
+
+    .ios-large-title {
+      font-size: 27px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.12;
+      margin: 2px 0 0;
+    }
+
+    .viewport {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      position: relative; display: flex; flex-direction: column; z-index: 2;
+    }
+    .viewport.with-dock-pad { padding-bottom: 92px; }
+
+    /* ПЛАВАЮЩИЙ LIQUID GLASS CAPSULE DOCK (iOS 26 / Modern Floating Tab Bar) */
+    .dock-wrapper {
+      position: absolute; left: 14px; right: 14px; bottom: 16px;
+      z-index: 35; pointer-events: none;
+      transition: transform 0.34s var(--ios-spring), opacity 0.24s ease;
+    }
+    .w360 .dock-wrapper { left: 10px; right: 10px; bottom: 10px; }
+    .dock-wrapper.hidden,
+    .dock-wrapper.ime-hidden {
+      transform: translateY(120%); opacity: 0; pointer-events: none;
+    }
+
+    .floating-dock {
+      pointer-events: auto;
+      height: 62px; padding: 5px;
+      border-radius: 32px;
+      background: var(--glass-dock);
+      -webkit-backdrop-filter: blur(30px) saturate(210%);
+      backdrop-filter: blur(30px) saturate(210%);
+      border: 1px solid var(--border-strong);
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 var(--specular);
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      position: relative; overflow: hidden;
+    }
+
+    /* Скользящая стеклянная пилюля активного таба */
+    .dock-pill {
+      position: absolute; top: 5px; bottom: 5px; left: 5px;
+      width: calc((100% - 10px) / 5);
+      border-radius: 26px;
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 var(--specular), 0 4px 12px rgba(0, 0, 0, 0.16);
+      transition: transform 0.38s var(--ios-spring);
+      pointer-events: none; z-index: 0;
+    }
+
+    .tab-item {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      color: var(--text-secondary); font-size: 9.8px; font-weight: 700;
+      border-radius: 24px;
+      transition: transform 0.16s var(--ios-bounce), color 0.18s ease;
+    }
+    .tab-item:active { transform: scale(0.90); }
+    .tab-item.active { color: var(--green); }
+    .tab-item.active.dict-tab { color: var(--cyan); }
+    .tab-item.active.prac-tab { color: var(--cyan); }
+    .tab-item.active.arena-tab { color: var(--amber); }
+    .tab-item.active.ai-tab { color: var(--violet); }
+
+    /* iOS Home Indicator */
+    .home-indicator {
+      position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%);
+      width: 126px; height: 4px; border-radius: 99px;
+      background: var(--text-primary); opacity: 0.22;
+      pointer-events: none; z-index: 46;
+    }
+    .w360 .home-indicator { width: 88px; height: 3.5px; opacity: 0.16; }
+
+    /* =========================================================================
+       6. СТЕКЛЯННЫЕ КАРТОЧКИ, ТАКТИЛЬНЫЕ 3D-КНОПКИ И ТАЧ-ТАРГЕТЫ (>= 44px)
+       ========================================================================= */
+    .card {
+      background: var(--card);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 var(--specular), 0 8px 24px rgba(0, 0, 0, 0.12);
+      border-radius: 22px;
+    }
+
+    .btn-3d {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 48px; padding: 10px 16px;
+      border-radius: 16px; font-size: 14px; font-weight: 700;
+      letter-spacing: -0.01em; text-align: center; line-height: 1.25;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      position: relative; user-select: none;
+    }
+    .btn-3d:active { transform: translateY(3px); }
+
+    .btn-green {
+      background: linear-gradient(180deg, #34D399 0%, var(--green) 100%);
+      color: var(--green-ink);
+      box-shadow: 0 4px 0 var(--green-lip), 0 10px 24px var(--green-glow), inset 0 1px 0 rgba(255,255,255,0.42);
+    }
+    .btn-green:active { box-shadow: 0 1px 0 var(--green-lip), inset 0 1px 0 rgba(255,255,255,0.3); }
+
+    .btn-cyan {
+      background: linear-gradient(180deg, #38BDF8 0%, var(--cyan) 100%);
+      color: var(--cyan-ink);
+      box-shadow: 0 4px 0 var(--cyan-lip), 0 10px 22px var(--cyan-glow), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .btn-cyan:active { box-shadow: 0 1px 0 var(--cyan-lip); }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #FBBF24 0%, var(--amber) 100%);
+      color: var(--amber-ink);
+      box-shadow: 0 4px 0 var(--amber-lip), 0 10px 22px var(--amber-glow), inset 0 1px 0 rgba(255,255,255,0.35);
+    }
+    .btn-amber:active { box-shadow: 0 1px 0 var(--amber-lip); }
+
+    .btn-violet {
+      background: linear-gradient(180deg, #A78BFA 0%, var(--violet-btn) 100%);
+      color: var(--violet-ink);
+      box-shadow: 0 4px 0 var(--violet-lip), 0 10px 24px var(--violet-glow), inset 0 1px 0 rgba(255,255,255,0.32);
+    }
+    .btn-violet:active { box-shadow: 0 1px 0 var(--violet-lip); }
+
+    .btn-rose {
+      background: linear-gradient(180deg, #FB7185 0%, var(--rose-btn) 100%);
+      color: var(--rose-ink);
+      box-shadow: 0 4px 0 var(--rose-lip), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .btn-rose:active { box-shadow: 0 1px 0 var(--rose-lip); }
+
+    .btn-key {
+      background: var(--key-surface); color: var(--text-primary);
+      border: 1.5px solid var(--key-border);
+      box-shadow: 0 4px 0 var(--key-lip), inset 0 1px 0 var(--specular);
+    }
+    .btn-key:active { box-shadow: 0 1px 0 var(--key-lip); }
+
+    .option-key {
+      width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 17px;
+      background: var(--key-surface); color: var(--text-primary);
+      border: 1.5px solid var(--key-border);
+      box-shadow: 0 4px 0 var(--key-lip), inset 0 1px 0 var(--specular);
+      text-align: left; font-size: 13.5px; font-weight: 600; line-height: 1.35;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+    }
+    .option-key:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-lip); }
+    .option-key.correct { border-color: var(--green); background: var(--green-soft); box-shadow: 0 4px 0 var(--green-lip); }
+    .option-key.wrong { border-color: var(--rose-btn); background: var(--rose-soft); box-shadow: 0 4px 0 var(--rose-lip); }
+
+    .icon-btn {
+      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+      border-radius: 14px;
+      background: var(--elevated); border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 var(--specular);
+      color: var(--text-secondary);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: transform 0.14s var(--ios-bounce), color 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.90); }
+    .icon-btn:hover { color: var(--text-primary); border-color: var(--cyan); }
+
+    .nav-back-btn {
+      min-height: 44px; padding: 0 8px 0 2px;
+      display: inline-flex; align-items: center; gap: 4px;
+      color: var(--cyan); font-size: 14px; font-weight: 700;
+    }
+
+    .pill-stat {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 700; white-space: nowrap;
+      border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 var(--specular);
+    }
+
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      min-height: 36px; padding: 6px 13px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      background: var(--card); border: 1px solid var(--border);
+      box-shadow: inset 0 1px 0 var(--specular);
+      color: var(--text-secondary);
+      transition: all 0.16s var(--ios-spring);
+    }
+    .chip:active { transform: scale(0.95); }
+    .chip.active { background: var(--cyan-soft); border-color: var(--cyan); color: var(--cyan); }
+
+    /* Bento-плитка для Практики */
+    .bento-tile {
+      padding: 14px; border-radius: 20px;
+      background: var(--key-surface);
+      border: 1.5px solid var(--key-border);
+      box-shadow: 0 4px 0 var(--key-lip), inset 0 1px 0 var(--specular);
+      text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      min-height: 118px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .bento-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-lip); }
+
+    /* =========================================================================
+       7. МАСКОТ «БАЙТ» И РЕЧЕВЫЕ ПУЗЫРИ
+       ========================================================================= */
+    @keyframes byteFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+    @keyframes byteJump { 0%, 100% { transform: translateY(0) scale(1); } 40% { transform: translateY(-10px) scale(1.05); } 65% { transform: translateY(-2px) scale(0.97); } }
+    @keyframes byteTilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+    @keyframes byteBlink { 0%, 44%, 48%, 100% { transform: scaleY(1); } 46% { transform: scaleY(0.1); } }
+    @keyframes zzzRise { 0% { opacity: 0; transform: translate(0, 4px) scale(0.7); } 35% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -14px) scale(1.15); } }
+    @keyframes nodePulse {
+      0% { box-shadow: 0 5px 0 var(--green-lip), 0 0 0 0 rgba(34, 197, 94, 0.48), inset 0 1px 0 rgba(255,255,255,0.45); }
+      70% { box-shadow: 0 5px 0 var(--green-lip), 0 0 0 15px rgba(34, 197, 94, 0), inset 0 1px 0 rgba(255,255,255,0.45); }
+      100% { box-shadow: 0 5px 0 var(--green-lip), 0 0 0 0 rgba(34, 197, 94, 0), inset 0 1px 0 rgba(255,255,255,0.45); }
+    }
+    @keyframes badgeBob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+
+    .byte-wrap { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .byte-svg { display: block; overflow: visible; }
+    .byte-mood-idle .byte-body, .byte-mood-guide .byte-body { animation: byteFloat 3.2s ease-in-out infinite; }
+    .byte-mood-celebrate .byte-body { animation: byteJump 0.9s var(--ios-bounce) infinite; }
+    .byte-mood-empathetic .byte-body { transform-origin: center; animation: byteTilt 2.8s ease-in-out infinite; }
+    .byte-mood-coach .byte-body { animation: byteFloat 3.8s ease-in-out infinite; }
+    .byte-mood-focus .byte-body { animation: byteFloat 1.8s ease-in-out infinite; }
+    .byte-mood-sleep .byte-body { animation: byteFloat 4.4s ease-in-out infinite; }
+    .byte-eyes-blink { transform-origin: 32px 33px; animation: byteBlink 4.2s infinite; }
+    .byte-z1 { animation: zzzRise 2.2s ease-out infinite; }
+    .byte-z2 { animation: zzzRise 2.2s ease-out 0.75s infinite; }
+
+    .byte-guide-box { display: flex; align-items: flex-start; gap: 10px; }
+    .speech-bubble {
+      flex: 1; position: relative;
+      background: var(--card);
+      -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 var(--specular), 0 8px 24px rgba(0, 0, 0, 0.14);
+      border-radius: 18px; padding: 11px 14px;
+      font-size: 12.8px; line-height: 1.45; color: var(--text-primary);
+    }
+    .speech-bubble.tone-green { border-color: rgba(34, 197, 94, 0.42); }
+    .speech-bubble.tone-violet { border-color: rgba(139, 92, 246, 0.45); }
+    .speech-bubble.tone-amber { border-color: rgba(245, 158, 11, 0.45); }
+
+    .byte-compact-bar {
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 40px; padding: 4px 13px 4px 6px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 var(--specular);
+      font-size: 12px; font-weight: 600; color: var(--text-secondary); max-width: 100%;
+    }
+
+    /* =========================================================================
+       8. КАРТА ПУТИ И APPLE-STYLE HERO PROGRESS RING
+       ========================================================================= */
+    .hero-mission-card {
+      border-radius: 24px; padding: 16px;
+      background:
+        radial-gradient(240px circle at 90% 10%, rgba(56, 189, 248, 0.24), transparent 65%),
+        radial-gradient(200px circle at 10% 90%, rgba(34, 197, 94, 0.20), transparent 65%),
+        var(--card-solid);
+      border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 0 var(--specular), 0 14px 34px rgba(0, 0, 0, 0.18);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+
+    .path-canvas {
+      position: relative; padding: 16px 0 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 26px;
+    }
+    .path-svg-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .path-step { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .path-node-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+
+    .path-node {
+      width: 66px; height: 62px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      position: relative;
+    }
+    .path-node:active { transform: translateY(4px); }
+    .path-node.done {
+      background: var(--elevated); color: var(--green);
+      border: 2px solid var(--green);
+      box-shadow: 0 4px 0 var(--key-lip), inset 0 1px 0 var(--specular);
+    }
+    .path-node.active {
+      width: 78px; height: 74px; font-size: 24px;
+      background: linear-gradient(180deg, #34D399 0%, var(--green) 100%);
+      color: var(--green-ink);
+      animation: nodePulse 2.2s infinite;
+    }
+    .path-node.active:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--green-lip); }
+    .path-node.secondary {
+      background: var(--key-surface); color: var(--cyan);
+      border: 1.5px solid var(--key-border);
+      box-shadow: 0 4px 0 var(--key-lip), inset 0 1px 0 var(--specular);
+    }
+    .path-node.secondary:active { box-shadow: 0 1px 0 var(--key-lip); }
+    .path-node.chest {
+      background: var(--amber-soft); color: var(--amber);
+      border: 2px solid var(--amber);
+      box-shadow: 0 4px 0 var(--amber-lip);
+    }
+    .path-node.chest.claimed {
+      background: var(--green-soft); color: var(--green);
+      border-color: var(--green); box-shadow: 0 4px 0 var(--green-lip);
+    }
+    .start-float-tag {
+      position: absolute; top: -30px; left: 50%;
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--card-solid); color: var(--green);
+      border: 1.5px solid var(--green);
+      font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.24);
+      animation: badgeBob 1.9s ease-in-out infinite;
+    }
+    .path-node-label { margin-top: 8px; font-size: 13px; font-weight: 700; text-align: center; max-width: 210px; line-height: 1.25; }
+    .path-node-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; text-align: center; }
+
+    /* =========================================================================
+       9. 3D-ФЛЕШ-КАРТОЧКА, ШТОРКА ОБРАТНОЙ СВЯЗИ, APPLE INTELLIGENCE GLOW
+       ========================================================================= */
+    .flip-stage { perspective: 1300px; flex: 1; min-height: 295px; }
+    .flip-card {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.54s var(--ios-spring);
+    }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute; inset: 0;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      background: var(--card-solid);
+      border: 1.5px solid var(--border-strong);
+      box-shadow: 0 6px 0 var(--key-lip), 0 18px 40px rgba(0,0,0,0.22), inset 0 1px 0 var(--specular);
+      border-radius: 26px; padding: 20px;
+      display: flex; flex-direction: column;
+    }
+    .flip-back { transform: rotateY(180deg); justify-content: flex-start; gap: 12px; overflow-y: auto; }
+
+    .feedback-drawer {
+      position: absolute; left: 0; right: 0; bottom: 0; z-index: 55;
+      padding: 18px 18px 26px;
+      border-top: 2px solid var(--border);
+      border-radius: 28px 28px 0 0;
+      -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px);
+      box-shadow: 0 -18px 46px rgba(0, 0, 0, 0.44);
+      transform: translateY(105%);
+      transition: transform 0.34s var(--ios-spring);
+    }
+    .feedback-drawer.open { transform: translateY(0); }
+    .feedback-drawer.ok { background: var(--feedback-ok-bg); border-top-color: var(--green); }
+    .feedback-drawer.err { background: var(--feedback-err-bg); border-top-color: var(--rose-btn); }
+
+    /* Apple Intelligence-стиль рамка для AI-разбора и поля ввода */
+    .ai-glow-card {
+      position: relative; border-radius: 22px; padding: 15px;
+      background: var(--card-solid);
+      border: 1.5px solid rgba(139, 92, 246, 0.45);
+      box-shadow: 0 10px 30px rgba(139, 92, 246, 0.14), inset 0 1px 0 var(--specular);
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(260px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece { position: absolute; top: 0; width: 9px; height: 9px; border-radius: 2px; animation: confettiFall 2.2s ease-out infinite; pointer-events: none; }
+
+    /* =========================================================================
+       10. БЛОКИ КОДА, iOS SHEET, ШИММЕР, COMPOSER И КЛАВИАТУРА IME
+       ========================================================================= */
+    .code-box {
+      background: var(--code-bg); border: 1px solid var(--code-border);
+      border-radius: 16px; overflow: hidden;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px; line-height: 1.65; color: var(--code-text);
+    }
+    .code-line { display: flex; padding: 5px 10px; border-left: 3px solid transparent; cursor: pointer; transition: background 0.12s ease; }
+    .code-line.active { background: var(--code-active); border-left-color: var(--cyan); }
+    .code-ln { width: 22px; text-align: right; margin-right: 10px; color: var(--code-gutter); user-select: none; flex-shrink: 0; }
+    .syn-kw { color: var(--syn-kw); font-weight: 600; }
+    .syn-fn { color: var(--syn-fn); }
+    .syn-str { color: var(--syn-str); }
+    .syn-type { color: var(--syn-type); }
+    .syn-com { color: var(--syn-com); font-style: italic; }
+    .syn-num { color: var(--syn-num); }
+
+    .inline-term {
+      color: var(--cyan); background: var(--cyan-soft);
+      padding: 2px 7px; border-radius: 7px; font-weight: 600;
+      border-bottom: 1.5px dashed var(--cyan); cursor: pointer;
+    }
+
+    .sheet-backdrop {
+      position: absolute; inset: 0; z-index: 65;
+      background: var(--sheet-backdrop);
+      display: flex; align-items: flex-end;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet-panel {
+      width: 100%; max-height: 90%;
+      background: var(--canvas);
+      border-top: 1px solid var(--border-strong);
+      border-radius: 30px 30px 0 0;
+      box-shadow: 0 -20px 56px rgba(0, 0, 0, 0.5), inset 0 1px 0 var(--specular);
+      display: flex; flex-direction: column; overflow: hidden;
+      transform: translateY(100%);
+      transition: transform 0.38s var(--ios-spring);
+    }
+    .sheet-backdrop.open .sheet-panel { transform: translateY(0); }
+    .sheet-grabber { width: 42px; height: 5px; border-radius: 99px; background: var(--border-strong); margin: 10px auto 4px; flex-shrink: 0; }
+
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .shimmer {
+      background: linear-gradient(90deg, var(--shimmer-a) 25%, var(--shimmer-b) 50%, var(--shimmer-a) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s infinite linear; border-radius: 10px;
+    }
+
+    .ime-keyboard {
+      height: 0; overflow: hidden; flex-shrink: 0; z-index: 38;
+      background: var(--kbd-bg);
+      -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px);
+      border-top: 0 solid var(--border);
+      transition: height 0.34s var(--ios-spring); user-select: none;
+    }
+    .ime-keyboard.open { height: 280px; border-top-width: 1px; }
+    .kbd-row { display: flex; gap: 5px; }
+    .kbd-key {
+      flex: 1; height: 39px; border-radius: 9px;
+      background: var(--kbd-key); color: var(--text-primary);
+      font-size: 13.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 0 rgba(0,0,0,0.28);
+    }
+    .kbd-key:active { transform: translateY(1px); }
+    .kbd-key.alt { background: var(--kbd-key-alt); flex: 1.35; font-size: 11.5px; }
+    .kbd-key.go { background: var(--green); color: var(--green-ink); flex: 1.8; font-size: 12px; font-weight: 700; }
+
+    .composer-bar {
+      padding: 8px 12px 12px; display: flex; align-items: center; gap: 8px;
+      background: var(--glass-bar);
+      -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
+      border-top: 1px solid var(--border); flex-shrink: 0; z-index: 36;
+      transition: padding-bottom 0.28s var(--ios-spring);
+    }
+    .composer-bar.above-dock { padding-bottom: 88px; }
+    .composer-bar.hidden { display: none; }
+    .composer-input {
+      flex: 1; height: 44px; padding: 0 15px; border-radius: 999px;
+      background: var(--card-solid); border: 1px solid var(--border-strong);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.12);
+      color: var(--text-primary); font-size: 13.5px; outline: none; min-width: 0;
+    }
+    .composer-input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px var(--violet-soft); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin { animation: spin 0.9s linear infinite; }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .view-in { animation: viewIn 0.28s var(--ios-spring); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .stack-xs { display: flex; flex-direction: column; gap: 6px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+  </style>
+</head>
+<body>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleMobileDrawer(false)"></div>
+
+  <div class="workspace">
+    <!-- ЛЕВАЯ ПАНЕЛЬ ДИЗАЙН-РЕВЬЮ -->
+    <aside id="reviewPanel" class="review-panel">
+      <div class="review-head">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div id="panelByteLogo"></div>
+          <div>
+            <div style="font-size:13.5px; font-weight:800;">TechEnglish · v2 Glass</div>
+            <div style="font-size:11px; color:var(--text-secondary);">Liquid Glass iOS + Tactile</div>
+          </div>
+        </div>
+        <button class="icon-btn" style="width:36px; height:36px; min-width:36px; min-height:36px;" title="Свернуть панель" onclick="closeReviewPanel()">✕</button>
+      </div>
+
+      <div class="review-scroll thin-scroll">
+        <div>
+          <div class="review-section-title">Тема (WCAG AA)</div>
+          <div class="seg-grid">
+            <button id="btnDark" class="seg-btn" onclick="setTheme('dark')">Deep Dark</button>
+            <button id="btnLight" class="seg-btn" onclick="setTheme('light')">Warm Light</button>
+          </div>
+        </div>
+
+        <div class="stack-sm">
+          <div>
+            <div class="review-section-title">Язык переводов</div>
+            <div class="seg-grid">
+              <button id="btnRu" class="seg-btn" onclick="setLangMode('ru')">RU</button>
+              <button id="btnRuTg" class="seg-btn" onclick="setLangMode('ru_tg')">RU + TG (Тоҷикӣ)</button>
+            </div>
+          </div>
+          <div>
+            <div class="review-section-title">Маскот «Байт»</div>
+            <div class="seg-grid">
+              <button id="btnByteGuide" class="seg-btn" onclick="setByteMode('guide')">Гид включён</button>
+              <button id="btnByteCompact" class="seg-btn" onclick="setByteMode('compact')">Компактный</button>
+            </div>
+          </div>
+          <div>
+            <div class="review-section-title">Платформа и ширина</div>
+            <div class="seg-grid">
+              <button id="btnW393" class="seg-btn" onclick="setWidth(393)">393px · iOS</button>
+              <button id="btnW360" class="seg-btn" onclick="setWidth(360)">360px · Android</button>
+            </div>
+          </div>
+          <div>
+            <div class="review-section-title">IDE-тема блоков кода</div>
+            <select id="selCodeTheme" onchange="setCodeTheme(this.value)" style="width:100%; padding:9px 11px; border-radius:12px; background:var(--canvas); border:1px solid var(--border-strong); font-size:12.5px; font-weight:600; outline:none;">
+              <option value="calm">Calm (в тон интерфейса)</option>
+              <option value="tokyo">Tokyo Night</option>
+              <option value="dracula">Dracula</option>
+              <option value="nord">Nord</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="review-section-title">Стресс-состояния продакшена</div>
+          <div class="stress-grid" id="stressControls"></div>
+        </div>
+
+        <div>
+          <div class="review-section-title">Быстрые переходы (11 экранов)</div>
+          <div class="quick-chips" id="quickJumpHost"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ЦЕНТРАЛЬНАЯ СЦЕНА СМАРТФОНА -->
+    <main class="stage">
+      <button id="reopenPanelBtn" class="reopen-panel-btn" onclick="openReviewPanel()">☰ Панель ревью</button>
+
+      <div id="phoneFrame" class="phone-frame">
+        <div id="phoneScreen" class="phone-screen">
+          <!-- Атмосферное iOS-свечение фона -->
+          <div id="ambientOrb" class="ambient-orb ambient-path"></div>
+
+          <!-- Статус-бар -->
+          <header class="status-bar">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="status-time">09:41</span>
+              <span id="androidStatusPill" class="android-status-pill"></span>
+              <button class="mobile-menu-btn" onclick="toggleMobileDrawer(true)" style="padding:4px 10px; border-radius:999px; background:var(--green-soft); color:var(--green); font-size:11px; font-weight:700;">Меню</button>
+            </div>
+
+            <div id="dynamicIsland" class="dynamic-island">
+              <span style="width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.22);"></span>
+            </div>
+            <div class="android-cam" aria-hidden="true"></div>
+
+            <div class="status-icons">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/></svg>
+              <svg id="wifiIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <div style="width:20px; height:10px; border:1.6px solid currentColor; border-radius:3px; padding:1.5px; display:flex; align-items:center;">
+                <div style="height:100%; width:82%; background:currentColor; border-radius:1px;"></div>
+              </div>
+            </div>
+          </header>
+
+          <!-- In-App Glass Toast -->
+          <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
+
+          <!-- Верхняя панель с Large Title Collapse -->
+          <div id="topBar" class="top-bar"></div>
+
+          <!-- Основной прокручиваемый экран -->
+          <div id="viewport" class="viewport thin-scroll"></div>
+
+          <!-- Пристыкованный ввод (AI Ментор / Комнаты WS) -->
+          <div id="composerBar" class="composer-bar hidden"></div>
+
+          <!-- Плавающий Floating Liquid Capsule Tab Bar (5 вкладок + скользящая пилюля) -->
+          <div id="dockWrapper" class="dock-wrapper">
+            <nav id="tabBar" class="floating-dock"></nav>
+          </div>
+
+          <!-- Шторка обратной связи -->
+          <div id="feedbackDrawer" class="feedback-drawer"></div>
+
+          <!-- Виртуальная клавиатура IME -->
+          <div id="imeKeyboard" class="ime-keyboard">
+            <div style="padding:8px 10px 6px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--text-secondary);">
+              <span>Клавиатура IME (док скрыт)</span>
+              <button onclick="toggleIme(false)" style="color:var(--cyan); font-weight:700; font-size:12px; min-height:28px; padding:0 8px;">Готово</button>
+            </div>
+            <div style="padding:0 8px 10px; display:flex; flex-direction:column; gap:6px;" id="imeKeysHost"></div>
+          </div>
+
+          <!-- iOS Home Indicator -->
+          <div class="home-indicator" aria-hidden="true"></div>
+        </div>
+
+        <!-- iOS Presentation Sheet -->
+        <div id="sheetBackdrop" class="sheet-backdrop" onclick="if(event.target===this) closeSheet()">
+          <div class="sheet-panel">
+            <div class="sheet-grabber"></div>
+            <div id="sheetBody" class="thin-scroll" style="flex:1; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. ДАННЫЕ
+       ========================================================================= */
+    const TERMS = [
+      {
+        id: 'idempotency', term: 'idempotency', pos: 'noun', cefr: 'C1', domain: 'Backend',
+        ipa: '/ˌaɪ.dɛmˈpoʊ.tən.si/', ru: 'идемпотентность',
+        ruLong: 'идемпотентность (неизменность результата операции при повторных сетевых запросах)',
+        tg: 'тағйирнопазирӣ (натиҷаи яксон ҳангоми такрор)', tgVerified: true, inSrs: true,
+        byteTip: 'На собеседовании сразу добавь: «GET/PUT идемпотентны из коробки, а для POST мы передаём Idempotency-Key в заголовке».',
+        practical: 'Повторная отправка одного и того же запроса даёт тот же результат и не создаёт дубликат платежа или записи.',
+        academic: 'A property of certain operations in mathematics and computer science whereby they can be applied multiple times without changing the result beyond the initial application.',
+        codeLang: 'Kotlin · Ktor',
+        code: `client.post("/v1/payments") {\n  header("Idempotency-Key", eventId)\n  setBody(PaymentDto(amount = 490))\n}`,
+        related: ['eventual consistency', 'deadlock', 'circuit breaker']
+      },
+      {
+        id: 'backpressure', term: 'backpressure', pos: 'noun', cefr: 'C1', domain: 'Backend',
+        ipa: '/ˈbækˌprɛʃ.ər/', ru: 'обратное давление потока',
+        ruLong: 'обратное давление (механизм сдерживания источника данных при перегрузке потребителя)',
+        tg: null, tgVerified: false, inSrs: true,
+        byteTip: 'В Kotlin Flow покажи знание практики: упомяни операторы buffer(), conflate() и collectLatest().',
+        practical: 'Сигнал от медленного потребителя (consumer) к быстрому источнику (producer), чтобы не переполнить память.',
+        academic: 'A flow-control mechanism allowing downstream subscribers to throttle upstream emission rates when buffers saturate.',
+        codeLang: 'Kotlin Flow',
+        code: `searchQuery\n  .debounce(250)\n  .flatMapLatest { dao.searchFts(it) }`,
+        related: ['structured concurrency', 'circuit breaker']
+      },
+      {
+        id: 'deadlock', term: 'deadlock', pos: 'noun', cefr: 'B2', domain: 'Databases',
+        ipa: '/ˈdɛd.lɒk/', ru: 'взаимная блокировка',
+        ruLong: 'взаимная блокировка транзакций или потоков при ожидании ресурсов друг друга',
+        tg: 'бандиши мутақобила (интизории беохири ду раванд)', tgVerified: true, inSrs: true,
+        byteTip: 'Лучший ответ про PostgreSQL: «Мы сортируем ID строк перед пакетным UPDATE, чтобы все транзакции брали блокировки в одном порядке».',
+        practical: 'Ситуация, когда два процесса держат по ресурсу и бесконечно ждут ресурс, занятый соперником.',
+        academic: 'A concurrency state where a circular wait prevents participating processes or database transactions from progressing.',
+        codeLang: 'SQL · PostgreSQL',
+        code: `-- Фикс deadlock: единый порядок блокировки\nSELECT * FROM sm2_states\nWHERE term_id = ANY($1) ORDER BY term_id FOR UPDATE;`,
+        related: ['idempotency', 'structured concurrency']
+      },
+      {
+        id: 'circuit-breaker', term: 'circuit breaker', pos: 'noun phrase', cefr: 'C1', domain: 'DevOps',
+        ipa: '/ˈsɜː.kɪt ˈbreɪ.kər/', ru: 'автоматический предохранитель',
+        ruLong: 'паттерн автоматического предохранителя от каскадных сбоев внешних сервисов',
+        tg: 'муҳофизаткунандаи занҷира (паттерни устуворӣ)', tgVerified: true, inSrs: true,
+        byteTip: 'Назови 3 состояния паттерна: Closed → Open → Half-Open. Это сразу выделяет уровень Middle+.',
+        practical: 'Временно перестаёт слать запросы в упавший внешний API и сразу отдаёт fallback, спасая потоки сервера.',
+        academic: 'A stability design pattern that monitors remote failures and short-circuits calls when error thresholds trip.',
+        codeLang: 'Python · FastAPI',
+        code: `if breaker.state == "OPEN":\n    return fallback_ai_reply(is_fallback=True)`,
+        related: ['backpressure', 'eventual consistency']
+      },
+      {
+        id: 'structured-concurrency', term: 'structured concurrency', pos: 'noun phrase', cefr: 'C1', domain: 'Android',
+        ipa: '/ˈstrʌk.tʃərd kənˈkʌr.ən.si/', ru: 'структурированная конкурентность',
+        ruLong: 'структурированная конкурентность с привязкой времени жизни дочерних корутин к области',
+        tg: 'ҳамзамонии сохторёфта (идоракунии даври ҳаёти корутинаҳо)', tgVerified: true, inSrs: true,
+        byteTip: 'Главный тезис для Android-интервью: «Не используй GlobalScope — привязывай корутины к viewModelScope, чтобы не было утечек».',
+        practical: 'Принцип, при котором дочерние асинхронные задачи не могут пережить родительский блок и отменяются автоматически.',
+        academic: 'A programming paradigm ensuring concurrent operations have deterministic entry and exit points tied to lexical scopes.',
+        codeLang: 'Kotlin',
+        code: `coroutineScope {\n  val local = async { dao.loadDue() }\n  val cloud = async { api.pullState() }\n  merge(local.await(), cloud.await())\n}`,
+        related: ['backpressure', 'deadlock']
+      },
+      {
+        id: 'eventual-consistency', term: 'eventual consistency', pos: 'noun phrase', cefr: 'C1', domain: 'Backend',
+        ipa: '/ɪˈvɛn.tʃu.əl kənˈsɪs.tən.si/', ru: 'согласованность в конечном счёте',
+        ruLong: 'модель согласованности распределённых узлов и офлайн-клиентов в конечном счёте',
+        tg: 'мувофиқати ниҳоӣ (бо гузашти вақт)', tgVerified: true, inSrs: true,
+        byteTip: 'Твой проект TechEnglish — живой пример: телефон работает офлайн через Room + sync_queue, а сервер догоняет прогресс при появлении сети.',
+        practical: 'Гарантия того, что все реплики и устройства сойдутся к одному состоянию после прекращения новых записей.',
+        academic: 'A weak consistency model guaranteeing that if no new updates are made to an item, all accesses will eventually return the last updated value.',
+        codeLang: 'Kotlin · Outbox',
+        code: `roomDao.saveSm2Review(review)\nsyncQueueDao.enqueue(OutboxEvent(review))`,
+        related: ['idempotency', 'circuit breaker']
+      },
+      {
+        id: 'zero-copy', term: 'zero-copy', pos: 'adjective / noun', cefr: 'C2', domain: 'DevOps',
+        ipa: '/ˈzɪə.roʊ ˈkɒp.i/', ru: 'передача без копирования памяти',
+        ruLong: 'передача данных напрямую между диском и сетевым сокетом без копирования в user-space',
+        tg: null, tgVerified: false, inSrs: false,
+        byteTip: 'Отличный термин для системного дизайна: упомяни системный вызов sendfile() в Linux и почему Kafka такой быстрый.',
+        practical: 'Способ отправки файлов из ядра ОС прямо в сеть без лишнего перекладывания байтов через буферы приложения.',
+        academic: 'Computer operations in which the CPU does not perform the task of copying data from one memory area to another.',
+        codeLang: 'Python · OS',
+        code: `# Отправка файла напрямую через sendfile\nos.sendfile(client_sock.fileno(), file_fd, 0, size)`,
+        related: ['backpressure', 'hydration']
+      },
+      {
+        id: 'hydration', term: 'hydration', pos: 'noun', cefr: 'B2', domain: 'Frontend',
+        ipa: '/haɪˈdreɪ.ʃən/', ru: 'гидратация (оживление HTML)',
+        ruLong: 'гидратация серверного HTML-дерева клиентским JavaScript для интерактивности',
+        tg: 'гидрататсия (фаъолсозии интерактивии саҳифаи HTML)', tgVerified: true, inSrs: false,
+        byteTip: 'Объясняй коротко: «Сервер отдал готовый HTML для быстрого FCP, а браузер навесил обработчики событий без перерисовки DOM».',
+        practical: 'Процесс присоединения клиентских обработчиков и состояния к HTML, уже отрендеренному на сервере (SSR).',
+        academic: 'The client-side process of attaching event listeners and runtime state to server-rendered DOM markup.',
+        codeLang: 'TypeScript · React',
+        code: `import { hydrateRoot } from 'react-dom/client';\nhydrateRoot(document.getElementById('root')!, <App />);`,
+        related: ['zero-copy', 'eventual consistency']
+      }
+    ];
+
+    const LESSON_STEPS = [
+      { type: 'flashcard', termId: 'idempotency' },
+      {
+        type: 'quiz', badge: 'Применение в коде',
+        question: 'Платёжный API получает повторный POST после обрыва 4G. Что спасёт от двойного списания?',
+        code: `POST /v1/payments\nIdempotency-Key: 9b1deb4d-3b7d`,
+        options: [
+          'Хранить Idempotency-Key и возвращать сохранённый ответ при повторе',
+          'Отключить SSL-шифрование на клиенте Ktor',
+          'Перевести запрос в бесконечный рекурсивный цикл',
+          'Увеличить размер шрифта в пользовательском интерфейсе'
+        ],
+        correct: 0,
+        okText: 'Точно! Идемпотентный ключ делает ретраи полностью безопасными при нестабильной сети.',
+        errText: 'Подвох в ретраях: только сохранённый на сервере Idempotency-Key гарантирует, что платёж не пройдёт дважды.'
+      },
+      { type: 'flashcard', termId: 'structured-concurrency' },
+      {
+        type: 'quiz', badge: 'Системный дизайн',
+        question: 'Потребитель (consumer) не успевает обрабатывать 5 000 событий/сек от источника. Какой термин описывает защиту от OOM?',
+        code: `eventsFlow.buffer(64).conflate()`,
+        options: ['Hydration', 'Backpressure', 'Zero-copy', 'Deadlock'],
+        correct: 1,
+        okText: 'Верно! Backpressure позволяет потребителю управлять скоростью входящего потока данных.',
+        errText: 'Это Backpressure («обратное давление») — именно оно спасает память при перегрузке потребителя.'
+      }
+    ];
+
+    const CODE_LINES = [
+      { ln: 1, html: `<span class="syn-kw">suspend fun</span> <span class="syn-fn">syncProgress</span>(uid: <span class="syn-type">String</span>) =`, explain: 'Ключевое слово suspend позволяет приостановить функцию без блокировки главного потока UI.', terms: ['structured concurrency'] },
+      { ln: 2, html: `  <span class="syn-fn">coroutineScope</span> {`, explain: 'Создаёт область структурированной конкурентности: при ошибке одной задачи дочерние отменяются автоматически.', terms: ['structured concurrency'] },
+      { ln: 3, html: `    <span class="syn-kw">val</span> local = <span class="syn-fn">async</span>(<span class="syn-type">Dispatchers</span>.IO) {`, explain: 'Переводит чтение Room SQLite на фоновый I/O-пул, чтобы анимации оставались 60/120 FPS.', terms: ['backpressure'] },
+      { ln: 4, html: `      dao.<span class="syn-fn">getPendingEvents</span>(limit = <span class="syn-num">50</span>)`, explain: 'Забирает батч офлайн-событий из sync_queue (паттерн Outbox).', terms: ['eventual consistency'] },
+      { ln: 5, html: `    }`, explain: 'Закрывает первую асинхронную ветку чтения.', terms: [] },
+      { ln: 6, html: `    <span class="syn-kw">val</span> push = <span class="syn-fn">async</span> { api.<span class="syn-fn">sendBatch</span>(local.<span class="syn-fn">await</span>()) }`, explain: 'Отправляет события с Idempotency-Key (event_id) на FastAPI.', terms: ['idempotency'] },
+      { ln: 7, html: `    push.<span class="syn-fn">await</span>() <span class="syn-com">// zero leaked jobs</span>`, explain: 'Дожидается ответа и безопасно завершает скоуп без утечек корутин.', terms: ['circuit breaker'] }
+    ];
+
+    const COMPARE_DATA = {
+      kotlin: [
+        { ln: 1, idx: 0, html: `<span class="syn-kw">data class</span> <span class="syn-type">Term</span>(<span class="syn-kw">val</span> word: <span class="syn-type">String</span>, <span class="syn-kw">val</span> cefr: <span class="syn-type">String</span>)` },
+        { ln: 2, idx: 1, html: `<span class="syn-kw">suspend fun</span> <span class="syn-fn">pickC1</span>(items: <span class="syn-type">List</span>&lt;<span class="syn-type">Term</span>&gt;) =` },
+        { ln: 3, idx: 2, html: `  items.<span class="syn-fn">filter</span> { it.cefr == <span class="syn-str">"C1"</span> }` },
+        { ln: 4, idx: 3, html: `       .<span class="syn-fn">map</span> { it.word.<span class="syn-fn">lowercase</span>() }.<span class="syn-fn">distinct</span>()` }
+      ],
+      python: [
+        { ln: 1, idx: 0, html: `<span class="syn-kw">@dataclass</span>(frozen=<span class="syn-kw">True</span>)\n<span class="syn-kw">class</span> <span class="syn-type">Term</span>: word: <span class="syn-type">str</span>; cefr: <span class="syn-type">str</span>` },
+        { ln: 2, idx: 1, html: `<span class="syn-kw">async def</span> <span class="syn-fn">pick_c1</span>(items: <span class="syn-type">list</span>[<span class="syn-type">Term</span>]):` },
+        { ln: 3, idx: 2, html: `  hard = [t.word.<span class="syn-fn">lower</span>() <span class="syn-kw">for</span> t <span class="syn-kw">in</span> items <span class="syn-kw">if</span> t.cefr == <span class="syn-str">"C1"</span>]` },
+        { ln: 4, idx: 3, html: `  <span class="syn-kw">return</span> <span class="syn-fn">list</span>(<span class="syn-fn">dict</span>.<span class="syn-fn">fromkeys</span>(hard))` }
+      ],
+      notes: [
+        'Иммутабельная модель: data class (Kotlin) ↔ @dataclass(frozen=True) (Python).',
+        'Асинхронность: suspend fun на корутинах ↔ async def на asyncio.',
+        'Фильтрация: цепочка .filter { } ↔ list comprehension с if.',
+        'Уникальность с сохранением порядка: .distinct() ↔ dict.fromkeys().'
+      ]
+    };
+
+    const DEBUG_LOG_CASE = {
+      title: 'PostgreSQL Deadlock в sync_queue',
+      log: `2026-12-08 09:14:22 [ERROR] sync_service:\npsycopg.errors.DeadlockDetected: deadlock detected\nDETAIL: Process 1842 waits for ShareLock on txn 91042;\nblocked by process 1859 updating table "sm2_states".`,
+      options: [
+        'Две транзакции обновляют строки sm2_states в разном порядке без сортировки ключей',
+        'Закончился бесплатный лимит хранения 500 МБ на Neon PostgreSQL',
+        'Истёк 30-минутный JWT Access Token у Android-клиента',
+        'Не включена обфускация R8 в релизной сборке Gradle'
+      ],
+      correct: 0,
+      okText: 'Бинго! Сортировка sm2_updates по term_id перед батч-апдейтом полностью убирает циклические блокировки.',
+      errText: 'Смотри строку DETAIL: два процесса взаимно ждут ShareLock на sm2_states — классический deadlock из-за разного порядка обновления строк.'
+    };
+
+    const SCENARIO_CASE = {
+      speaker: 'Alex (Staff Engineer) · PR #218 Review',
+      prompt: '«Maga, this retry loop looks risky if the upstream API stays down for 5 minutes. How should we protect our worker threads?»',
+      options: [
+        '«Good catch! I will wrap the call in a circuit breaker and cap retries with exponential backoff.»',
+        '«No problem, I just add sleep(100) and ignore all exceptions in catch block.»',
+        '«Maybe users can press refresh button manually if server is tired.»'
+      ],
+      correct: 0,
+      okText: 'Уверенный ответ уровня Senior: «Good catch!» + конкретный паттерн (circuit breaker + exponential backoff).',
+      errText: 'Глушить исключения или перекладывать проблему на пользователя — красный флаг на Code Review. Лучше предложить circuit breaker.'
+    };
+
+    const PVP_ROUNDS = [
+      { q: 'Какой термин описывает защиту API от дублей при повторном POST?', opts: ['Idempotency', 'Hydration', 'Zero-copy', 'Deadlock'], ans: 0 },
+      { q: 'Какой паттерн мгновенно отдаёт fallback при падении внешнего API?', opts: ['Backpressure', 'Circuit breaker', 'Mutex', 'Sharding'], ans: 1 },
+      { q: 'Как называется оживление серверного HTML на клиенте?', opts: ['Deadlock', 'Hydration', 'Zero-copy', 'Polling'], ans: 1 }
+    ];
+
+    /* =========================================================================
+       2. СОСТОЯНИЕ
+       ========================================================================= */
+    const state = {
+      screen: 'path', theme: 'dark', langMode: 'ru_tg', codeTheme: 'calm', byteMode: 'guide', width: 393,
+      imeOpen: false, coldStart: false, offline: false, longText: false,
+      streak: 12, xp: 1240, dailyDone: 14, dailyGoal: 20, lessonDone: false, chestClaimed: false,
+      lessonIdx: 0, lessonFlipped: false, lessonCombo: 1, lessonCorrect: 0, lessonAnswered: false, lessonPicked: null,
+      search: '', domainFilter: 'Все', cefrFilter: 'Все', dictTipDismissed: false,
+      codeTab: 'breakdown', codeLine: 2, compareLang: 'kotlin', compareIdx: 1,
+      logPicked: null, docFont: 15, scenarioPicked: null,
+      blitzRunning: false, blitzTime: 60, blitzScore: 0, blitzCombo: 0, blitzIdx: 0, blitzTimer: null,
+      aiMode: 'interview', aiQuota: 8, aiDraft: '', aiTyping: false, aiVoiceActive: false,
+      aiMessages: [
+        { role: 'byte', text: 'Привет, Maga! Выбери режим сверху: проведём техническое мини-интервью на английском или разберём твой комментарий для Pull Request.' }
+      ],
+      arenaTab: 'league',
+      pvpStep: 0, pvpMe: 0, pvpOpp: 0, pvpPicked: null, pvpDone: false,
+      roomChannel: '#backend', roomDraft: '',
+      roomMsgs: {
+        '#backend': [
+          { author: '@sardor_go', time: '09:32', text: 'Перевели Redis Pub/Sub на async — WS теперь держит 50+ соединений на 1 воркере.' },
+          { author: '@miko_dev', time: '09:37', text: 'Проверил Cold Start на Render Free с таймаутом 65с — ни одного обрыва.' }
+        ],
+        '#android': [{ author: '@nina_kt', time: '09:12', text: 'Room FTS4 на 20 658 терминов ищет за 8 мс даже по кириллице.' }],
+        '#devops': [{ author: '@farid_ops', time: '08:48', text: 'Настроил Lifecycle 30 дней в Cloudflare R2 — egress $0.' }]
+      },
+      peerRec: false, peerSec: 0, peerTimer: null, peerHasClip: false,
+      prApproved: false, widgetIdx: 0, activeSheet: null
+    };
+
+    /* =========================================================================
+       3. МАСКОТ «БАЙТ»
+       ========================================================================= */
+    function renderByte(mood = 'idle', size = 56) {
+      const m = mood || 'idle';
+      const glowMap = { idle: '#22C55E', guide: '#22C55E', celebrate: '#22C55E', coach: '#8B5CF6', empathetic: '#F59E0B', sleep: '#64748B', focus: '#38BDF8' };
+      const accent = glowMap[m] || '#22C55E';
+
+      let eyesSvg = '', mouthSvg = '', extrasSvg = '';
+      if (m === 'celebrate') {
+        eyesSvg = `<path d="M18 34 Q23 27 28 34" fill="none" stroke="${accent}" stroke-width="3.2" stroke-linecap="round"/><path d="M36 34 Q41 27 46 34" fill="none" stroke="${accent}" stroke-width="3.2" stroke-linecap="round"/>`;
+        mouthSvg = `<path d="M26 41 Q32 46 38 41" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/>`;
+        extrasSvg = `<circle cx="8" cy="14" r="2.6" fill="#F59E0B"/><circle cx="56" cy="12" r="2.4" fill="#22C55E"/><path d="M55 24 L58 21 M55 21 L58 24" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>`;
+      } else if (m === 'coach') {
+        eyesSvg = `<g class="byte-eyes-blink"><rect x="19" y="29" width="7" height="8" rx="3.5" fill="#38BDF8"/><rect x="38" y="29" width="7" height="8" rx="3.5" fill="#38BDF8"/></g><rect x="14" y="26" width="16" height="13" rx="4" fill="rgba(139,92,246,0.16)" stroke="#C4B5FD" stroke-width="2"/><rect x="34" y="26" width="16" height="13" rx="4" fill="rgba(139,92,246,0.16)" stroke="#C4B5FD" stroke-width="2"/><line x1="30" y1="32" x2="34" y2="32" stroke="#C4B5FD" stroke-width="2"/>`;
+        mouthSvg = `<path d="M28 43 Q32 45 36 43" fill="none" stroke="#C4B5FD" stroke-width="2.2" stroke-linecap="round"/>`;
+      } else if (m === 'empathetic') {
+        eyesSvg = `<ellipse cx="23" cy="34" rx="4" ry="4.5" fill="#F59E0B"/><ellipse cx="41" cy="34" rx="4" ry="4.5" fill="#F59E0B"/><circle cx="24.5" cy="32.5" r="1.4" fill="#FFF"/><circle cx="42.5" cy="32.5" r="1.4" fill="#FFF"/>`;
+        mouthSvg = `<path d="M27 43 Q32 40 37 43" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-linecap="round"/>`;
+      } else if (m === 'sleep') {
+        eyesSvg = `<path d="M18 34 Q23 37 28 34" fill="none" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/><path d="M36 34 Q41 37 46 34" fill="none" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>`;
+        mouthSvg = `<circle cx="32" cy="42" r="2.2" fill="#94A3B8"/>`;
+        extrasSvg = `<text x="45" y="16" fill="#38BDF8" font-size="10" font-weight="800" class="byte-z1">z</text><text x="52" y="10" fill="#8B5CF6" font-size="12" font-weight="800" class="byte-z2">Z</text>`;
+      } else if (m === 'focus') {
+        eyesSvg = `<path d="M18 30 L28 33 L18 36 Z" fill="#38BDF8"/><path d="M46 30 L36 33 L46 36 Z" fill="#38BDF8"/>`;
+        mouthSvg = `<line x1="27" y1="42" x2="37" y2="42" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/>`;
+      } else {
+        eyesSvg = `<g class="byte-eyes-blink"><rect x="19" y="29" width="7.5" height="9.5" rx="3.7" fill="${accent}"/><rect x="37.5" y="29" width="7.5" height="9.5" rx="3.7" fill="${accent}"/><circle cx="24" cy="31.5" r="1.6" fill="#FFFFFF"/><circle cx="42.5" cy="31.5" r="1.6" fill="#FFFFFF"/></g>`;
+        mouthSvg = `<path d="M27 42 Q32 45.5 37 42" fill="none" stroke="${accent}" stroke-width="2.4" stroke-linecap="round"/>`;
+      }
+
+      return `
+        <span class="byte-wrap byte-mood-${m}" style="width:${size}px; height:${size}px;">
+          <svg class="byte-svg" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+            <ellipse cx="32" cy="59" rx="16" ry="3.2" fill="rgba(0,0,0,0.28)"/>
+            <g class="byte-body">
+              <line x1="32" y1="15" x2="32" y2="8" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="32" cy="7" r="4" fill="${accent}"/>
+              <circle cx="31" cy="6" r="1.3" fill="#FFFFFF" opacity="0.8"/>
+              <rect x="4" y="28" width="5" height="14" rx="2.5" fill="#475569"/>
+              <rect x="55" y="28" width="5" height="14" rx="2.5" fill="#475569"/>
+              <rect x="8" y="15" width="48" height="39" rx="15" fill="#1E293B" stroke="#475569" stroke-width="2.2"/>
+              <path d="M16 18 H48" stroke="rgba(255,255,255,0.24)" stroke-width="2" stroke-linecap="round"/>
+              <rect x="13" y="21" width="38" height="27" rx="10" fill="#0B111A" stroke="${accent}" stroke-opacity="0.38" stroke-width="1.4"/>
+              ${eyesSvg}${mouthSvg}
+            </g>
+            ${extrasSvg}
+          </svg>
+        </span>
+      `;
+    }
+
+    function renderByteGuide(mood, text, opts = {}) {
+      const tone = opts.tone || '';
+      const actionHtml = opts.actionHtml || '';
+      const dismissBtn = opts.dismissCode
+        ? `<button onclick="${opts.dismissCode}" aria-label="Скрыть подсказку" style="width:36px; height:36px; min-width:36px; margin:-6px -8px -6px 4px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:13px;">✕</button>`
+        : '';
+
+      if (state.byteMode === 'compact' && !opts.forceFull) {
+        return `
+          <button class="byte-compact-bar" onclick="showToast(${JSON.stringify(text.replace(/<[^>]+>/g, '')).replace(/"/g, '&quot;')}, 'cyan')">
+            ${renderByte(mood, 28)}
+            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Байт: ${escapeHtml(text.replace(/<[^>]+>/g, ''))}</span>
+          </button>
+        `;
+      }
+      return `
+        <div class="byte-guide-box">
+          ${renderByte(mood, opts.size || 50)}
+          <div class="speech-bubble ${tone ? 'tone-' + tone : ''}">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px;">
+              <div>${text}</div>
+              ${dismissBtn}
+            </div>
+            ${actionHtml ? `<div style="margin-top:10px;">${actionHtml}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       4. TOAST, STATUS, SPEECH, CLIPBOARD, SHEETS
+       ========================================================================= */
+    let toastTimer = null;
+
+    function showToast(text, tone = 'green') {
+      const el = document.getElementById('appToast');
+      if (!el) return;
+      clearTimeout(toastTimer);
+      const map = { green: 'var(--green)', cyan: 'var(--cyan)', amber: 'var(--amber)', violet: 'var(--violet)', rose: 'var(--rose)' };
+      el.innerHTML = `<span style="width:8px; height:8px; border-radius:50%; background:${map[tone] || 'var(--green)'}; flex-shrink:0;"></span><span style="overflow:hidden; text-overflow:ellipsis;">${escapeHtml(text)}</span>`;
+      el.classList.add('show');
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function syncPersistentStatus() {
+      const di = document.getElementById('dynamicIsland');
+      const ap = document.getElementById('androidStatusPill');
+      if (state.coldStart) {
+        if (di) { di.classList.add('expanded'); di.innerHTML = `<span class="spin" style="width:11px; height:11px; border:2px solid var(--amber); border-top-color:transparent; border-radius:50%; flex-shrink:0;"></span><span>Render ~40с…</span>`; }
+        if (ap) { ap.classList.add('active'); ap.innerHTML = `<span class="spin" style="width:9px; height:9px; border:1.5px solid var(--amber); border-top-color:transparent; border-radius:50%;"></span><span>Wake ~40с</span>`; }
+      } else if (state.offline) {
+        if (di) { di.classList.add('expanded'); di.innerHTML = `<span style="width:7px; height:7px; border-radius:50%; background:var(--amber); flex-shrink:0;"></span><span>Офлайн · Outbox</span>`; }
+        if (ap) { ap.classList.add('active'); ap.innerHTML = `<span>✈ Outbox (3)</span>`; }
+      } else {
+        if (di) { di.classList.remove('expanded'); di.innerHTML = `<span style="width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.22);"></span>`; }
+        if (ap) { ap.classList.remove('active'); ap.innerHTML = ''; }
+      }
+    }
+
+    function speak(text, lang = 'en-US') {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.96;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+      showToast(`🔊 ${lang}: ${text}`, 'cyan');
+    }
+
+    function copyText(text, msg = 'Скопировано в буфер') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(msg, 'green');
+      } catch (e) { showToast('Ошибка копирования', 'rose'); }
+    }
+
+    function openSheet(type, payload = null) {
+      state.activeSheet = type;
+      const body = document.getElementById('sheetBody');
+      if (type === 'profile') body.innerHTML = buildProfileSheet();
+      else if (type === 'term') body.innerHTML = buildTermSheet(payload);
+      else if (type === 'chest') body.innerHTML = buildChestSheet();
+      else if (type === 'exit_lesson') body.innerHTML = buildExitLessonSheet();
+
+      document.getElementById('phoneScreen').classList.add('sheet-behind');
+      document.getElementById('sheetBackdrop').classList.add('open');
+    }
+
+    function closeSheet() {
+      state.activeSheet = null;
+      document.getElementById('sheetBackdrop').classList.remove('open');
+      document.getElementById('phoneScreen').classList.remove('sheet-behind');
+    }
+
+    function showFeedbackDrawer(isOk, title, text, btnLabel, onContinueCode) {
+      const dr = document.getElementById('feedbackDrawer');
+      dr.className = `feedback-drawer open ${isOk ? 'ok' : 'err'}`;
+      dr.innerHTML = `
+        <div class="stack-sm">
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${renderByte(isOk ? 'celebrate' : 'empathetic', 52)}
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:15.5px; font-weight:800; color:${isOk ? 'var(--green)' : 'var(--rose)'};">${title}</div>
+              <div style="font-size:13px; line-height:1.4; margin-top:3px; color:var(--text-primary);">${text}</div>
+            </div>
+          </div>
+          <button class="btn-3d ${isOk ? 'btn-green' : 'btn-rose'}" style="width:100%;" onclick="${onContinueCode}">${btnLabel}</button>
+        </div>
+      `;
+    }
+
+    function hideFeedbackDrawer() {
+      const dr = document.getElementById('feedbackDrawer');
+      if (dr) dr.classList.remove('open');
+    }
+
+    /* =========================================================================
+       5. ПАНЕЛЬ РЕВЬЮ
+       ========================================================================= */
+    function setTheme(t) {
+      state.theme = t; document.documentElement.setAttribute('data-theme', t);
+      syncReviewUI(); if (state.activeSheet === 'profile') openSheet('profile'); renderScreen();
+    }
+    function setLangMode(m) {
+      state.langMode = m; syncReviewUI(); if (state.activeSheet === 'profile') openSheet('profile');
+      renderScreen(); showToast(m === 'ru_tg' ? 'Включены переводы RU + TG' : 'Режим переводов: RU', 'amber');
+    }
+    function setByteMode(m) {
+      state.byteMode = m; syncReviewUI(); if (state.activeSheet === 'profile') openSheet('profile');
+      renderScreen(); showToast(m === 'guide' ? 'Байт: режим Гида' : 'Байт: компактный режим', 'green');
+    }
+    function setWidth(w) {
+      state.width = w;
+      document.documentElement.setAttribute('data-platform', w === 360 ? 'android' : 'ios');
+      document.getElementById('phoneFrame').classList.toggle('w360', w === 360);
+      syncReviewUI(); renderScreen();
+      showToast(w === 360 ? 'Android · 360px (Material)' : 'iOS · 393px (Liquid Glass)', 'cyan');
+    }
+    function setCodeTheme(c) {
+      state.codeTheme = c; document.documentElement.setAttribute('data-code-theme', c);
+      syncReviewUI(); if (state.activeSheet === 'profile') openSheet('profile'); showToast(`Тема кода: ${c}`, 'cyan');
+    }
+
+    function resetNormalState() {
+      state.imeOpen = false; state.coldStart = false; state.offline = false; state.longText = false;
+      document.getElementById('imeKeyboard').classList.remove('open');
+      document.getElementById('wifiIcon').style.opacity = '1';
+      syncReviewUI(); syncPersistentStatus(); renderScreen(); showToast('Режим: Норма', 'green');
+    }
+
+    function toggleIme(force) {
+      state.imeOpen = typeof force === 'boolean' ? force : !state.imeOpen;
+      document.getElementById('imeKeyboard').classList.toggle('open', state.imeOpen);
+      renderTabBar();
+      const comp = document.getElementById('composerBar');
+      if (comp && !comp.classList.contains('hidden')) {
+        comp.classList.toggle('above-dock', !state.imeOpen);
+      }
+      syncReviewUI();
+      setTimeout(() => {
+        const vp = document.getElementById('viewport');
+        if (vp && (state.screen === 'ai_mentor' || (state.screen === 'arena' && state.arenaTab === 'rooms'))) vp.scrollTop = vp.scrollHeight;
+      }, 150);
+    }
+
+    function toggleStress(key) {
+      if (key === 'normal') { resetNormalState(); return; }
+      if (key === 'ime') { toggleIme(); return; }
+      if (key === 'cold') { state.coldStart = !state.coldStart; if (state.coldStart) state.offline = false; }
+      if (key === 'offline') { state.offline = !state.offline; if (state.offline) state.coldStart = false; }
+      if (key === 'long') { state.longText = !state.longText; }
+      document.getElementById('wifiIcon').style.opacity = state.offline ? '0.28' : '1';
+      syncReviewUI(); syncPersistentStatus(); renderScreen();
+    }
+
+    function closeReviewPanel() {
+      if (window.innerWidth <= 860) toggleMobileDrawer(false);
+      else { document.getElementById('reviewPanel').classList.add('collapsed'); document.getElementById('reopenPanelBtn').classList.add('visible'); }
+    }
+    function openReviewPanel() {
+      document.getElementById('reviewPanel').classList.remove('collapsed'); document.getElementById('reopenPanelBtn').classList.remove('visible');
+    }
+    function toggleMobileDrawer(open) {
+      document.getElementById('reviewPanel').classList.toggle('mobile-open', open);
+      document.getElementById('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    function syncReviewUI() {
+      document.getElementById('btnDark').classList.toggle('active', state.theme === 'dark');
+      document.getElementById('btnLight').classList.toggle('active', state.theme === 'light');
+      document.getElementById('btnRu').classList.toggle('active', state.langMode === 'ru');
+      document.getElementById('btnRuTg').classList.toggle('active', state.langMode === 'ru_tg');
+      document.getElementById('btnByteGuide').classList.toggle('active', state.byteMode === 'guide');
+      document.getElementById('btnByteCompact').classList.toggle('active', state.byteMode === 'compact');
+      document.getElementById('btnW393').classList.toggle('active', state.width === 393);
+      document.getElementById('btnW360').classList.toggle('active', state.width === 360);
+      document.getElementById('selCodeTheme').value = state.codeTheme;
+
+      const isNorm = !state.imeOpen && !state.coldStart && !state.offline && !state.longText;
+      document.getElementById('stressControls').innerHTML = `
+        <button class="stress-btn ${isNorm ? 'active' : ''}" onclick="toggleStress('normal')">✓ Норма</button>
+        <button class="stress-btn ${state.imeOpen ? 'active' : ''}" onclick="toggleStress('ime')">⌨ Клавиатура IME</button>
+        <button class="stress-btn ${state.coldStart ? 'active' : ''}" onclick="toggleStress('cold')">💤 Cold Start 40с</button>
+        <button class="stress-btn ${state.offline ? 'active' : ''}" onclick="toggleStress('offline')">✈ Офлайн (Outbox)</button>
+        <button class="stress-btn full ${state.longText ? 'active' : ''}" onclick="toggleStress('long')">↔ Длинные строки RU/TG (тест 360px)</button>
+      `;
+
+      const jumps = [
+        { id: 'path', label: 'Путь' }, { id: 'lesson', label: 'Урок SM-2' }, { id: 'lesson_complete', label: 'Экран победы' },
+        { id: 'dictionary', label: 'Словарь' }, { id: 'practice', label: 'Практика' }, { id: 'code_lab', label: 'Разбор кода' },
+        { id: 'debug_log', label: 'Debug Log' }, { id: 'ai_mentor', label: 'AI Ментор' }, { id: 'arena', label: 'Арена' },
+        { id: 'auth', label: 'Экран входа' }, { id: 'widget', label: 'Виджет Glance' }
+      ];
+      document.getElementById('quickJumpHost').innerHTML = jumps.map(j => `
+        <button class="quick-chip ${state.screen === j.id ? 'active' : ''}" onclick="jumpScreen('${j.id}')">${j.label}</button>
+      `).join('');
+    }
+
+    function jumpScreen(id) { if (window.innerWidth <= 860) toggleMobileDrawer(false); navigate(id); }
+
+    /* =========================================================================
+       6. НАВИГАЦИЯ, AMBIENT GLOW И FLOATING CAPSULE DOCK
+       ========================================================================= */
+    function stopTimers() {
+      if (state.blitzTimer) { clearInterval(state.blitzTimer); state.blitzTimer = null; state.blitzRunning = false; }
+      if (state.peerTimer) { clearInterval(state.peerTimer); state.peerTimer = null; state.peerRec = false; }
+    }
+
+    function navigate(screen, opts = {}) {
+      stopTimers(); hideFeedbackDrawer(); closeSheet();
+      if (screen === 'lesson') {
+        state.lessonIdx = 0; state.lessonFlipped = false; state.lessonCombo = 1;
+        state.lessonCorrect = 0; state.lessonAnswered = false; state.lessonPicked = null;
+      }
+      if (opts.codeTab) state.codeTab = opts.codeTab;
+      if (opts.arenaTab) state.arenaTab = opts.arenaTab;
+      state.screen = screen;
+      syncReviewUI(); renderScreen();
+    }
+
+    function getTerm(key) {
+      return TERMS.find(t => t.id === key || t.term.toLowerCase() === String(key).toLowerCase()) || TERMS[0];
+    }
+    function getRu(t) { return state.longText ? t.ruLong : t.ru; }
+
+    function renderTrans(t, compact = true) {
+      const ru = getRu(t);
+      if (state.langMode === 'ru') return `<span>${escapeHtml(ru)}</span>`;
+      if (t.tgVerified && t.tg) {
+        return compact
+          ? `<span style="display:block;">${escapeHtml(ru)}</span><span style="display:block; font-size:11.5px; color:var(--amber); margin-top:2px;">TG: ${escapeHtml(t.tg)}</span>`
+          : `<div style="font-size:15px; font-weight:600;">${escapeHtml(ru)}</div><div style="font-size:13px; color:var(--amber); margin-top:6px; padding-top:6px; border-top:1px solid var(--border);">Тоҷикӣ: ${escapeHtml(t.tg)}</div>`;
+      }
+      return compact
+        ? `<span style="display:block;">${escapeHtml(ru)}</span><span style="display:inline-block; font-size:10.5px; margin-top:3px; padding:2px 6px; border-radius:6px; background:var(--elevated); color:var(--text-muted);">TG проверяется · показан RU</span>`
+        : `<div style="font-size:15px; font-weight:600;">${escapeHtml(ru)}</div><div style="font-size:12px; color:var(--text-secondary); margin-top:6px; padding-top:6px; border-top:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;"><span>Таджикский перевод на проверке</span><span style="padding:1px 6px; border-radius:6px; background:var(--elevated);">TG проверяется</span></div>`;
+    }
+
+    function updateAmbientOrb() {
+      const orb = document.getElementById('ambientOrb');
+      if (!orb) return;
+      let cls = 'ambient-path';
+      if (state.screen === 'dictionary') cls = 'ambient-dict';
+      else if (['practice', 'code_lab', 'debug_log', 'doc_reader', 'time_attack', 'scenarios'].includes(state.screen)) cls = 'ambient-prac';
+      else if (state.screen === 'arena') cls = 'ambient-arena';
+      else if (state.screen === 'ai_mentor') cls = 'ambient-ai';
+      orb.className = `ambient-orb ${cls}`;
+    }
+
+    function renderTabBar() {
+      const wrap = document.getElementById('dockWrapper');
+      const bar = document.getElementById('tabBar');
+      const hiddenOn = ['lesson', 'lesson_complete', 'auth'];
+      const hideDock = hiddenOn.includes(state.screen);
+      wrap.classList.toggle('hidden', hideDock);
+      wrap.classList.toggle('ime-hidden', state.imeOpen);
+      if (hideDock || state.imeOpen) return;
+
+      let activeIdx = 0;
+      if (state.screen === 'dictionary') activeIdx = 1;
+      else if (['practice', 'code_lab', 'debug_log', 'doc_reader', 'time_attack', 'scenarios'].includes(state.screen)) activeIdx = 2;
+      else if (state.screen === 'arena') activeIdx = 3;
+      else if (state.screen === 'ai_mentor') activeIdx = 4;
+
+      const tabs = [
+        { id: 'path', cls: '', label: 'Путь', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>` },
+        { id: 'dictionary', cls: 'dict-tab', label: 'Словарь', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>` },
+        { id: 'practice', cls: 'prac-tab', label: 'Практика', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>` },
+        { id: 'arena', cls: 'arena-tab', label: 'Арена', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>` },
+        { id: 'ai_mentor', cls: 'ai-tab', label: 'Ментор', icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>` }
+      ];
+
+      bar.innerHTML = `
+        <div class="dock-pill" style="transform:translateX(${activeIdx * 100}%);"></div>
+        ${tabs.map((t, idx) => `
+          <button class="tab-item ${activeIdx === idx ? 'active ' + t.cls : ''}" onclick="navigate('${t.id}')">
+            ${t.icon}
+            <span>${t.label}</span>
+          </button>
+        `).join('')}
+      `;
+    }
+
+    function avatarButton() {
+      return `
+        <button onclick="openSheet('profile')" aria-label="Профиль и настройки" style="width:44px; height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <span style="width:36px; height:36px; border-radius:50%; background:var(--violet-soft); border:1.5px solid var(--violet); color:var(--violet); font-size:13.5px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 4px 12px var(--violet-glow);">M</span>
+        </button>
+      `;
+    }
+
+    function navBackBtn(target, label) {
+      const isAndroid = state.width === 360;
+      return `<button class="nav-back-btn" onclick="navigate('${target}')">${isAndroid ? '←' : '‹ ' + label}</button>`;
+    }
+
+    function setTopBar(html) {
+      const tb = document.getElementById('topBar');
+      tb.classList.remove('scrolled');
+      if (!html) { tb.classList.add('hidden'); return; }
+      tb.classList.remove('hidden');
+      tb.innerHTML = html;
+    }
+
+    /* Динамический пересчёт S-кривой */
+    function updatePathConnector() {
+      const canvas = document.getElementById('pathCanvas');
+      const svg = document.getElementById('pathSvgLine');
+      if (!canvas || !svg) return;
+      const nodes = canvas.querySelectorAll('.path-node');
+      if (nodes.length < 2) return;
+
+      const cRect = canvas.getBoundingClientRect();
+      const pts = Array.from(nodes).map(n => {
+        const r = n.getBoundingClientRect();
+        return { x: (r.left - cRect.left) + r.width / 2, y: (r.top - cRect.top) + r.height / 2 };
+      });
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p1 = pts[i], p2 = pts[i + 1], midY = (p1.y + p2.y) / 2;
+        d += ` C ${p1.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${midY.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+      }
+      svg.setAttribute('viewBox', `0 0 ${Math.max(1, cRect.width)} ${Math.max(1, cRect.height)}`);
+      svg.innerHTML = `<path d="${d}" fill="none" stroke="var(--border-strong)" stroke-width="5" stroke-dasharray="9 8" stroke-linecap="round"/>`;
+    }
+
+    /* =========================================================================
+       7. ГЛАВНЫЙ РЕНДЕР ВСЕХ ЭКРАНОВ
+       ========================================================================= */
+    function renderScreen() {
+      const vp = document.getElementById('viewport');
+      const comp = document.getElementById('composerBar');
+      vp.scrollTop = 0;
+      comp.classList.add('hidden');
+      comp.classList.remove('above-dock');
+      comp.innerHTML = '';
+      updateAmbientOrb();
+      renderTabBar();
+
+      const hasDock = !['lesson', 'lesson_complete', 'auth'].includes(state.screen);
+      const hasComposer = state.screen === 'ai_mentor' || (state.screen === 'arena' && state.arenaTab === 'rooms');
+      vp.classList.toggle('with-dock-pad', hasDock && !hasComposer);
+
+      switch (state.screen) {
+        case 'path':
+          setTopBar(`
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <span class="pill-stat" style="background:var(--amber-soft); color:var(--amber);">🔥 ${state.streak}</span>
+              <span class="pill-stat mono" style="background:var(--cyan-soft); color:var(--cyan);">⚡ ${state.xp.toLocaleString('ru-RU')}</span>
+            </div>
+            <span class="top-bar-compact-title">Путь</span>
+            ${avatarButton()}
+          `);
+          vp.innerHTML = viewPath();
+          requestAnimationFrame(updatePathConnector);
+          break;
+
+        case 'lesson':
+          setTopBar(null); vp.innerHTML = viewLesson(); break;
+
+        case 'lesson_complete':
+          setTopBar(null); vp.innerHTML = viewLessonComplete(); break;
+
+        case 'dictionary':
+          setTopBar(`
+            <span class="top-bar-compact-title">Словарь</span>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button class="chip ${state.langMode === 'ru_tg' ? 'active' : ''}" onclick="setLangMode(state.langMode==='ru'?'ru_tg':'ru')">${state.langMode==='ru'?'RU':'RU + TG'}</button>
+              ${avatarButton()}
+            </div>
+          `);
+          vp.innerHTML = viewDictionary();
+          break;
+
+        case 'practice':
+          setTopBar(`
+            <span class="top-bar-compact-title">Практика</span>
+            ${avatarButton()}
+          `);
+          vp.innerHTML = viewPractice();
+          break;
+
+        case 'code_lab':
+          setTopBar(`
+            ${navBackBtn('practice', 'Практика')}
+            <div style="font-size:15px; font-weight:800;">Код · 19 языков</div>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);">${state.codeTheme}</span>
+          `);
+          vp.innerHTML = viewCodeLab();
+          break;
+
+        case 'debug_log':
+          setTopBar(`
+            ${navBackBtn('practice', 'Практика')}
+            <div style="font-size:15px; font-weight:800;">Debug the Log</div>
+            <span class="pill-stat" style="background:var(--rose-soft); color:var(--rose); font-size:10.5px;">ERROR</span>
+          `);
+          vp.innerHTML = viewDebugLog();
+          break;
+
+        case 'doc_reader':
+          setTopBar(`
+            ${navBackBtn('practice', 'Практика')}
+            <div style="font-size:15px; font-weight:800;">Документация</div>
+            <div style="display:flex; gap:4px;">
+              <button class="icon-btn" aria-label="Уменьшить шрифт" style="font-size:12px; font-weight:700;" onclick="state.docFont=Math.max(13,state.docFont-1);renderScreen()">A-</button>
+              <button class="icon-btn" aria-label="Увеличить шрифт" style="font-size:12px; font-weight:700;" onclick="state.docFont=Math.min(18,state.docFont+1);renderScreen()">A+</button>
+            </div>
+          `);
+          vp.innerHTML = viewDocReader();
+          break;
+
+        case 'time_attack':
+          setTopBar(`
+            ${navBackBtn('practice', 'Практика')}
+            <div style="font-size:15px; font-weight:800;">Блиц 60 сек</div>
+            <span class="mono" style="font-size:13.5px; font-weight:800; color:${state.blitzTime <= 10 ? 'var(--rose)' : 'var(--green)'};">00:${String(state.blitzTime).padStart(2,'0')}</span>
+          `);
+          vp.innerHTML = viewTimeAttack();
+          break;
+
+        case 'scenarios':
+          setTopBar(`
+            ${navBackBtn('practice', 'Практика')}
+            <div style="font-size:15px; font-weight:800;">Сценарии</div>
+            <span style="font-size:11.5px; color:var(--text-secondary);">PR Review</span>
+          `);
+          vp.innerHTML = viewScenarios();
+          break;
+
+        case 'ai_mentor':
+          setTopBar(`
+            <div style="display:flex; align-items:center; gap:8px;">
+              ${renderByte('coach', 32)}
+              <div>
+                <div style="font-size:14.5px; font-weight:800; line-height:1.1;">AI Ментор</div>
+                <div style="font-size:10.5px; color:var(--violet); font-weight:600;">🔒 PII-фильтр · ${state.aiQuota}/10</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+              <button class="icon-btn" title="Новый диалог" onclick="resetAiChat()">↺</button>
+              ${avatarButton()}
+            </div>
+          `);
+          vp.innerHTML = viewAiMentor();
+          comp.classList.remove('hidden');
+          comp.classList.toggle('above-dock', !state.imeOpen);
+          comp.innerHTML = buildAiComposer();
+          setTimeout(() => { vp.scrollTop = vp.scrollHeight; }, 30);
+          break;
+
+        case 'arena':
+          setTopBar(`
+            <span class="top-bar-compact-title">Арена</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="pill-stat" style="background:var(--amber-soft); color:var(--amber);">#12 Gold</span>
+              ${avatarButton()}
+            </div>
+          `);
+          vp.innerHTML = viewArena();
+          if (state.arenaTab === 'rooms') {
+            comp.classList.remove('hidden');
+            comp.classList.toggle('above-dock', !state.imeOpen);
+            comp.innerHTML = buildRoomComposer();
+          }
+          break;
+
+        case 'auth':
+          setTopBar(null); vp.innerHTML = viewAuth(); break;
+
+        case 'widget':
+          setTopBar(`
+            ${navBackBtn('path', 'Путь')}
+            <div style="font-size:15px; font-weight:800;">Виджет Glance</div>
+            <span style="width:44px;"></span>
+          `);
+          vp.innerHTML = viewWidget();
+          break;
+      }
+    }
+
+    /* =========================================================================
+       ЭКРАН 1 — «ПУТЬ» (APPLE ACTIVITY RING HERO + LIQUID GLASS PATH)
+       ========================================================================= */
+    function viewPath() {
+      const wotd = TERMS[0];
+      const pct = Math.min(100, Math.round((state.dailyDone / state.dailyGoal) * 100));
+      const r = 24, circ = 2 * Math.PI * r;
+      const offset = circ - (pct / 100) * circ;
+
+      return `
+        <div class="stack-md view-in" style="padding:4px 16px 26px;">
+          <div class="row-between">
+            <div>
+              <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">Модуль 4 · B2–C1</div>
+              <h1 class="ios-large-title">Путь</h1>
+            </div>
+            <button class="chip active" onclick="navigate('doc_reader')">📘 Справка</button>
+          </div>
+
+          ${state.coldStart ? `
+            <div class="card" style="padding:12px; border-color:rgba(245,158,11,0.45);">
+              ${renderByteGuide('sleep', 'Сервер просыпается ~40с, но словарь 20K и офлайн-карточки работают прямо сейчас!', { tone: 'amber', forceFull: true, size: 50 })}
+            </div>
+          ` : ''}
+
+          ${state.offline ? `
+            <div class="card row-between" style="padding:10px 14px; border-color:rgba(245,158,11,0.45); background:var(--amber-soft);">
+              <span style="font-size:12px; font-weight:700; color:var(--amber);">✈ Офлайн · 3 события в sync_queue</span>
+              <span style="font-size:11px; color:var(--text-secondary);">Room v7</span>
+            </div>
+          ` : ''}
+
+          <!-- Hero-карточка с Apple Activity Ring и быстрым стартом -->
+          <div class="hero-mission-card">
+            <div class="row-between" style="gap:12px;">
+              <div style="flex:1; min-width:0;">
+                <div style="font-size:11px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--cyan);">Distributed Systems</div>
+                <div style="font-size:17px; font-weight:800; margin-top:3px; line-height:1.25;">
+                  ${state.lessonDone ? 'Отличная серия! Забери сундук' : 'Повторение SM-2 · 6 слов'}
+                </div>
+                <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+                  ${state.lessonDone ? 'Дневной ритм закреплён (+45 XP)' : '2 минуты · закрепит стрик ' + state.streak + ' дн.'}
+                </div>
+              </div>
+              <!-- Apple-style SVG Activity Ring -->
+              <div style="position:relative; width:60px; height:60px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">
+                <svg width="60" height="60" viewBox="0 0 60 60" style="transform:rotate(-90deg);">
+                  <circle cx="30" cy="30" r="${r}" fill="none" stroke="var(--elevated)" stroke-width="6"/>
+                  <circle cx="30" cy="30" r="${r}" fill="none" stroke="var(--green)" stroke-width="6"
+                    stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+                    style="transition:stroke-dashoffset 0.6s var(--ios-spring);"/>
+                </svg>
+                <span class="mono" style="position:absolute; font-size:11px; font-weight:800;">${state.dailyDone}/${state.dailyGoal}</span>
+              </div>
+            </div>
+
+            ${state.lessonDone
+              ? `<button class="btn-3d btn-amber" style="width:100%;" onclick="openChestAction()">🎁 ОТКРЫТЬ СУНДУК (+50 XP)</button>`
+              : `<button class="btn-3d btn-green" style="width:100%;" onclick="navigate('lesson')">${state.longText ? 'НАЧАТЬ ПОВТОРЕНИЕ SM-2 СЕЙЧАС' : 'НАЧАТЬ УРОК SM-2'}</button>`
+            }
+          </div>
+
+          ${state.byteMode === 'guide' ? renderByteGuide(state.lessonDone ? 'celebrate' : 'guide', state.lessonDone ? 'Супер! Нажми на сундук внизу дорожки или перейди в «Практику».' : 'Совет: тапни по любому пройденному узлу, чтобы быстро открыть карточку термина.', { size: 46 }) : renderByteGuide('guide', 'Нажми на любой узел дорожки', {})}
+
+          <!-- Дорожка узлов с динамической SVG-кривой -->
+          <div id="pathCanvas" class="path-canvas">
+            <svg id="pathSvgLine" class="path-svg-line"></svg>
+
+            <div class="path-step" style="transform:translateX(-12px);">
+              <button class="path-node done" onclick="openSheet('term', 'idempotency')" title="Пройденный урок">✓</button>
+              <div class="path-node-label">HTTP &amp; Idempotency</div>
+              <div class="path-node-sub">Пройдено · 100%</div>
+            </div>
+
+            <div class="path-step" style="transform:translateX(-28px);">
+              <div class="path-node-wrap">
+                <span class="start-float-tag">${state.lessonDone ? 'ПОВТОРИТЬ' : 'НАЧАТЬ'}</span>
+                <button class="path-node active" onclick="navigate('lesson')">▶</button>
+              </div>
+              <div class="path-node-label">Повторение SM-2 · 6 слов</div>
+              <div class="path-node-sub">2 мин · +45 XP</div>
+            </div>
+
+            <div class="path-step" style="transform:translateX(30px);">
+              <button class="path-node secondary mono" style="font-size:18px;" onclick="navigate('code_lab', { codeTab: 'breakdown' })">&lt;/&gt;</button>
+              <div class="path-node-label">Разбор Kotlin Coroutines</div>
+              <div class="path-node-sub">Строчный разбор + сравнение</div>
+            </div>
+
+            <div class="path-step" style="transform:translateX(-22px);">
+              <button class="path-node secondary" onclick="navigate('debug_log')">🐞</button>
+              <div class="path-node-label">Debug the Log: PG Deadlock</div>
+              <div class="path-node-sub">Реальный инцидент БД</div>
+            </div>
+
+            <div class="path-step">
+              <button class="path-node chest ${state.chestClaimed ? 'claimed' : ''}" onclick="openChestAction()">
+                ${state.chestClaimed ? '✓' : '🎁'}
+              </button>
+              <div class="path-node-label">${state.chestClaimed ? 'Сундук открыт (+50 XP)' : 'Сундук дня (+50 XP)'}</div>
+              <div class="path-node-sub">${state.lessonDone ? 'Нажми, чтобы забрать награду' : 'Бонус за дневной урок'}</div>
+            </div>
+          </div>
+
+          <!-- Слово дня -->
+          <div class="card row-between" style="padding:15px;">
+            <div style="min-width:0; flex:1; cursor:pointer;" onclick="openSheet('term', '${wotd.id}')">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span style="font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:6px; background:var(--cyan-soft); color:var(--cyan);">СЛОВО ДНЯ</span>
+                <span class="mono" style="font-size:11.5px; color:var(--text-muted);">${wotd.ipa}</span>
+              </div>
+              <div style="font-size:18px; font-weight:800; margin-top:4px; letter-spacing:-0.01em;">${wotd.term}</div>
+              <div style="font-size:12.8px; color:var(--text-secondary); margin-top:2px;">${renderTrans(wotd, true)}</div>
+            </div>
+            <button class="icon-btn" aria-label="Озвучить слово" onclick="speak('${wotd.term}', 'en-US')">🔊</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function openChestAction() {
+      if (state.chestClaimed) { showToast('Сундук дня уже открыт (+50 XP)', 'green'); return; }
+      openSheet('chest');
+    }
+
+    function claimChestReward() {
+      state.chestClaimed = true; state.xp += 50; closeSheet(); renderScreen(); showToast('🎁 Сундук открыт! +50 XP', 'amber');
+    }
+
+    /* =========================================================================
+       УРОК SM-2 + КВИЗ
+       ========================================================================= */
+    function viewLesson() {
+      const step = LESSON_STEPS[state.lessonIdx];
+      const pct = Math.round((state.lessonIdx / LESSON_STEPS.length) * 100);
+
+      let content = '';
+      if (step.type === 'flashcard') {
+        const t = getTerm(step.termId);
+        const smBtns = state.longText
+          ? [{ s: 1, title: 'Повторить снова', time: '10м', cls: 'btn-rose' }, { s: 2, title: 'Вспомнил трудно', time: '1д', cls: 'btn-amber' }, { s: 3, title: 'Помню хорошо', time: '4д', cls: 'btn-cyan' }, { s: 4, title: 'Очень легко', time: '9д', cls: 'btn-green' }]
+          : [{ s: 1, title: 'Снова', time: '10м', cls: 'btn-rose' }, { s: 2, title: 'Трудно', time: '1д', cls: 'btn-amber' }, { s: 3, title: 'Хорошо', time: '4д', cls: 'btn-cyan' }, { s: 4, title: 'Легко', time: '9д', cls: 'btn-green' }];
+
+        content = `
+          <div class="flip-stage" onclick="flipLessonCard()">
+            <div class="flip-card ${state.lessonFlipped ? 'flipped' : ''}">
+              <div class="flip-face" style="justify-content:space-between;">
+                <div class="row-between">
+                  <span class="chip">${t.domain} · ${t.cefr}</span>
+                  <div style="display:flex; gap:6px;">
+                    <button class="chip" onclick="event.stopPropagation(); speak('${t.term}', 'en-US')">🔊 US</button>
+                    <button class="chip" onclick="event.stopPropagation(); speak('${t.term}', 'en-GB')">🔊 UK</button>
+                  </div>
+                </div>
+                <div style="text-align:center; padding:12px 4px;">
+                  <div style="font-size:28px; font-weight:800; letter-spacing:-0.02em;">${t.term}</div>
+                  <div class="mono" style="font-size:13.5px; color:var(--cyan); margin-top:8px;">${t.ipa}</div>
+                </div>
+                <div style="text-align:center; font-size:12.5px; color:var(--text-muted);">Нажми на карточку, чтобы перевернуть</div>
+              </div>
+
+              <div class="flip-face flip-back thin-scroll">
+                <div class="row-between">
+                  <span style="font-size:15.5px; font-weight:800; color:var(--cyan);">${t.term}</span>
+                  <button class="chip" onclick="event.stopPropagation(); speak('${t.term}', 'en-US')">🔊 US</button>
+                </div>
+                <div style="padding:12px; border-radius:14px; background:var(--elevated);">${renderTrans(t, false)}</div>
+                <div style="font-size:13px; line-height:1.45; color:var(--text-secondary);">${t.practical}</div>
+                <pre class="code-box" style="margin:0; padding:10px; font-size:11px; overflow-x:auto;"><code>${escapeHtml(t.code)}</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div style="padding-top:16px;">
+            ${state.lessonFlipped ? `
+              <div class="grid-2">
+                ${smBtns.map(b => `
+                  <button class="btn-3d ${b.cls}" style="min-height:48px; padding:8px 11px; justify-content:space-between;" onclick="rateLessonCard(${b.s})">
+                    <span style="font-size:12.5px;">${b.title}</span>
+                    <span class="mono" style="font-size:11px; opacity:0.88;">${b.time}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : `<button class="btn-3d btn-green" style="width:100%;" onclick="flipLessonCard()">ПОКАЗАТЬ ОТВЕТ</button>`}
+          </div>
+        `;
+      } else {
+        content = `
+          <div class="stack-md" style="flex:1;">
+            <span class="chip active" style="align-self:flex-start;">${step.badge}</span>
+            <div style="font-size:17.5px; font-weight:800; line-height:1.35;">${step.question}</div>
+            <pre class="code-box" style="margin:0; padding:12px; overflow-x:auto;"><code>${escapeHtml(step.code)}</code></pre>
+            <div class="stack-xs" style="margin-top:auto;">
+              ${step.options.map((opt, idx) => {
+                let cls = '';
+                if (state.lessonAnswered) {
+                  if (idx === step.correct) cls = 'correct';
+                  else if (idx === state.lessonPicked) cls = 'wrong';
+                }
+                return `<button class="option-key ${cls}" onclick="pickLessonQuiz(${idx})"><span>${opt}</span><span class="mono" style="font-size:11px; color:var(--text-muted);">${idx + 1}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div style="flex:1; display:flex; flex-direction:column; padding:10px 16px 26px;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+            <button class="icon-btn" aria-label="Выйти из урока" onclick="openSheet('exit_lesson')">✕</button>
+            <div style="flex:1; height:12px; border-radius:99px; background:var(--elevated); overflow:hidden; border:1px solid var(--border);">
+              <div style="height:100%; width:${Math.max(12, pct)}%; background:linear-gradient(90deg, var(--green), #34D399); border-radius:99px; transition:width 0.36s var(--ios-spring);"></div>
+            </div>
+            <span class="pill-stat" style="background:var(--amber-soft); color:var(--amber);">🔥 x${state.lessonCombo}</span>
+          </div>
+          ${content}
+        </div>
+      `;
+    }
+
+    function flipLessonCard() { state.lessonFlipped = !state.lessonFlipped; renderScreen(); }
+    function rateLessonCard(score) {
+      const ok = score >= 3;
+      if (ok) { state.lessonCorrect++; state.lessonCombo++; } else { state.lessonCombo = 1; }
+      showFeedbackDrawer(ok, ok ? 'Отлично! Интервал SM-2 увеличен' : 'Закрепим ещё раз через 10 минут', ok ? 'Термин перенесён в долговременную память — комбо растёт!' : 'Ничего страшного: Байт вернёт эту карточку раньше.', 'ПРОДОЛЖИТЬ', 'nextLessonStep()');
+    }
+    function pickLessonQuiz(idx) {
+      if (state.lessonAnswered) return;
+      const step = LESSON_STEPS[state.lessonIdx];
+      state.lessonAnswered = true; state.lessonPicked = idx;
+      const ok = idx === step.correct;
+      if (ok) { state.lessonCorrect++; state.lessonCombo++; } else { state.lessonCombo = 1; }
+      renderScreen();
+      showFeedbackDrawer(ok, ok ? 'Точно в цель! +15 XP' : 'Есть инженерный подвох', ok ? step.okText : step.errText, 'ПРОДОЛЖИТЬ', 'nextLessonStep()');
+    }
+    function nextLessonStep() {
+      hideFeedbackDrawer();
+      state.lessonIdx++; state.lessonFlipped = false; state.lessonAnswered = false; state.lessonPicked = null;
+      if (state.lessonIdx >= LESSON_STEPS.length) {
+        state.lessonDone = true; state.dailyDone = Math.min(state.dailyGoal, state.dailyDone + 6);
+        state.xp += 45; state.streak = Math.max(state.streak, 13); navigate('lesson_complete');
+      } else renderScreen();
+    }
+
+    function viewLessonComplete() {
+      const acc = Math.round(((state.lessonCorrect || 4) / LESSON_STEPS.length) * 100);
+      const colors = ['#22C55E', '#38BDF8', '#F59E0B', '#8B5CF6', '#F43F5E'];
+      const confetti = Array.from({ length: 18 }).map((_, i) => `<span class="confetti-piece" style="left:${(i * 5.5) + 2}%; background:${colors[i % colors.length]}; animation-delay:${(i % 6) * 0.25}s;"></span>`).join('');
+      return `
+        <div style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:22px 18px 28px; position:relative; overflow:hidden; text-align:center;">
+          ${confetti}
+          <div class="stack-md" style="margin:auto 0; position:relative; z-index:2;">
+            <div style="margin:0 auto;">${renderByte('celebrate', 104)}</div>
+            <div>
+              <div style="font-size:26px; font-weight:800; letter-spacing:-0.02em;">Урок завершён!</div>
+              <div style="font-size:13.5px; color:var(--text-secondary); margin-top:4px;">Стрик закреплён, а Сундук дня на карте уже ждёт тебя.</div>
+            </div>
+            <div class="grid-2" style="text-align:left; margin-top:6px;">
+              <div class="card" style="padding:14px;"><div style="font-size:11.5px; color:var(--text-secondary);">Награда</div><div style="font-size:22px; font-weight:800; color:var(--green); margin-top:3px;">+45 XP</div></div>
+              <div class="card" style="padding:14px;"><div style="font-size:11.5px; color:var(--text-secondary);">Точность</div><div style="font-size:22px; font-weight:800; color:var(--cyan); margin-top:3px;">${Math.max(75, acc)}%</div></div>
+              <div class="card" style="padding:14px; grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between;">
+                <div><div style="font-size:11.5px; color:var(--text-secondary);">Серия обучения</div><div style="font-size:18px; font-weight:800; color:var(--amber); margin-top:2px;">🔥 ${state.streak} дней подряд</div></div>
+                <span class="pill-stat" style="background:var(--green-soft); color:var(--green);">Цель ${state.dailyDone}/${state.dailyGoal}</span>
+              </div>
+            </div>
+          </div>
+          <button class="btn-3d btn-green" style="width:100%; position:relative; z-index:2;" onclick="navigate('path'); showToast('Прогресс обновлён (+45 XP)', 'green')">НА КАРТУ ПУТИ</button>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       ЭКРАН 2 — «СЛОВАРЬ» (LARGE TITLE + 1-ТАП ОЗВУЧКА И +SRS)
+       ========================================================================= */
+    function getFilteredTerms() {
+      const q = state.search.trim().toLowerCase();
+      return TERMS.filter(t => {
+        if (state.domainFilter !== 'Все' && t.domain !== state.domainFilter) return false;
+        if (state.cefrFilter !== 'Все' && t.cefr !== state.cefrFilter) return false;
+        if (!q) return true;
+        return t.term.toLowerCase().includes(q) || t.ru.toLowerCase().includes(q) || (t.tg && t.tg.toLowerCase().includes(q));
+      });
+    }
+
+    function viewDictionary() {
+      const list = getFilteredTerms();
+      return `
+        <div class="view-in" style="flex:1; display:flex; flex-direction:column;">
+          <div style="padding:4px 16px 8px;">
+            <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">20 658 терминов · Room FTS4</div>
+            <h1 class="ios-large-title">Словарь</h1>
+          </div>
+
+          <div style="position:sticky; top:0; z-index:15; padding:8px 16px 12px; background:var(--glass-bar); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); border-bottom:1px solid var(--border);" class="stack-sm">
+            <div style="display:flex; align-items:center; gap:8px; padding:0 13px; height:44px; border-radius:14px; background:var(--card-solid); border:1px solid var(--border-strong); box-shadow:inset 0 1px 2px rgba(0,0,0,0.10);">
+              <span style="color:var(--text-muted);">🔍</span>
+              <input id="dictSearch" type="text" value="${escapeHtml(state.search)}"
+                oninput="onDictInput(this.value)" onfocus="if(!state.imeOpen) toggleIme(true)"
+                placeholder="Поиск EN / RU / TG (8 мс)…"
+                style="flex:1; font-size:13.5px; outline:none; min-width:0;" />
+              ${state.search ? `<button onclick="onDictInput('')" aria-label="Очистить" style="width:32px; height:32px; color:var(--text-muted); font-size:14px;">✕</button>` : ''}
+            </div>
+
+            <div class="no-scroll" style="display:flex; gap:6px; overflow-x:auto;">
+              ${['Все', 'Backend', 'Android', 'DevOps', 'Databases', 'Frontend'].map(d => `<button class="chip ${state.domainFilter === d ? 'active' : ''}" onclick="state.domainFilter='${d}'; renderScreen()">${d}</button>`).join('')}
+              ${['B2', 'C1', 'C2'].map(c => `<button class="chip ${state.cefrFilter === c ? 'active' : ''}" onclick="state.cefrFilter=state.cefrFilter==='${c}'?'Все':'${c}'; renderScreen()">${c}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="stack-sm" style="padding:12px 16px 24px;">
+            ${!state.dictTipDismissed ? renderByteGuide('guide', 'Нажми на <strong>🔊</strong> для озвучки или на карточку, чтобы увидеть пример кода и совет для интервью.', { size: 42, dismissCode: 'state.dictTipDismissed=true; renderScreen()' }) : ''}
+            <div id="dictResults" class="stack-xs">${buildDictRows(list)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildDictRows(list) {
+      if (!list.length) return `<div class="card" style="padding:20px; text-align:center; font-size:13.5px; color:var(--text-secondary);">По запросу ничего не найдено. Попробуй сбросить фильтры.</div>`;
+      return list.map(t => `
+        <div class="card row-between" style="padding:13px 14px;">
+          <div style="min-width:0; flex:1; cursor:pointer;" onclick="openSheet('term', '${t.id}')">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:15.5px; font-weight:800; letter-spacing:-0.01em;">${t.term}</span>
+              <span class="mono" style="font-size:10.5px; padding:2px 6px; border-radius:6px; background:var(--elevated); color:var(--text-secondary);">${t.cefr}</span>
+              ${t.inSrs ? `<span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:6px; background:var(--green-soft); color:var(--green);">SRS</span>` : ''}
+            </div>
+            <div style="font-size:12.8px; color:var(--text-secondary); margin-top:4px; line-height:1.35;">${renderTrans(t, true)}</div>
+          </div>
+          <button class="icon-btn" aria-label="Быстрая озвучка" onclick="speak('${t.term}', 'en-US')">🔊</button>
+        </div>
+      `).join('');
+    }
+
+    function onDictInput(val) {
+      state.search = val;
+      const box = document.getElementById('dictResults');
+      if (box) box.innerHTML = buildDictRows(getFilteredTerms());
+    }
+
+    /* =========================================================================
+       ЭКРАН 3 — «ПРАКТИКА» (BENTO GRID + HERO CARD)
+       ========================================================================= */
+    function viewPractice() {
+      return `
+        <div class="stack-md view-in" style="padding:4px 16px 26px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">Инженерные тренажёры</div>
+            <h1 class="ios-large-title">Практика</h1>
+          </div>
+
+          <div class="card stack-sm" style="padding:17px; border-color:rgba(56,189,248,0.38); background:radial-gradient(240px circle at 100% 0%, rgba(56,189,248,0.22), transparent 65%), var(--card-solid);">
+            <div class="row-between">
+              <span class="pill-stat" style="background:var(--cyan-soft); color:var(--cyan);">РЕКОМЕНДУЕМ</span>
+              <span style="font-size:11.5px; color:var(--text-secondary);">19 языков · 380 сниппетов</span>
+            </div>
+            <div>
+              <div style="font-size:18px; font-weight:800; letter-spacing:-0.01em;">Разбор кода · Kotlin ⇄ Python</div>
+              <div style="font-size:13px; color:var(--text-secondary); margin-top:4px; line-height:1.4;">Тапни по любой строке — Байт сразу объяснит логику и английские термины.</div>
+            </div>
+            <button class="btn-3d btn-cyan" style="width:100%;" onclick="navigate('code_lab', { codeTab: 'breakdown' })">ОТКРЫТЬ РАЗБОР КОДА →</button>
+          </div>
+
+          <!-- Современная 2x2 Bento-сетка (все 4 тренажёра на одном экране без скролла) -->
+          <div class="grid-2">
+            <button class="bento-tile" onclick="navigate('debug_log')">
+              <span style="width:40px; height:40px; border-radius:13px; background:var(--rose-soft); color:var(--rose); display:flex; align-items:center; justify-content:center; font-size:20px;">🐞</span>
+              <div>
+                <div style="font-size:14.5px; font-weight:800;">Debug Log</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Deadlock &amp; OOM</div>
+              </div>
+            </button>
+
+            <button class="bento-tile" onclick="navigate('doc_reader')">
+              <span style="width:40px; height:40px; border-radius:13px; background:var(--cyan-soft); color:var(--cyan); display:flex; align-items:center; justify-content:center; font-size:20px;">📘</span>
+              <div>
+                <div style="font-size:14.5px; font-weight:800;">Документация</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">166 статей · глоссарий</div>
+              </div>
+            </button>
+
+            <button class="bento-tile" onclick="navigate('time_attack')">
+              <span style="width:40px; height:40px; border-radius:13px; background:var(--amber-soft); color:var(--amber); display:flex; align-items:center; justify-content:center; font-size:20px;">⚡</span>
+              <div>
+                <div style="font-size:14.5px; font-weight:800;">Блиц 60 сек</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">Таймер и комбо</div>
+              </div>
+            </button>
+
+            <button class="bento-tile" onclick="navigate('scenarios')">
+              <span style="width:40px; height:40px; border-radius:13px; background:var(--green-soft); color:var(--green); display:flex; align-items:center; justify-content:center; font-size:20px;">💬</span>
+              <div>
+                <div style="font-size:14.5px; font-weight:800;">Сценарии</div>
+                <div style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">PR Review &amp; Standup</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewCodeLab() {
+      const isBreak = state.codeTab === 'breakdown';
+      const cur = CODE_LINES.find(l => l.ln === state.codeLine) || CODE_LINES[1];
+      const cmpLines = COMPARE_DATA[state.compareLang];
+      return `
+        <div class="stack-md view-in" style="padding:10px 16px 24px;">
+          <div class="seg-grid">
+            <button class="seg-btn ${isBreak ? 'active' : ''}" onclick="state.codeTab='breakdown'; renderScreen()">Разбор</button>
+            <button class="seg-btn ${!isBreak ? 'active' : ''}" onclick="state.codeTab='compare'; renderScreen()">Kotlin ⇄ Python</button>
+          </div>
+
+          ${isBreak ? `
+            <div class="code-box" style="padding:8px 0;">
+              ${CODE_LINES.map(l => `<div class="code-line ${l.ln === state.codeLine ? 'active' : ''}" onclick="state.codeLine=${l.ln}; renderScreen()"><span class="code-ln">${l.ln}</span><span style="white-space:pre; overflow-x:auto;" class="no-scroll">${l.html}</span></div>`).join('')}
+            </div>
+            ${renderByteGuide('coach', `<strong>Строка ${cur.ln}:</strong> ${cur.explain}`, {
+              tone: 'violet', forceFull: true,
+              actionHtml: cur.terms.length ? `<div style="display:flex; flex-wrap:wrap; gap:6px;">${cur.terms.map(t => `<button class="chip active" onclick="openSheet('term', '${t}')">${t} · словарь</button>`).join('')}</div>` : ''
+            })}
+          ` : `
+            <div class="row-between">
+              <div class="seg-grid" style="flex:1;">
+                <button class="seg-btn ${state.compareLang==='kotlin'?'active':''}" onclick="state.compareLang='kotlin'; renderScreen()">Kotlin</button>
+                <button class="seg-btn ${state.compareLang==='python'?'active':''}" onclick="state.compareLang='python'; renderScreen()">Python</button>
+              </div>
+              <button class="btn-3d btn-cyan" style="min-height:44px; padding:6px 14px; font-size:13px;" onclick="state.compareLang=state.compareLang==='kotlin'?'python':'kotlin'; renderScreen()">⇄</button>
+            </div>
+            <div class="code-box" style="padding:8px 0;">
+              ${cmpLines.map(l => `<div class="code-line ${l.idx === state.compareIdx ? 'active' : ''}" onclick="state.compareIdx=${l.idx}; renderScreen()"><span class="code-ln">${l.ln}</span><span style="white-space:pre-wrap;">${l.html}</span></div>`).join('')}
+            </div>
+            ${renderByteGuide('coach', `<strong>Шаг ${state.compareIdx + 1}/4:</strong> ${COMPARE_DATA.notes[state.compareIdx]}`, { tone: 'violet', forceFull: true })}
+          `}
+        </div>
+      `;
+    }
+
+    function viewDebugLog() {
+      const c = DEBUG_LOG_CASE;
+      return `
+        <div class="stack-md view-in" style="padding:10px 16px 26px;">
+          ${renderByteGuide('focus', 'Прочитай строку <strong>DETAIL</strong> в логе и выбери точную причину падения.', { size: 46 })}
+          <div style="font-size:16px; font-weight:800;">${c.title}</div>
+          <pre class="code-box" style="margin:0; padding:12px; overflow-x:auto; font-size:11.5px;"><code>${escapeHtml(c.log)}</code></pre>
+          <div class="stack-xs">
+            ${c.options.map((o, i) => {
+              let cls = '';
+              if (state.logPicked !== null) { if (i === c.correct) cls = 'correct'; else if (i === state.logPicked) cls = 'wrong'; }
+              return `<button class="option-key ${cls}" onclick="pickDebugLog(${i})"><span>${o}</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function pickDebugLog(i) {
+      state.logPicked = i; const ok = i === DEBUG_LOG_CASE.correct; renderScreen();
+      showFeedbackDrawer(ok, ok ? 'Инцидент раскрыт! +25 XP' : 'Не та причина сбоя', ok ? DEBUG_LOG_CASE.okText : DEBUG_LOG_CASE.errText, 'ПОНЯТНО', 'hideFeedbackDrawer(); state.logPicked=null; renderScreen()');
+    }
+
+    function viewDocReader() {
+      return `
+        <div class="stack-md view-in" style="padding:10px 16px 26px;">
+          <article class="card stack-md" style="padding:18px;">
+            <div class="row-between"><span class="chip active">Distributed Systems</span><span style="font-size:11.5px; color:var(--text-muted);">Шрифт ${state.docFont}px</span></div>
+            <h2 style="margin:0; font-size:19.5px; font-weight:800; line-height:1.3;">Building Resilient Offline Sync Pipelines</h2>
+            <p style="margin:0; font-size:${state.docFont}px; line-height:1.68;">
+              When mobile apps reconnect after offline mode, clients replay queued events using
+              <span class="inline-term" onclick="openSheet('term','idempotency')">idempotency</span> keys so retries never duplicate progress.
+            </p>
+            <p style="margin:0; font-size:${state.docFont}px; line-height:1.68;">
+              To protect backend workers, pair reactive
+              <span class="inline-term" onclick="openSheet('term','backpressure')">backpressure</span> with a
+              <span class="inline-term" onclick="openSheet('term','circuit-breaker')">circuit breaker</span> and prevent
+              <span class="inline-term" onclick="openSheet('term','deadlock')">deadlock</span> via deterministic row ordering.
+            </p>
+            <div style="font-size:12px; color:var(--text-muted); padding-top:8px; border-top:1px solid var(--border);">
+              Тапни по любому подсвеченному термину — откроется iOS-шторка с переводом и кнопкой «В SRS».
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    function viewTimeAttack() {
+      const cur = TERMS[state.blitzIdx % TERMS.length];
+      const opts = [cur, ...TERMS.filter(t => t.id !== cur.id).slice(0, 3)].sort((a, b) => a.id.localeCompare(b.id));
+      return `
+        <div style="flex:1; display:flex; flex-direction:column; padding:10px 16px 22px;" class="stack-md view-in">
+          <div style="height:10px; border-radius:99px; background:var(--elevated); overflow:hidden;">
+            <div style="height:100%; width:${(state.blitzTime / 60) * 100}%; background:${state.blitzTime <= 10 ? 'var(--rose-btn)' : 'var(--green)'}; transition:width 0.3s linear;"></div>
+          </div>
+          ${!state.blitzRunning && state.blitzTime === 60 ? `
+            <div class="card stack-md" style="padding:22px; text-align:center; margin:auto 0;">
+              <div style="margin:0 auto;">${renderByte('focus', 76)}</div>
+              <div style="font-size:21px; font-weight:800;">Блиц · 60 секунд</div>
+              <div style="font-size:13.5px; color:var(--text-secondary);">Максимум точных переводов за минуту. За комбо даются бонусные очки!</div>
+              <button class="btn-3d btn-green" style="width:100%;" onclick="startBlitz()">СТАРТ</button>
+            </div>
+          ` : state.blitzTime <= 0 ? `
+            <div class="card stack-md" style="padding:22px; text-align:center; margin:auto 0;">
+              <div style="margin:0 auto;">${renderByte('celebrate', 76)}</div>
+              <div style="font-size:26px; font-weight:800; color:var(--green);">${state.blitzScore} XP</div>
+              <div style="font-size:13.5px; color:var(--text-secondary);">Отличная скорость реакции!</div>
+              <button class="btn-3d btn-green" style="width:100%;" onclick="startBlitz()">СЫГРАТЬ ЕЩЁ</button>
+            </div>
+          ` : `
+            <div class="row-between">
+              <span style="font-size:13px; font-weight:700;">Счёт: <span style="color:var(--green);">${state.blitzScore}</span></span>
+              <span class="pill-stat" style="background:var(--amber-soft); color:var(--amber);">🔥 x${Math.max(1, state.blitzCombo)}</span>
+            </div>
+            <div class="card" style="padding:24px 16px; text-align:center;">
+              <div style="font-size:25px; font-weight:800;">${cur.term}</div>
+              <div class="mono" style="font-size:12px; color:var(--cyan); margin-top:4px;">${cur.ipa}</div>
+            </div>
+            <div class="stack-xs" style="margin-top:auto;">
+              ${opts.map(o => `<button class="option-key" onclick="answerBlitz(${o.id === cur.id})"><span>${getRu(o)}</span></button>`).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+    function startBlitz() {
+      stopTimers(); state.blitzTime = 60; state.blitzScore = 0; state.blitzCombo = 0; state.blitzIdx = 0; state.blitzRunning = true; renderScreen();
+      state.blitzTimer = setInterval(() => {
+        state.blitzTime--; if (state.blitzTime <= 0) { clearInterval(state.blitzTimer); state.blitzRunning = false; }
+        if (state.screen === 'time_attack') renderScreen();
+      }, 1000);
+    }
+    function answerBlitz(ok) {
+      if (ok) { state.blitzCombo++; state.blitzScore += 15 + (state.blitzCombo * 2); }
+      else { state.blitzCombo = 0; showToast('Мимо — следующий термин!', 'rose'); }
+      state.blitzIdx++; renderScreen();
+    }
+
+    function viewScenarios() {
+      const s = SCENARIO_CASE;
+      return `
+        <div class="stack-md view-in" style="padding:10px 16px 26px;">
+          <div class="card stack-xs" style="padding:16px;">
+            <div style="font-size:12px; font-weight:800; color:var(--cyan);">${s.speaker}</div>
+            <div style="font-size:14.5px; line-height:1.5;">${s.prompt}</div>
+          </div>
+          <div class="stack-xs">
+            ${s.options.map((o, i) => {
+              let cls = '';
+              if (state.scenarioPicked !== null) { if (i === s.correct) cls = 'correct'; else if (i === state.scenarioPicked) cls = 'wrong'; }
+              return `<button class="option-key ${cls}" onclick="pickScenario(${i})"><span>${o}</span></button>`;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function pickScenario(i) {
+      state.scenarioPicked = i; const ok = i === SCENARIO_CASE.correct; renderScreen();
+      showFeedbackDrawer(ok, ok ? 'Профессиональная формулировка!' : 'Можно сказать сильнее', ok ? SCENARIO_CASE.okText : SCENARIO_CASE.errText, 'ПРОДОЛЖИТЬ', 'hideFeedbackDrawer(); state.scenarioPicked=null; renderScreen()');
+    }
+
+    /* =========================================================================
+       ЭКРАН 4 — «AI МЕНТОР» (APPLE INTELLIGENCE GLOW)
+       ========================================================================= */
+    function viewAiMentor() {
+      const starters = state.aiMode === 'interview'
+        ? ['Объясни idempotency на интервью', 'Зачем нужен circuit breaker?', 'Что такое backpressure?']
+        : ['Смягчи мой PR-комментарий', 'Опиши баг deadlock для Jira', 'Попроси вынести helper'];
+      return `
+        <div class="stack-sm view-in" style="padding:10px 16px 14px; flex:1;">
+          <div class="seg-grid">
+            <button class="seg-btn ${state.aiMode==='interview'?'active':''}" onclick="state.aiMode='interview'; renderScreen()">Собеседование</button>
+            <button class="seg-btn ${state.aiMode==='pr'?'active':''}" onclick="state.aiMode='pr'; renderScreen()">PR Review</button>
+          </div>
+
+          ${state.coldStart ? `
+            <div class="card stack-xs" style="padding:12px; border-color:rgba(245,158,11,0.45);">
+              ${renderByteGuide('sleep', 'Прокси Gemini на Render просыпается (~40с). Можно пока потренировать офлайн-словарь!', { tone: 'amber', forceFull: true, size: 46 })}
+              <div class="shimmer" style="height:12px; width:70%;"></div>
+            </div>
+          ` : ''}
+
+          <div class="stack-sm" style="flex:1;">
+            ${state.aiMessages.map(m => {
+              if (m.role === 'user') return `<div style="margin-left:34px; padding:11px 15px; border-radius:20px 20px 6px 20px; background:linear-gradient(135deg, #8B5CF6, #6D28D9); color:#FFF; font-size:13.5px; line-height:1.4; box-shadow:0 6px 18px var(--violet-glow);">${escapeHtml(m.text)}</div>`;
+              if (m.role === 'byte') return renderByteGuide('coach', m.text, { tone: 'violet', forceFull: true, size: 48 });
+              return `
+                <div class="ai-glow-card stack-sm">
+                  <div class="grid-2">
+                    <div>
+                      <div class="row-between" style="font-size:11.5px; font-weight:700;"><span>English</span><span style="color:var(--green);">${m.en}%</span></div>
+                      <div style="height:7px; border-radius:99px; background:var(--elevated); margin-top:4px; overflow:hidden;"><div style="height:100%; width:${m.en}%; background:var(--green);"></div></div>
+                    </div>
+                    <div>
+                      <div class="row-between" style="font-size:11.5px; font-weight:700;"><span>Tech</span><span style="color:var(--cyan);">${m.tech}%</span></div>
+                      <div style="height:7px; border-radius:99px; background:var(--elevated); margin-top:4px; overflow:hidden;"><div style="height:100%; width:${m.tech}%; background:var(--cyan);"></div></div>
+                    </div>
+                  </div>
+                  <div class="stack-xs">
+                    <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Что усилить</div>
+                    ${m.tips.map(tip => `<div style="font-size:12.8px; color:var(--text-secondary); line-height:1.4;">• ${tip}</div>`).join('')}
+                  </div>
+                  <div style="padding:12px; border-radius:14px; background:var(--elevated);" class="stack-xs">
+                    <div class="row-between">
+                      <span style="font-size:11px; font-weight:800; color:var(--violet);">КАК СКАЗАЛ БЫ SENIOR</span>
+                      <button onclick="copyText(${JSON.stringify(m.senior).replace(/"/g, '&quot;')}, 'Ответ Senior скопирован')" style="font-size:11.5px; font-weight:700; color:var(--cyan); min-height:28px; padding:0 6px;">Копировать</button>
+                    </div>
+                    <div style="font-size:13px; line-height:1.45;">${m.senior}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+
+            ${state.aiTyping ? `<div class="card" style="padding:12px; display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--text-secondary);">${renderByte('coach', 34)}<span>Байт разбирает ответ (PII очищен)…</span></div>` : ''}
+          </div>
+
+          <div class="no-scroll" style="display:flex; gap:6px; overflow-x:auto; padding-top:4px;">
+            ${starters.map(s => `<button class="chip" onclick="sendAi('${s}')">${s}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildAiComposer() {
+      return `
+        <button class="icon-btn" aria-label="Голосовой ввод" style="${state.aiVoiceActive ? 'border-color:var(--rose-btn); color:var(--rose); background:var(--rose-soft);' : ''}" onclick="toggleAiVoice()">🎙</button>
+        <input id="aiInput" class="composer-input" type="text" value="${escapeHtml(state.aiDraft)}"
+          oninput="state.aiDraft=this.value" onfocus="if(!state.imeOpen) toggleIme(true)"
+          onkeydown="if(event.key==='Enter') submitAi()"
+          placeholder="${state.offline ? 'AI требует сеть' : 'Ответ или черновик PR…'}" />
+        <button class="btn-3d btn-violet" style="min-height:44px; width:46px; padding:0;" onclick="submitAi()">↑</button>
+      `;
+    }
+    function toggleAiVoice() {
+      state.aiVoiceActive = !state.aiVoiceActive;
+      if (state.aiVoiceActive) {
+        showToast('Слушаю английскую речь…', 'rose');
+        setTimeout(() => { state.aiVoiceActive = false; state.aiDraft = 'We use an Idempotency-Key header so network retries stay safe.'; if (state.screen === 'ai_mentor') renderScreen(); }, 900);
+      } else renderScreen();
+    }
+    function resetAiChat() { state.aiMessages = [state.aiMessages[0]]; state.aiDraft = ''; renderScreen(); showToast('Начат новый диалог', 'violet'); }
+    function submitAi() { const txt = state.aiDraft.trim(); if (!txt) return; state.aiDraft = ''; sendAi(txt); }
+    function sendAi(text) {
+      if (state.offline) { showToast('AI Ментор недоступен в офлайне', 'amber'); return; }
+      if (state.coldStart) { showToast('Дождись пробуждения Render — квота сохранена', 'amber'); return; }
+      if (state.aiQuota <= 0) { showToast('Дневной лимит AI (10/10) исчерпан', 'rose'); return; }
+      state.aiMessages.push({ role: 'user', text });
+      state.aiTyping = true; renderScreen();
+      setTimeout(() => {
+        state.aiTyping = false; state.aiQuota--;
+        const isPr = state.aiMode === 'pr';
+        state.aiMessages.push({
+          role: 'review', en: isPr ? 91 : 89, tech: isPr ? 94 : 93,
+          tips: isPr ? ['Замени прямой императив на мягкое «Could we consider…».', 'Укажи практический эффект для юнит-тестов и читаемости.'] : ['Отличная структура. Добавь упоминание TTL ключа в БД и кодов ответа HTTP.', 'Замени разговорное «don’t break» на «prevent duplicate side effects».'],
+          senior: isPr ? '«Could we extract this retry parser into a dedicated helper? That would make edge-case unit tests much easier to maintain.»' : '«We enforce idempotency by storing a client-generated Idempotency-Key atomically in PostgreSQL with a 24h TTL to prevent duplicate charges on network retries.»'
+        });
+        if (state.screen === 'ai_mentor') renderScreen();
+      }, 650);
+    }
+
+    /* =========================================================================
+       ЭКРАН 5 — «АРЕНА»
+       ========================================================================= */
+    function viewArena() {
+      const tabs = [{ id: 'league', l: 'Лига Gold' }, { id: 'pvp', l: 'PvP 1v1' }, { id: 'rooms', l: 'Комнаты WS' }, { id: 'peer', l: 'Peer Review' }, { id: 'pr', l: 'PR' }];
+      let body = '';
+      if (state.arenaTab === 'league') {
+        const rows = [
+          { r: 1, n: 'Азиза Рахимова', xp: 1920 }, { r: 2, n: 'Зоидов Миркомил', xp: 1710 },
+          { r: 3, n: 'Сардор Каримов', xp: 1580 }, { r: 12, n: 'Туйчиев Мухаммад (Ты)', xp: state.xp, me: true }
+        ];
+        body = `
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end;">
+            ${[rows[1], rows[0], rows[2]].map((u, idx) => `
+              <div class="card" style="padding:${idx===1?'16px 8px':'11px 8px'}; text-align:center; ${idx===1?'border-color:var(--amber); box-shadow:0 8px 24px var(--amber-glow);':''}">
+                <div class="mono" style="font-size:13px; font-weight:800; color:${idx===1?'var(--amber)':'var(--text-secondary)'};">#${u.r}</div>
+                <div style="font-size:12px; font-weight:700; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${u.n.split(' ')[0]}</div>
+                <div class="mono" style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${u.xp} XP</div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="stack-xs">
+            ${rows.map(u => `
+              <div class="card row-between" style="padding:12px 14px; ${u.me?'border-color:var(--green); background:var(--green-soft);':''}">
+                <div style="display:flex; align-items:center; gap:10px;"><span class="mono" style="font-size:12.5px; font-weight:800; width:24px;">#${u.r}</span><span style="font-size:13.5px; font-weight:700;">${u.n}</span></div>
+                <span class="mono" style="font-size:12.5px; font-weight:800;">${u.xp} XP</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.arenaTab === 'pvp') {
+        const q = PVP_ROUNDS[state.pvpStep] || PVP_ROUNDS[0];
+        body = state.offline ? `
+          <div class="card stack-sm" style="padding:18px; text-align:center;">
+            <div style="font-size:15.5px; font-weight:800;">PvP недоступен офлайн</div>
+            <div style="font-size:13px; color:var(--text-secondary);">Пройди офлайн Блиц 60 сек — прогресс синхронизируется позже.</div>
+            <button class="btn-3d btn-green" onclick="navigate('time_attack')">ОТКРЫТЬ БЛИЦ</button>
+          </div>
+        ` : `
+          <div class="card row-between" style="padding:14px 16px;">
+            <div><div style="font-size:12px; font-weight:700;">Maga</div><div class="mono" style="font-size:22px; font-weight:800; color:var(--green);">${state.pvpMe}</div></div>
+            <span class="chip">Раунд ${Math.min(state.pvpStep + 1, 3)}/3</span>
+            <div style="text-align:right;"><div style="font-size:12px; font-weight:700;">@alex_go</div><div class="mono" style="font-size:22px; font-weight:800; color:var(--amber);">${state.pvpOpp}</div></div>
+          </div>
+          ${state.pvpDone ? `
+            <div class="card stack-sm" style="padding:20px; text-align:center;">
+              <div style="margin:0 auto;">${renderByte('celebrate', 66)}</div>
+              <div style="font-size:18px; font-weight:800;">${state.pvpMe >= state.pvpOpp ? 'Победа в дуэли! +30 XP' : 'Матч завершён'}</div>
+              <button class="btn-3d btn-green" onclick="state.pvpStep=0;state.pvpMe=0;state.pvpOpp=0;state.pvpDone=false;renderScreen()">НОВЫЙ МАТЧ</button>
+            </div>
+          ` : `
+            <div class="card" style="padding:14px; font-size:14.5px; font-weight:700; line-height:1.4;">${q.q}</div>
+            <div class="stack-xs">
+              ${q.opts.map((o, i) => `<button class="option-key ${state.pvpPicked!==null ? (i===q.ans?'correct':i===state.pvpPicked?'wrong':'') : ''}" onclick="pickPvp(${i})"><span>${o}</span></button>`).join('')}
+            </div>
+          `}
+        `;
+      } else if (state.arenaTab === 'rooms') {
+        const list = state.roomMsgs[state.roomChannel] || [];
+        body = `
+          <div style="display:flex; gap:6px; align-items:center; justify-content:space-between;">
+            <div style="display:flex; gap:6px;">${['#backend', '#android', '#devops'].map(ch => `<button class="chip ${state.roomChannel===ch?'active':''}" onclick="state.roomChannel='${ch}'; renderScreen()">${ch}</button>`).join('')}</div>
+            <span style="font-size:11px; font-weight:800; color:${state.offline ? 'var(--amber)' : 'var(--green)'};">${state.offline ? '● Outbox' : '● WS Live'}</span>
+          </div>
+          <div class="stack-xs">
+            ${list.map(m => `
+              <div class="card stack-xs" style="padding:11px 13px; ${m.me ? 'margin-left:24px; border-color:var(--cyan);' : ''}">
+                <div class="row-between" style="font-size:11px;"><span style="font-weight:800; color:${m.me ? 'var(--cyan)' : 'var(--text-primary)'};">${m.author}</span><span style="color:${m.pending ? 'var(--amber)' : 'var(--text-muted)'};">${m.pending ? 'В очереди (Outbox)' : m.time}</span></div>
+                <div style="font-size:13px; line-height:1.4;">${escapeHtml(m.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.arenaTab === 'peer') {
+        const kb = Math.min(512, Math.round((state.peerSec / 20) * 410));
+        body = `
+          <div class="card stack-xs" style="padding:15px;">
+            <div style="font-size:11px; font-weight:800; color:var(--amber);">КЕЙС ДНЯ · CLOUDFLARE R2 (TTL 30Д)</div>
+            <div style="font-size:13.5px; line-height:1.45;">Объясни за 20 секунд, почему аудиофайлы хранятся в S3/R2, а не в контейнере FastAPI.</div>
+          </div>
+          <div class="card stack-sm" style="padding:15px;">
+            <div class="row-between" style="font-size:12px;"><span style="font-weight:700;">${state.peerRec ? '🔴 Идёт запись M4A…' : state.peerHasClip ? 'Клип записан' : 'Голосовой ответ'}</span><span class="mono" style="color:var(--text-secondary);">00:${String(state.peerSec).padStart(2,'0')} / 00:20 · ${kb} KB</span></div>
+            <div style="height:8px; border-radius:99px; background:var(--elevated); overflow:hidden;"><div style="height:100%; width:${(state.peerSec/20)*100}%; background:${state.peerRec?'var(--rose-btn)':'var(--green)'};"></div></div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-3d ${state.peerRec ? 'btn-rose' : 'btn-green'}" style="flex:1;" onclick="togglePeerRec()">${state.peerRec ? '⏹ СТОП' : '🎙 ЗАПИСАТЬ (≤20с)'}</button>
+              ${state.peerHasClip && !state.peerRec ? `<button class="btn-3d btn-cyan" onclick="state.peerHasClip=false;state.peerSec=0;renderScreen();showToast('Клип загружен в R2 (TTL 30д)','green')">Отправить</button>` : ''}
+            </div>
+          </div>
+          <div class="card stack-xs" style="padding:14px;">
+            <div class="row-between"><span style="font-size:13px; font-weight:800;">@sardor_go</span><button class="chip active" onclick="speak('Storing clips in R2 keeps FastAPI stateless with zero egress fees.', 'en-US')">▶ 00:14</button></div>
+            <div style="display:flex; align-items:center; gap:3px; height:22px;">${[35,70,45,90,60,80,40,95,55,75,45,65,85,50,35].map((h,i) => `<span style="flex:1; height:${h}%; border-radius:4px; background:${i<6?'var(--cyan)':'var(--elevated)'};"></span>`).join('')}</div>
+          </div>
+        `;
+      } else {
+        body = `
+          <div class="card stack-sm" style="padding:15px;">
+            <div class="row-between"><span style="font-size:14.5px; font-weight:800;">PR #142 · translation_tg</span><span class="pill-stat" style="background:var(--amber-soft); color:var(--amber); font-size:10.5px;">pending_review</span></div>
+            <div style="font-size:12px; color:var(--text-secondary);">Проверка носителями: после 5 одобрений и апрува модератора перевод уходит в OTA.</div>
+            <div class="mono" style="border-radius:12px; overflow:hidden; border:1px solid var(--border); font-size:11.5px;">
+              <div style="padding:8px 10px; background:var(--rose-soft); color:var(--rose);">- [PENDING_NATIVE_REVIEW] обратное давление</div>
+              <div style="padding:8px 10px; background:var(--green-soft); color:var(--green);">+ фишори баргашт (танзими суръати ҷараён)</div>
+            </div>
+            <button class="btn-3d ${state.prApproved ? 'btn-key' : 'btn-green'}" style="width:100%;" onclick="state.prApproved=!state.prApproved; renderScreen(); showToast(state.prApproved?'PR одобрен (+1 голос)':'Голос снят','green')">${state.prApproved ? '✓ ОДОБРЕНО (4/5)' : 'APPROVE PR (3/5)'}</button>
+          </div>
+        `;
+      }
+      return `
+        <div class="stack-md view-in" style="padding:4px 16px 24px;">
+          <div>
+            <div style="font-size:12px; font-weight:700; color:var(--text-secondary);">Сообщество и дуэли</div>
+            <h1 class="ios-large-title">Арена</h1>
+          </div>
+          <div class="no-scroll" style="display:flex; gap:6px; overflow-x:auto;">
+            ${tabs.map(t => `<button class="chip ${state.arenaTab===t.id?'active':''}" onclick="state.arenaTab='${t.id}'; renderScreen()">${t.l}</button>`).join('')}
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    function pickPvp(i) {
+      if (state.pvpPicked !== null) return;
+      state.pvpPicked = i;
+      if (i === PVP_ROUNDS[state.pvpStep].ans) state.pvpMe++;
+      if (state.pvpStep !== 1) state.pvpOpp++;
+      renderScreen();
+      setTimeout(() => {
+        state.pvpPicked = null; state.pvpStep++;
+        if (state.pvpStep >= PVP_ROUNDS.length) {
+          state.pvpDone = true;
+          if (state.pvpMe >= state.pvpOpp) state.xp += 30;
+        }
+        if (state.screen === 'arena' && state.arenaTab === 'pvp') renderScreen();
+      }, 800);
+    }
+
+    function buildRoomComposer() {
+      return `
+        <input id="roomInput" class="composer-input" type="text" value="${escapeHtml(state.roomDraft)}"
+          oninput="state.roomDraft=this.value" onfocus="if(!state.imeOpen) toggleIme(true)"
+          onkeydown="if(event.key==='Enter') submitRoom()" placeholder="Сообщение в ${state.roomChannel}…" />
+        <button class="btn-3d btn-cyan" style="min-height:44px; width:46px; padding:0;" onclick="submitRoom()">↑</button>
+      `;
+    }
+    function submitRoom() {
+      const txt = state.roomDraft.trim(); if (!txt) return;
+      state.roomMsgs[state.roomChannel].push({ author: '@maga_dev', time: '09:42', text: txt, me: true, pending: state.offline });
+      state.roomDraft = ''; renderScreen();
+      if (state.offline) showToast('Сохранено в ROOM_MESSAGE_OUTBOX', 'amber');
+    }
+    function togglePeerRec() {
+      if (state.peerRec) { clearInterval(state.peerTimer); state.peerRec = false; state.peerHasClip = state.peerSec > 0; renderScreen(); return; }
+      state.peerSec = 0; state.peerRec = true; state.peerHasClip = false; renderScreen();
+      state.peerTimer = setInterval(() => {
+        state.peerSec++; if (state.peerSec >= 20) { clearInterval(state.peerTimer); state.peerRec = false; state.peerHasClip = true; showToast('Лимит 20 сек достигнут', 'amber'); }
+        if (state.screen === 'arena' && state.arenaTab === 'peer') renderScreen();
+      }, 1000);
+    }
+
+    /* =========================================================================
+       ЭКРАН ВХОДА + ВИДЖЕТ GLANCE
+       ========================================================================= */
+    function viewAuth() {
+      return `
+        <div class="view-in" style="flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:26px 22px 32px;">
+          <div class="stack-md" style="margin-top:14px;">
+            <div style="display:flex; align-items:center; gap:14px;">
+              ${renderByte('guide', 72)}
+              <div>
+                <div style="font-size:26px; font-weight:800; letter-spacing:-0.03em;">TechEnglish</div>
+                <div style="font-size:12.5px; color:var(--green); font-weight:700;">Английский для разработчиков</div>
+              </div>
+            </div>
+            <div class="speech-bubble tone-green" style="margin-top:4px;">
+              Привет! Я <strong>Байт</strong> — твой дев-наставник. Войди через GitHub или Google для облачного синка, либо начни прямо сейчас офлайн.
+            </div>
+            <div class="card stack-xs" style="padding:14px; font-size:12.5px; color:var(--text-secondary);">
+              <div>✓ 20 658 IT-терминов (FTS4) работают без интернета</div>
+              <div>✓ OAuth 2.0 PKCE + защита токенов Keystore / Keychain</div>
+            </div>
+          </div>
+          <div class="stack-sm">
+            <button class="btn-3d btn-green" style="width:100%;" onclick="navigate('path'); showToast('Вход через GitHub выполнен', 'green')">Войти через GitHub</button>
+            <button class="btn-3d btn-key" style="width:100%;" onclick="navigate('path'); showToast('Вход через Google выполнен', 'cyan')">Войти через Google</button>
+            <button style="min-height:44px; padding:10px; font-size:13px; font-weight:700; color:var(--text-secondary);" onclick="navigate('path'); showToast('Гостевой офлайн-режим', 'amber')">Продолжить офлайн как гость</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function viewWidget() {
+      const w = TERMS[state.widgetIdx % TERMS.length];
+      return `
+        <div class="view-in" style="flex:1; display:flex; flex-direction:column; padding:10px 16px 24px;">
+          <div style="flex:1; border-radius:28px; padding:18px; background:var(--elevated); border:1px solid var(--border); display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="text-align:center; padding-top:12px;">
+              <div style="font-size:42px; font-weight:800; letter-spacing:-0.03em; line-height:1;">09:41</div>
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-top:4px;">Вторник, 8 декабря · Худжанд</div>
+            </div>
+            <div class="card stack-sm" style="padding:16px; box-shadow:0 14px 32px rgba(0,0,0,0.24);">
+              <div class="row-between">
+                <span style="font-size:11.5px; font-weight:800; color:var(--green);">&lt;/&gt; TechEnglish</span>
+                <span class="pill-stat" style="background:var(--amber-soft); color:var(--amber); font-size:11px;">🔥 ${state.streak}</span>
+              </div>
+              <div>
+                <div class="row-between"><span style="font-size:19px; font-weight:800;">${w.term}</span><span class="mono" style="font-size:11px; color:var(--text-muted);">${w.ipa}</span></div>
+                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">${renderTrans(w, true)}</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn-3d btn-key" style="flex:1; min-height:44px; font-size:12.5px;" onclick="state.widgetIdx++; renderScreen()">↻ Другое слово</button>
+                <button class="btn-3d btn-cyan" style="min-height:44px; width:48px; padding:0;" onclick="speak('${w.term}', 'en-US')">🔊</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:12px; opacity:0.4;">
+              <div style="height:46px; border-radius:14px; background:var(--card);"></div><div style="height:46px; border-radius:14px; background:var(--card);"></div>
+              <div style="height:46px; border-radius:14px; background:var(--card);"></div><div style="height:46px; border-radius:14px; background:var(--card);"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       8. iOS PRESENTATION SHEETS
+       ========================================================================= */
+    function buildTermSheet(termKey) {
+      const t = getTerm(termKey);
+      return `
+        <div class="stack-md" style="padding:8px 18px 28px;">
+          <div class="row-between">
+            <span class="chip active">${t.domain} · ${t.pos} · ${t.cefr}</span>
+            <button onclick="closeSheet()" style="min-height:44px; padding:0 8px; font-size:14px; font-weight:700; color:var(--cyan);">Готово</button>
+          </div>
+          <div>
+            <div style="font-size:27px; font-weight:800; letter-spacing:-0.02em;">${t.term}</div>
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px;">
+              <span class="mono" style="font-size:13px; color:var(--text-secondary); margin-right:4px;">${t.ipa}</span>
+              <button class="chip" onclick="speak('${t.term}', 'en-US')">🔊 US</button>
+              <button class="chip" onclick="speak('${t.term}', 'en-GB')">🔊 UK</button>
+            </div>
+          </div>
+          <div class="card" style="padding:14px;">${renderTrans(t, false)}</div>
+          ${renderByteGuide('coach', `<strong>Совет для собеседования:</strong> ${t.byteTip}`, { tone: 'violet', forceFull: true, size: 46 })}
+          <div class="stack-xs">
+            <div class="row-between">
+              <span style="font-size:11.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Пример · ${t.codeLang}</span>
+              <button onclick="copyText(${JSON.stringify(t.code).replace(/"/g, '&quot;')}, 'Код скопирован')" style="min-height:36px; padding:0 8px; font-size:12px; font-weight:700; color:var(--cyan);">Копировать</button>
+            </div>
+            <pre class="code-box" style="margin:0; padding:12px; overflow-x:auto;"><code>${escapeHtml(t.code)}</code></pre>
+          </div>
+          <details class="card" style="padding:12px 14px;">
+            <summary style="font-size:13.5px; font-weight:700; cursor:pointer;">Академическое определение (EN)</summary>
+            <p style="margin:8px 0 0; font-size:13px; line-height:1.5; color:var(--text-secondary);">${t.academic}</p>
+          </details>
+          <details class="card" style="padding:12px 14px;" open>
+            <summary style="font-size:13.5px; font-weight:700; cursor:pointer;">Связанные термины</summary>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;">
+              ${t.related.map(r => `<button class="chip" onclick="openSheet('term', '${r}')">${r} →</button>`).join('')}
+            </div>
+          </details>
+          <button class="btn-3d ${t.inSrs ? 'btn-key' : 'btn-green'}" style="width:100%;" onclick="toggleSrs('${t.id}')">
+            ${t.inSrs ? '✓ В ПОВТОРЕНИИ SM-2' : '+ ДОБАВИТЬ В SRS'}
+          </button>
+        </div>
+      `;
+    }
+    function toggleSrs(id) {
+      const t = getTerm(id); t.inSrs = !t.inSrs; openSheet('term', id);
+      if (state.screen === 'dictionary') renderScreen();
+      showToast(t.inSrs ? `«${t.term}» добавлен в SRS` : 'Убрано из очереди SRS', 'green');
+    }
+
+    function buildProfileSheet() {
+      return `
+        <div class="stack-md" style="padding:8px 18px 28px;">
+          <div class="row-between">
+            <div style="font-size:20px; font-weight:800; letter-spacing:-0.02em;">Профиль</div>
+            <button onclick="closeSheet()" style="min-height:44px; padding:0 8px; font-size:14px; font-weight:700; color:var(--cyan);">Готово</button>
+          </div>
+          <div class="card row-between" style="padding:15px;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+              <div style="width:48px; height:48px; border-radius:16px; background:var(--violet-soft); border:1.5px solid var(--violet); color:var(--violet); font-size:18px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">M</div>
+              <div style="min-width:0;">
+                <div style="font-size:15.5px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Туйчиев Мухаммад</div>
+                <div style="font-size:12px; color:var(--text-secondary);">@maga_dev · 🔥 ${state.streak} · ${state.xp} XP</div>
+              </div>
+            </div>
+            <button onclick="copyText('https://techenglish.app/u/maga_dev', 'QR-ссылка визитки скопирована')" title="Скопировать визитку" style="width:44px; height:44px; padding:4px; border-radius:11px; background:#FFF; flex-shrink:0;">
+              <svg viewBox="0 0 21 21" width="36" height="36" fill="#111827"><path d="M0 0h7v7H0V0zm1 1v5h5V1H1zm1 1h3v3H2V2zm12-2h7v7h-7V0zm1 1v5h5V1h-5zm1 1h3v3h-3V2zM0 14h7v7H0v-7zm1 1v5h5v-5H1zm1 1h3v3H2v-3zm7-14h2v3H9V2zm3 2h2v3h-2V4zM9 9h4v2H9V9zm6 0h3v3h-3V9zm-6 4h3v4H9v-4zm5 2h4v3h-4v-3zm5-1h2v5h-2v-5z"/></svg>
+            </button>
+          </div>
+          <div class="card row-between" style="padding:14px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:700;">Облако и OTA-пакеты</div>
+              <div style="font-size:12px; color:${state.offline ? 'var(--amber)' : 'var(--green)'};">${state.offline ? 'Офлайн · 3 события в sync_queue' : 'Синхронизировано · Room v7 · OTA OK'}</div>
+            </div>
+            <button class="chip active" onclick="showToast('Синхронизация завершена', 'green')">Синк</button>
+          </div>
+          <div class="card stack-sm" style="padding:14px;">
+            <div class="row-between">
+              <span style="font-size:13.5px; font-weight:600;">Тема оформления</span>
+              <div style="display:flex; gap:6px;"><button class="chip ${state.theme==='dark'?'active':''}" onclick="setTheme('dark')">Dark</button><button class="chip ${state.theme==='light'?'active':''}" onclick="setTheme('light')">Light</button></div>
+            </div>
+            <div class="row-between" style="padding-top:10px; border-top:1px solid var(--border);">
+              <span style="font-size:13.5px; font-weight:600;">IDE-тема кода</span>
+              <select onchange="setCodeTheme(this.value)" style="padding:6px 8px; border-radius:8px; background:var(--elevated); border:1px solid var(--border); font-size:12px; font-weight:600;">
+                <option value="calm" ${state.codeTheme==='calm'?'selected':''}>Calm</option><option value="tokyo" ${state.codeTheme==='tokyo'?'selected':''}>Tokyo Night</option>
+                <option value="dracula" ${state.codeTheme==='dracula'?'selected':''}>Dracula</option><option value="nord" ${state.codeTheme==='nord'?'selected':''}>Nord</option>
+              </select>
+            </div>
+            <div class="row-between" style="padding-top:10px; border-top:1px solid var(--border);">
+              <span style="font-size:13.5px; font-weight:600;">Подсказки Байта</span>
+              <div style="display:flex; gap:6px;"><button class="chip ${state.byteMode==='guide'?'active':''}" onclick="setByteMode('guide')">Гид</button><button class="chip ${state.byteMode==='compact'?'active':''}" onclick="setByteMode('compact')">Компактно</button></div>
+            </div>
+            <div class="row-between" style="padding-top:10px; border-top:1px solid var(--border);">
+              <span style="font-size:13.5px; font-weight:600;">Переводы</span>
+              <div style="display:flex; gap:6px;"><button class="chip ${state.langMode==='ru'?'active':''}" onclick="setLangMode('ru')">RU</button><button class="chip ${state.langMode==='ru_tg'?'active':''}" onclick="setLangMode('ru_tg')">RU + TG</button></div>
+            </div>
+          </div>
+          <button class="btn-3d btn-key" style="width:100%;" onclick="closeSheet(); navigate('auth')">Экран входа (OAuth)</button>
+        </div>
+      `;
+    }
+
+    function buildChestSheet() {
+      return `
+        <div class="stack-md" style="padding:14px 20px 28px; text-align:center;">
+          <div style="margin:0 auto;">${renderByte(state.lessonDone ? 'celebrate' : 'guide', 82)}</div>
+          <div style="font-size:21px; font-weight:800;">🎁 Сундук дня</div>
+          <div style="font-size:13.5px; color:var(--text-secondary); line-height:1.45;">
+            ${state.lessonDone ? 'Ты прошёл дневное повторение SM-2! Забирай бонусные +50 XP в Лигу Gold.' : 'Сундук открывается после урока SM-2, но для ревью ты можешь забрать награду прямо сейчас.'}
+          </div>
+          <button class="btn-3d btn-amber" style="width:100%;" onclick="claimChestReward()">ЗАБРАТЬ +50 XP</button>
+          ${!state.lessonDone ? `<button class="btn-3d btn-green" style="width:100%;" onclick="closeSheet(); navigate('lesson')">СНАЧАЛА ПРОЙТИ УРОК SM-2</button>` : ''}
+        </div>
+      `;
+    }
+
+    function buildExitLessonSheet() {
+      return `
+        <div class="stack-md" style="padding:14px 20px 28px; text-align:center;">
+          <div style="margin:0 auto;">${renderByte('empathetic', 78)}</div>
+          <div style="font-size:20px; font-weight:800;">Выйти из урока?</div>
+          <div style="font-size:13.5px; color:var(--text-secondary); line-height:1.45;">Текущий прогресс повторения (${state.lessonIdx} из ${LESSON_STEPS.length}) не сохранится.</div>
+          <button class="btn-3d btn-green" style="width:100%;" onclick="closeSheet()">ПРОДОЛЖИТЬ УРОК</button>
+          <button class="btn-3d btn-key" style="width:100%; color:var(--rose);" onclick="closeSheet(); navigate('path')">ВЫЙТИ НА КАРТУ</button>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       9. IME-КЛАВИАТУРА И LARGE TITLE SCROLL LISTENER
+       ========================================================================= */
+    function initImeKeyboard() {
+      const r1 = ['й','ц','у','к','е','н','г','ш','щ','з'];
+      const r2 = ['ф','ы','в','а','п','р','о','л','д','ж'];
+      const r3 = ['я','ч','с','м','и','т','ь','б','ю'];
+      document.getElementById('imeKeysHost').innerHTML = `
+        <div class="kbd-row">${r1.map(k => `<button class="kbd-key" onclick="imeType('${k}')">${k}</button>`).join('')}</div>
+        <div class="kbd-row" style="padding:0 10px;">${r2.map(k => `<button class="kbd-key" onclick="imeType('${k}')">${k}</button>`).join('')}</div>
+        <div class="kbd-row"><button class="kbd-key alt" onclick="imeType('deadlock')">DL</button>${r3.map(k => `<button class="kbd-key" onclick="imeType('${k}')">${k}</button>`).join('')}<button class="kbd-key alt" onclick="imeBackspace()">⌫</button></div>
+        <div class="kbd-row"><button class="kbd-key alt" onclick="imeType('қӯҳ')">TG</button><button class="kbd-key" style="flex:4;" onclick="imeType(' ')">Пробел</button><button class="kbd-key go" onclick="imeEnter()">Ввод</button></div>
+      `;
+    }
+    function imeType(ch) {
+      if (state.screen === 'ai_mentor') { state.aiDraft += ch; const el = document.getElementById('aiInput'); if (el) el.value = state.aiDraft; }
+      else if (state.screen === 'dictionary') { state.search += ch; const el = document.getElementById('dictSearch'); if (el) { el.value = state.search; onDictInput(state.search); } }
+      else if (state.screen === 'arena' && state.arenaTab === 'rooms') { state.roomDraft += ch; const el = document.getElementById('roomInput'); if (el) el.value = state.roomDraft; }
+    }
+    function imeBackspace() {
+      if (state.screen === 'ai_mentor') { state.aiDraft = state.aiDraft.slice(0, -1); const el = document.getElementById('aiInput'); if (el) el.value = state.aiDraft; }
+      else if (state.screen === 'dictionary') { state.search = state.search.slice(0, -1); const el = document.getElementById('dictSearch'); if (el) { el.value = state.search; onDictInput(state.search); } }
+      else if (state.screen === 'arena' && state.arenaTab === 'rooms') { state.roomDraft = state.roomDraft.slice(0, -1); const el = document.getElementById('roomInput'); if (el) el.value = state.roomDraft; }
+    }
+    function imeEnter() {
+      if (state.screen === 'ai_mentor') submitAi();
+      else if (state.screen === 'arena' && state.arenaTab === 'rooms') submitRoom();
+      else toggleIme(false);
+    }
+    function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    window.addEventListener('resize', () => { if (state.screen === 'path') updatePathConnector(); });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('panelByteLogo').innerHTML = renderByte('guide', 38);
+      initImeKeyboard();
+      syncReviewUI();
+      syncPersistentStatus();
+      renderScreen();
+
+      // iOS Large Title Collapse: плавно включает frosted glass и компактный заголовок при скролле
+      document.getElementById('viewport').addEventListener('scroll', (e) => {
+        const tb = document.getElementById('topBar');
+        if (tb && !tb.classList.contains('hidden')) {
+          tb.classList.toggle('scrolled', e.target.scrollTop > 18);
+        }
+      });
+    });
+  </script>
+</body>
+</html>

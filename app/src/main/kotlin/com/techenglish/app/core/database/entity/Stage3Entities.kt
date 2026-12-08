@@ -38,7 +38,9 @@ data class SyncQueueEntity(
     @ColumnInfo(name = "sync_status", defaultValue = "'PENDING'")
     val syncStatus: String = "PENDING",
     @ColumnInfo(name = "last_error", defaultValue = "''")
-    val lastError: String = ""
+    val lastError: String = "",
+    @ColumnInfo(name = "session_duration_ms", defaultValue = "3000")
+    val sessionDurationMs: Long = 3000L
 )
 
 @Entity(tableName = "user_profile_cache")

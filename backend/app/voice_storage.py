@@ -103,7 +103,18 @@ class S3VoiceObjectStorage:
         try:
             self.client.head_bucket(Bucket=self.bucket)
         except ClientError:
-            self.client.create_bucket(Bucket=self.bucket)
+            try:
+                self.client.create_bucket(Bucket=self.bucket)
+            except ClientError as exc:
+                err_code = str(exc.response.get("Error", {}).get("Code", ""))
+                if err_code not in {
+                    "AccessDenied",
+                    "403",
+                    "Forbidden",
+                    "BucketAlreadyOwnedByYou",
+                    "BucketAlreadyExists",
+                }:
+                    raise
 
         try:
             self.client.put_bucket_lifecycle_configuration(

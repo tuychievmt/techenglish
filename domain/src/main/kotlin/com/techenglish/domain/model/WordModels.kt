@@ -42,7 +42,8 @@ data class Word(
     val repetitions: Int = 0,
     val easeFactor: Float = 2.5f,
     val intervalDays: Int = 0,
-    val nextReviewAt: Long = 0L
+    val nextReviewAt: Long = 0L,
+    val srsUpdatedAt: Long = 0L
 ) {
     val isNew: Boolean get() = repetitions == 0 && nextReviewAt == 0L
     val isLearned: Boolean get() = repetitions >= 1

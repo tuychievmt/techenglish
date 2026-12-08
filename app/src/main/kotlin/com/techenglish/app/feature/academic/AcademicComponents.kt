@@ -229,7 +229,7 @@ internal fun AcademicAdvancedFiltersCard(
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(difficulties) { diff ->
+                items(difficulties, key = { it }) { diff ->
                     FilterChip(
                         selected = filter.difficulty == diff,
                         onClick = { onSelectDifficulty(diff) },
@@ -244,14 +244,14 @@ internal fun AcademicAdvancedFiltersCard(
                 contentPadding = PaddingValues(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(cefrLevels) { cefr ->
+                items(cefrLevels, key = { it }) { cefr ->
                     FilterChip(
                         selected = filter.cefr == cefr,
                         onClick = { onSelectCefr(cefr) },
                         label = { Text(cefr, style = MonoTagTextStyle, maxLines = 1, softWrap = false) }
                     )
                 }
-                items(partsOfSpeech) { pos ->
+                items(partsOfSpeech, key = { it }) { pos ->
                     FilterChip(
                         selected = filter.partOfSpeech == pos,
                         onClick = { onSelectPartOfSpeech(pos) },

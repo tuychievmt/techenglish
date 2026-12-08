@@ -26,6 +26,11 @@ class AddFriendRequest(BaseModel):
     username: str
 
 
+class AcceptFriendRequest(BaseModel):
+    user_id: Optional[str] = None
+    username: Optional[str] = None
+
+
 class CreateCommentRequest(BaseModel):
     target_type: str = Field(default="TERM")  # TERM | SNIPPET
     target_id: int

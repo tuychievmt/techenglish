@@ -2,11 +2,13 @@ package com.techenglish.app.feature.stage2
 
 import android.content.ContentResolver
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.audio.OnDeviceSpeechRecognizerHelper
 import com.techenglish.app.core.audio.TechAudioController
 import com.techenglish.app.core.database.AnkiApkgExtractor
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.domain.model.ComboStreakState
 import com.techenglish.domain.model.ComboStreakTracker
 import com.techenglish.domain.model.CustomImportedDoc
@@ -31,6 +33,9 @@ import com.techenglish.domain.usecase.EvaluatePronunciationUseCase
 import com.techenglish.domain.usecase.ScanCustomDocTermsUseCase
 import com.techenglish.domain.usecase.TimeAttackQuizUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -51,8 +56,9 @@ import javax.inject.Inject
 // ФТ-7.1 — Read Your Own Docs ViewModel
 // =========================================================================
 
+@Immutable
 data class ReadOwnDocsUiState(
-    val savedDocs: List<CustomImportedDoc> = emptyList(),
+    val savedDocs: ImmutableList<CustomImportedDoc> = persistentListOf(),
     val activeDoc: CustomImportedDoc? = null,
     val draftTitle: String = "",
     val draftText: String = "",
@@ -79,7 +85,7 @@ class ReadYourOwnDocsViewModel @Inject constructor(
             scanUseCase.observeImportedDocs().collect { docs ->
                 _uiState.update { state ->
                     state.copy(
-                        savedDocs = docs,
+                        savedDocs = docs.toImmutableList(),
                         activeDoc = state.activeDoc?.let { active ->
                             docs.firstOrNull { it.id == active.id } ?: active
                         }
@@ -130,7 +136,7 @@ class ReadYourOwnDocsViewModel @Inject constructor(
                 throw ce
             } catch (err: Exception) {
                 _uiState.update {
-                    it.copy(statusMessage = "Не удалось просканировать текст: ${err.localizedMessage ?: "ошибка"}")
+                    it.copy(statusMessage = "Не удалось просканировать текст: ${err.toUserMessageRu()}")
                 }
             } finally {
                 _uiState.update { it.copy(isScanning = false) }
@@ -167,7 +173,7 @@ class ReadYourOwnDocsViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isScanning = false,
-                        statusMessage = "Ошибка чтения файла: ${err.localizedMessage}"
+                        statusMessage = "Ошибка чтения файла: ${err.toUserMessageRu()}"
                     )
                 }
             }
@@ -226,7 +232,7 @@ class ReadYourOwnDocsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             selectedTerm = null,
-                            statusMessage = err.localizedMessage ?: "Не удалось сохранить слово «${selected.headword}»"
+                            statusMessage = err.toUserMessageRu()
                         )
                     }
                 }
@@ -243,11 +249,12 @@ class ReadYourOwnDocsViewModel @Inject constructor(
 // ФТ-7.2 — Interactive «Debug the Log» Trainer ViewModel
 // =========================================================================
 
+@Immutable
 data class DebugLogUiState(
-    val challenges: List<DebugLogChallenge> = emptyList(),
+    val challenges: ImmutableList<DebugLogChallenge> = persistentListOf(),
     val currentIndex: Int = 0,
     val selectedRootCause: String? = null,
-    val selectedReportTokens: List<String> = emptyList(),
+    val selectedReportTokens: ImmutableList<String> = persistentListOf(),
     val evaluation: DebugLogEvaluation? = null,
     val comboStreak: ComboStreakState = ComboStreakState()
 ) {
@@ -260,7 +267,7 @@ class DebugTheLogViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        DebugLogUiState(challenges = trainerUseCase.getChallenges())
+        DebugLogUiState(challenges = trainerUseCase.getChallenges().toImmutableList())
     )
     val uiState: StateFlow<DebugLogUiState> = _uiState.asStateFlow()
 
@@ -277,13 +284,13 @@ class DebugTheLogViewModel @Inject constructor(
             } else {
                 state.selectedReportTokens + token
             }
-            state.copy(selectedReportTokens = updated)
+            state.copy(selectedReportTokens = updated.toImmutableList())
         }
     }
 
     fun clearReportTokens() {
         if (_uiState.value.evaluation != null) return
-        _uiState.update { it.copy(selectedReportTokens = emptyList()) }
+        _uiState.update { it.copy(selectedReportTokens = persistentListOf()) }
     }
 
     @Volatile
@@ -321,7 +328,7 @@ class DebugTheLogViewModel @Inject constructor(
             state.copy(
                 currentIndex = nextIdx,
                 selectedRootCause = null,
-                selectedReportTokens = emptyList(),
+                selectedReportTokens = persistentListOf(),
                 evaluation = null
             )
         }
@@ -332,8 +339,9 @@ class DebugTheLogViewModel @Inject constructor(
 // ФТ-7.3 — Speaking / Shadowing Pronunciation Trainer ViewModel
 // =========================================================================
 
+@Immutable
 data class PronunciationUiState(
-    val prompts: List<ShadowingPrompt> = emptyList(),
+    val prompts: ImmutableList<ShadowingPrompt> = persistentListOf(),
     val currentIndex: Int = 0,
     val availability: SpeechEngineAvailability = SpeechEngineAvailability.REQUIRES_VOICE_PACK_OR_NETWORK,
     val isListening: Boolean = false,
@@ -354,7 +362,7 @@ class PronunciationTrainerViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         PronunciationUiState(
-            prompts = evaluateUseCase.getShadowingPrompts(),
+            prompts = evaluateUseCase.getShadowingPrompts().toImmutableList(),
             availability = speechHelper.checkAvailability()
         )
     )
@@ -427,12 +435,13 @@ class PronunciationTrainerViewModel @Inject constructor(
 // ФТ-7.5 — Time Attack / Speedrun Quiz ViewModel (60-second sprint)
 // =========================================================================
 
+@Immutable
 data class TimeAttackUiState(
     val selectedMode: TimeAttackMode = TimeAttackMode.TERM_TRANSLATION,
     val isRunning: Boolean = false,
     val isFinished: Boolean = false,
     val secondsLeft: Int = TimeAttackQuizUseCase.DEFAULT_DURATION_SECONDS,
-    val questions: List<TimeAttackQuestion> = emptyList(),
+    val questions: ImmutableList<TimeAttackQuestion> = persistentListOf(),
     val questionIndex: Int = 0,
     val score: Int = 0,
     val correctCount: Int = 0,
@@ -440,7 +449,7 @@ data class TimeAttackUiState(
     val comboStreak: ComboStreakState = ComboStreakState(),
     val personalBest: Int = 0,
     val lastSavedRecord: TimeAttackRecord? = null,
-    val leaderboard: List<TimeAttackRecord> = emptyList()
+    val leaderboard: ImmutableList<TimeAttackRecord> = persistentListOf()
 ) {
     val currentQuestion: TimeAttackQuestion? get() = questions.getOrNull(questionIndex)
 }
@@ -459,7 +468,7 @@ class TimeAttackViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             timeAttackUseCase.observeLeaderboard(10).collect { records ->
-                _uiState.update { it.copy(leaderboard = records) }
+                _uiState.update { it.copy(leaderboard = records.toImmutableList()) }
             }
         }
         refreshBestScore(TimeAttackMode.TERM_TRANSLATION)
@@ -494,7 +503,7 @@ class TimeAttackViewModel @Inject constructor(
                     it.copy(
                         isRunning = false,
                         isFinished = false,
-                        questions = emptyList()
+                        questions = persistentListOf()
                     )
                 }
                 return@launch
@@ -504,7 +513,7 @@ class TimeAttackViewModel @Inject constructor(
                     isRunning = true,
                     isFinished = false,
                     secondsLeft = TimeAttackQuizUseCase.DEFAULT_DURATION_SECONDS,
-                    questions = qs,
+                    questions = qs.toImmutableList(),
                     questionIndex = 0,
                     score = 0,
                     correctCount = 0,
@@ -585,6 +594,7 @@ class TimeAttackViewModel @Inject constructor(
 // ФТ-7.6 — Deck Import & Export ViewModel (JSON / CSV / Anki TSV & .apkg)
 // =========================================================================
 
+@Immutable
 data class DeckTransferUiState(
     val exportedPreview: String = "",
     val exportedFormat: DeckFormat? = null,
@@ -634,7 +644,7 @@ class DeckImportExportViewModel @Inject constructor(
                 throw ce
             } catch (err: Exception) {
                 _uiState.update {
-                    it.copy(statusMessage = "Ошибка экспорта: ${err.localizedMessage ?: "повторите"}")
+                    it.copy(statusMessage = "Ошибка экспорта: ${err.toUserMessageRu()}")
                 }
             } finally {
                 _uiState.update { it.copy(isBusy = false) }
@@ -669,7 +679,7 @@ class DeckImportExportViewModel @Inject constructor(
                 }
             }.onFailure { err ->
                 _uiState.update {
-                    it.copy(isBusy = false, statusMessage = "Ошибка экспорта: ${err.localizedMessage}")
+                    it.copy(isBusy = false, statusMessage = "Ошибка экспорта: ${err.toUserMessageRu()}")
                 }
             }
         }
@@ -704,7 +714,7 @@ class DeckImportExportViewModel @Inject constructor(
                 }
             }.onFailure { err ->
                 _uiState.update {
-                    it.copy(isBusy = false, statusMessage = "Ошибка импорта: ${err.localizedMessage}")
+                    it.copy(isBusy = false, statusMessage = "Ошибка импорта: ${err.toUserMessageRu()}")
                 }
             }
         }
@@ -755,7 +765,7 @@ class DeckImportExportViewModel @Inject constructor(
                 }
             }.onFailure { err ->
                 _uiState.update {
-                    it.copy(isBusy = false, statusMessage = "Ошибка импорта файла: ${err.localizedMessage}")
+                    it.copy(isBusy = false, statusMessage = "Ошибка импорта файла: ${err.toUserMessageRu()}")
                 }
             }
         }

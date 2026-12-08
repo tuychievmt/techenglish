@@ -108,7 +108,7 @@ fun AcademicSrsScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(AcademicSrsMode.entries) { mode ->
+                items(AcademicSrsMode.entries, key = { it.name }) { mode ->
                     FilterChip(
                         selected = state.mode == mode,
                         onClick = { viewModel.selectMode(mode) },

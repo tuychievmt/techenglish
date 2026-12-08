@@ -42,10 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
@@ -119,7 +121,7 @@ fun ForceUpdateScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     CodeSlashEmblem(
                                         startColor = if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                                        endColor = if (isDark) TechColors.Violet else Color(0xFF4338CA),
+                                        endColor = if (isDark) TechColors.Violet else TechColors.IndigoDeep,
                                         modifier = Modifier.size(40.dp)
                                     )
                                 }
@@ -144,7 +146,7 @@ fun ForceUpdateScreen(
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "ТРЕБУЕТСЯ ОБНОВЛЕНИЕ",
+                                    text = stringResource(R.string.update_required_badge),
                                     style = MonoTagTextStyle,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 1,
@@ -154,7 +156,7 @@ fun ForceUpdateScreen(
                         }
 
                         Text(
-                            text = "Версия устарела",
+                            text = stringResource(R.string.update_outdated_title),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
@@ -221,11 +223,11 @@ fun ForceUpdateScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val ctaLabel = when (downloadState) {
-                            is ApkDownloadState.Downloading -> "Загрузка APK…"
-                            is ApkDownloadState.ReadyToInstall -> "Установить скачанный APK →"
-                            is ApkDownloadState.NeedsInstallPermission -> "Разрешить установку APK →"
-                            is ApkDownloadState.Error -> "Повторить скачивание →"
-                            ApkDownloadState.Idle -> "Скачать и установить →"
+                            is ApkDownloadState.Downloading -> stringResource(R.string.update_downloading)
+                            is ApkDownloadState.ReadyToInstall -> stringResource(R.string.update_ready_install)
+                            is ApkDownloadState.NeedsInstallPermission -> stringResource(R.string.update_allow_install)
+                            is ApkDownloadState.Error -> stringResource(R.string.update_retry_download)
+                            ApkDownloadState.Idle -> stringResource(R.string.update_download_install)
                         }
 
                         Button(
@@ -239,8 +241,8 @@ fun ForceUpdateScreen(
                             enabled = !isDownloading,
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isDark) Color(0xFFF1F5F9) else MaterialTheme.colorScheme.primary,
-                                contentColor = if (isDark) Color(0xFF06080F) else MaterialTheme.colorScheme.onPrimary
+                                containerColor = if (isDark) TechColors.CtaLightOnDarkBg else MaterialTheme.colorScheme.primary,
+                                contentColor = if (isDark) TechColors.CtaLightOnDarkFg else MaterialTheme.colorScheme.onPrimary
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -271,7 +273,7 @@ fun ForceUpdateScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "Открыть страницу загрузки в браузере",
+                                text = stringResource(R.string.update_open_browser),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Optional, Set
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.anti_cheat import PING_COOLDOWN_MS, rank_title_for_xp, week_start_utc5_ms
-from app.deps import get_current_user, get_db, now_ms
+from app.deps import ACTION_TOKEN_TTL_MS, check_auth_rate_limit, get_current_user, get_db, now_ms
 from app.models import (
     ActivityFeedReactionRow,
     ActivityFeedRow,
@@ -19,6 +19,7 @@ from app.models import (
     UserRow,
 )
 from app.schemas.social import (
+    AcceptFriendRequest,
     AddFriendRequest,
     RegisterDeviceTokenRequest,
     UnregisterDeviceTokenRequest,
@@ -26,6 +27,42 @@ from app.schemas.social import (
 from app.services.push_gateway import PushMessage, PushNotificationGateway, get_push_gateway
 
 router = APIRouter(tags=['social'])
+
+
+def _get_blocked_peer_ids(db: Session, user_id: str) -> Set[str]:
+    rows = (
+        db.query(UserBlockRow)
+        .filter((UserBlockRow.blocker_id == user_id) | (UserBlockRow.blocked_id == user_id))
+        .all()
+    )
+    blocked: Set[str] = set()
+    for row in rows:
+        if row.blocker_id == user_id:
+            blocked.add(row.blocked_id)
+        else:
+            blocked.add(row.blocker_id)
+    return blocked
+
+
+def _is_blocked_between(db: Session, user_a: str, user_b: str) -> bool:
+    return (
+        db.query(UserBlockRow)
+        .filter(
+            ((UserBlockRow.blocker_id == user_a) & (UserBlockRow.blocked_id == user_b))
+            | ((UserBlockRow.blocker_id == user_b) & (UserBlockRow.blocked_id == user_a))
+        )
+        .first()
+        is not None
+    )
+
+
+def _accepted_friend_ids(db: Session, user_id: str, blocked_ids: Set[str]) -> list[str]:
+    links = (
+        db.query(FriendshipRow)
+        .filter(FriendshipRow.user_id == user_id, FriendshipRow.status == "ACCEPTED")
+        .all()
+    )
+    return [f.friend_id for f in links if f.friend_id not in blocked_ids]
 
 
 @router.get("/v1/leaderboards/{tab}")
@@ -36,15 +73,13 @@ def get_leaderboard(
     db: Session = Depends(get_db),
 ):
     wk_start = week_start_utc5_ms(now_ms())
-    blocked_ids = {r.blocked_id for r in db.query(UserBlockRow).filter_by(blocker_id=user.id).all()}
+    blocked_ids = _get_blocked_peer_ids(db, user.id)
 
     users_query = db.query(UserRow)
     if tab == "league":
         users_query = users_query.filter(UserRow.league == user.league)
     elif tab == "friends":
-        friend_ids = [
-            f.friend_id for f in db.query(FriendshipRow).filter(FriendshipRow.user_id == user.id).all()
-        ] + [user.id]
+        friend_ids = _accepted_friend_ids(db, user.id, blocked_ids) + [user.id]
         users_query = users_query.filter(UserRow.id.in_(friend_ids))
     elif tab == "tech_stack":
         target_stack = (stack or (user.tech_stack_csv.split(",")[0] if user.tech_stack_csv else "Kotlin")).strip()
@@ -98,7 +133,7 @@ def get_leaderboard(
 
 @router.get("/v1/friends/search")
 def search_users(q: str = Query(min_length=2), user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
-    blocked_ids = {r.blocked_id for r in db.query(UserBlockRow).filter_by(blocker_id=user.id).all()}
+    blocked_ids = _get_blocked_peer_ids(db, user.id)
     hits = (
         db.query(UserRow)
         .filter(UserRow.username.ilike(f"%{q.strip().lstrip('@').lower()}%"), UserRow.id != user.id)
@@ -120,23 +155,149 @@ def search_users(q: str = Query(min_length=2), user: UserRow = Depends(get_curre
     }
 
 
+@router.post("/v1/friends/request")
+def request_friend(body: AddFriendRequest, user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_auth_rate_limit(
+        f"friend_req:{user.id}",
+        max_calls=20,
+        window_ms=ACTION_TOKEN_TTL_MS,
+    )
+    target_username = body.username.strip().lstrip("@").lower()
+    target = db.query(UserRow).filter(UserRow.username == target_username).first()
+    if not target or target.id == user.id:
+        raise HTTPException(status_code=404, detail="Target user not found")
+    if _is_blocked_between(db, user.id, target.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot send friend request to blocked user")
+
+    existing_out = db.query(FriendshipRow).filter_by(user_id=user.id, friend_id=target.id).first()
+    existing_in = db.query(FriendshipRow).filter_by(user_id=target.id, friend_id=user.id).first()
+    ts = now_ms()
+
+    if existing_out and existing_out.status == "ACCEPTED":
+        return {"requested": False, "status": "ACCEPTED", "friend_id": target.id, "username": target.username}
+
+    if existing_in and existing_in.status == "PENDING":
+        existing_in.status = "ACCEPTED"
+        if existing_out:
+            existing_out.status = "ACCEPTED"
+        else:
+            db.add(FriendshipRow(user_id=user.id, friend_id=target.id, status="ACCEPTED", created_at_ms=ts))
+        db.commit()
+        return {"requested": True, "status": "ACCEPTED", "friend_id": target.id, "username": target.username}
+
+    if not existing_out:
+        db.add(FriendshipRow(user_id=user.id, friend_id=target.id, status="PENDING", created_at_ms=ts))
+        db.commit()
+    return {"requested": True, "status": "PENDING", "friend_id": target.id, "username": target.username}
+
+
+@router.post("/v1/friends/accept")
+def accept_friend(body: AcceptFriendRequest, user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
+    target: Optional[UserRow] = None
+    if body.user_id:
+        target = db.get(UserRow, body.user_id.strip())
+    elif body.username:
+        target = db.query(UserRow).filter(UserRow.username == body.username.strip().lstrip("@").lower()).first()
+    if not target or target.id == user.id:
+        raise HTTPException(status_code=404, detail="Target user not found")
+    if _is_blocked_between(db, user.id, target.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot accept friend request from blocked user")
+
+    incoming = db.query(FriendshipRow).filter_by(user_id=target.id, friend_id=user.id).first()
+    if not incoming or incoming.status not in ("PENDING", "ACCEPTED"):
+        raise HTTPException(status_code=404, detail="Friend request not found")
+
+    ts = now_ms()
+    incoming.status = "ACCEPTED"
+    reverse = db.query(FriendshipRow).filter_by(user_id=user.id, friend_id=target.id).first()
+    if reverse:
+        reverse.status = "ACCEPTED"
+    else:
+        db.add(FriendshipRow(user_id=user.id, friend_id=target.id, status="ACCEPTED", created_at_ms=ts))
+    db.commit()
+    return {"accepted": True, "status": "ACCEPTED", "friend_id": target.id, "username": target.username}
+
+
+@router.get("/v1/friends/requests")
+def list_friend_requests(user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
+    blocked_ids = _get_blocked_peer_ids(db, user.id)
+    incoming_rows = (
+        db.query(FriendshipRow)
+        .filter(FriendshipRow.friend_id == user.id, FriendshipRow.status == "PENDING")
+        .all()
+    )
+    outgoing_rows = (
+        db.query(FriendshipRow)
+        .filter(FriendshipRow.user_id == user.id, FriendshipRow.status == "PENDING")
+        .all()
+    )
+
+    incoming = []
+    for row in incoming_rows:
+        if row.user_id in blocked_ids:
+            continue
+        requester = db.get(UserRow, row.user_id)
+        if requester:
+            incoming.append(
+                {
+                    "user_id": requester.id,
+                    "username": requester.username,
+                    "avatar_key": requester.avatar_key,
+                    "rank_title": rank_title_for_xp(requester.total_xp),
+                    "created_at_ms": row.created_at_ms,
+                }
+            )
+
+    outgoing = []
+    for row in outgoing_rows:
+        if row.friend_id in blocked_ids:
+            continue
+        recipient = db.get(UserRow, row.friend_id)
+        if recipient:
+            outgoing.append(
+                {
+                    "user_id": recipient.id,
+                    "username": recipient.username,
+                    "avatar_key": recipient.avatar_key,
+                    "rank_title": rank_title_for_xp(recipient.total_xp),
+                    "created_at_ms": row.created_at_ms,
+                }
+            )
+
+    return {"incoming": incoming, "outgoing": outgoing}
+
+
 @router.post("/v1/friends/add")
 def add_friend(body: AddFriendRequest, user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
+    check_auth_rate_limit(
+        f"friend_req:{user.id}",
+        max_calls=20,
+        window_ms=ACTION_TOKEN_TTL_MS,
+    )
     target = db.query(UserRow).filter(UserRow.username == body.username.strip().lstrip("@").lower()).first()
     if not target or target.id == user.id:
         raise HTTPException(status_code=404, detail="Target user not found")
+    if _is_blocked_between(db, user.id, target.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot add blocked user as friend")
     ts = now_ms()
     for a, b in ((user.id, target.id), (target.id, user.id)):
-        if not db.query(FriendshipRow).filter_by(user_id=a, friend_id=b).first():
-            db.add(FriendshipRow(user_id=a, friend_id=b, created_at_ms=ts))
+        link = db.query(FriendshipRow).filter_by(user_id=a, friend_id=b).first()
+        if not link:
+            db.add(FriendshipRow(user_id=a, friend_id=b, status="ACCEPTED", created_at_ms=ts))
+        elif link.status != "ACCEPTED":
+            link.status = "ACCEPTED"
     db.commit()
     return {"added": True, "friend_id": target.id, "username": target.username}
 
 
 @router.get("/v1/friends")
 def list_friends(user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
-    blocked_ids = {r.blocked_id for r in db.query(UserBlockRow).filter_by(blocker_id=user.id).all()}
-    links = db.query(FriendshipRow).filter_by(user_id=user.id).all()
+    blocked_ids = _get_blocked_peer_ids(db, user.id)
+    links = (
+        db.query(FriendshipRow)
+        .filter(FriendshipRow.user_id == user.id, FriendshipRow.status == "ACCEPTED")
+        .all()
+    )
     friends = []
     for link in links:
         if link.friend_id in blocked_ids:
@@ -166,10 +327,8 @@ def list_friends(user: UserRow = Depends(get_current_user), db: Session = Depend
 
 @router.get("/v1/friends/feed")
 def friends_activity_feed(user: UserRow = Depends(get_current_user), db: Session = Depends(get_db)):
-    blocked_ids = {r.blocked_id for r in db.query(UserBlockRow).filter_by(blocker_id=user.id).all()}
-    friend_ids = [
-        f.friend_id for f in db.query(FriendshipRow).filter_by(user_id=user.id).all() if f.friend_id not in blocked_ids
-    ] + [user.id]
+    blocked_ids = _get_blocked_peer_ids(db, user.id)
+    friend_ids = _accepted_friend_ids(db, user.id, blocked_ids) + [user.id]
     rows = (
         db.query(ActivityFeedRow)
         .filter(ActivityFeedRow.actor_user_id.in_(friend_ids))
@@ -213,6 +372,8 @@ def react_to_feed_item(event_id: str, user: UserRow = Depends(get_current_user),
     item = db.get(ActivityFeedRow, event_id)
     if not item:
         raise HTTPException(status_code=404, detail="Feed item not found")
+    if _is_blocked_between(db, user.id, item.actor_user_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot interact with blocked user")
     existing = db.query(ActivityFeedReactionRow).filter_by(event_id=event_id, user_id=user.id).first()
     if not existing:
         db.add(ActivityFeedReactionRow(event_id=event_id, user_id=user.id, created_at_ms=now_ms()))
@@ -273,6 +434,8 @@ def ping_friend(
     target = db.get(UserRow, friend_id)
     if not target:
         raise HTTPException(status_code=404, detail="Friend not found")
+    if _is_blocked_between(db, user.id, target.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot ping blocked user")
     if not target.accepts_pings:
         raise HTTPException(status_code=403, detail="Friend has opted out of ping notifications")
     ts = now_ms()

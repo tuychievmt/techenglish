@@ -72,12 +72,41 @@ object TechColors {
 
     val Indigo = Color(0xFF7AA2F7)
     val IndigoRoyal = Color(0xFF2563EB)
+    val IndigoDeep = Color(0xFF4338CA)
     val Violet = Color(0xFFBB9AF7)
     val VioletDark = Color(0xFF6D28D9)
+
+    // Hero & CTA tokens preserving contrast across dark/light themes
+    val CtaLightOnDarkBg = Color(0xFFF1F5F9)
+    val CtaLightOnDarkFg = Color(0xFF06080F)
+    val DarkSlate = Color(0xFF0F172A)
+    val HeroSurfaceDarkStart = Color(0xFF1E2A4A)
+    val HeroSurfaceDarkMid = Color(0xFF292042)
+    val HeroSurfaceDarkEnd = Color(0xFF111522)
+    val HeroSurfaceLightEnd = Color(0xFFF6F9FF)
+
+    // Heatmap scale tokens
+    val HeatmapEmptyDark = Color(0xFF171C2D)
+    val HeatmapEmptyLight = Color(0xFFE2E8F0)
+    val HeatmapLowLight = Color(0xFFA7F3D0)
+    val HeatmapPeakLight = Color(0xFF059669)
+
+    // OAuth provider brand colors
+    val GoogleBlue = Color(0xFF4285F4)
+    val GoogleGreen = Color(0xFF34A853)
+    val GoogleYellow = Color(0xFFFBBC05)
+    val GoogleRed = Color(0xFFEA4335)
 
     // Recessed IDE / Terminal colors (dark slate in both themes per Ceramic Glass + Obsidian specs)
     val TerminalObsidian = Color(0xFF080A11)
     val TerminalSlate = Color(0xFF0F172A)
+    val TerminalDarkBg = Color(0xFF0D1117)
+    val TerminalBodyFg = Color(0xFFE6EDF3)
+    val TerminalTextLight = Color(0xFFF8FAFC)
+    val TerminalMuted = Color(0xFF94A3B8)
+    val TerminalPink = Color(0xFFF472B6)
+    val TerminalErrorRed = Color(0xFFFF7B72)
+    val TerminalSuccessGreen = Color(0xFF56D364)
     val MacRed = Color(0xFFFF5F56)
     val MacYellow = Color(0xFFFFBD2E)
     val MacGreen = Color(0xFF27C93F)
@@ -119,67 +148,67 @@ val JetBrainsMonoFontFamily = FontFamily(
 // ==================== CERAMIC GLASS (LIGHT) & OBSIDIAN AURORA (DARK) PALETTES ====================
 
 val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF2563EB),
+    primary = Color(0xFF0369A1),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFEFF6FF),
-    onPrimaryContainer = Color(0xFF1E3A8A),
-    secondary = Color(0xFF6D28D9),
+    primaryContainer = Color(0xFFE0F2FE),
+    onPrimaryContainer = Color(0xFF075985),
+    secondary = Color(0xFF7C3AED),
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFEDE9FE),
     onSecondaryContainer = Color(0xFF4C1D95),
-    tertiary = Color(0xFF047857),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFD1FAE5),
-    onTertiaryContainer = Color(0xFF065F46),
-    error = Color(0xFFDC2626),
+    tertiary = Color(0xFF22C55E),
+    onTertiary = Color(0xFF032210),
+    tertiaryContainer = Color(0xFFDCFCE7),
+    onTertiaryContainer = Color(0xFF14532D),
+    error = Color(0xFFE11D48),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFEE2E2),
-    onErrorContainer = Color(0xFF991B1B),
-    background = Color(0xFFF4F6FB),
+    errorContainer = Color(0xFFFFE4E6),
+    onErrorContainer = Color(0xFF9F1239),
+    background = Color(0xFFF2F5F9),
     onBackground = Color(0xFF0F172A),
     surface = Color(0xFFFFFFFF),
     onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFFEBF0F7),
     onSurfaceVariant = Color(0xFF475569),
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFF8FAFC),
     surfaceContainer = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFF1F5F9),
-    surfaceContainerHighest = Color(0xFFE2E8F0),
+    surfaceContainerHigh = Color(0xFFEBF0F7),
+    surfaceContainerHighest = Color(0xFFDCE3EE),
     outline = Color(0xFFCBD5E1),
     outlineVariant = Color(0xFFE2E8F0)
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF7AA2F7),
-    onPrimary = Color(0xFF06080F),
-    primaryContainer = Color(0xFF1E2A4A),
-    onPrimaryContainer = Color(0xFFDBEAFE),
-    secondary = Color(0xFFBB9AF7),
-    onSecondary = Color(0xFF0B1020),
-    secondaryContainer = Color(0xFF292042),
+    primary = Color(0xFF38BDF8),
+    onPrimary = Color(0xFF041F30),
+    primaryContainer = Color(0xFF0E293D),
+    onPrimaryContainer = Color(0xFFE0F2FE),
+    secondary = Color(0xFFA78BFA),
+    onSecondary = Color(0xFF160B2E),
+    secondaryContainer = Color(0xFF291D45),
     onSecondaryContainer = Color(0xFFEDE9FE),
-    tertiary = Color(0xFF34D399),
-    onTertiary = Color(0xFF06281E),
-    tertiaryContainer = Color(0xFF064E3B),
-    onTertiaryContainer = Color(0xFFA7F3D0),
+    tertiary = Color(0xFF22C55E),
+    onTertiary = Color(0xFF032210),
+    tertiaryContainer = Color(0xFF0C3320),
+    onTertiaryContainer = Color(0xFFDCFCE7),
     error = Color(0xFFFB7185),
-    onError = Color(0xFF2A090F),
+    onError = Color(0xFF2A0810),
     errorContainer = Color(0xFF3B111E),
-    onErrorContainer = Color(0xFFFECDD3),
-    background = Color(0xFF06080F),
-    onBackground = Color(0xFFF8FAFC),
-    surface = Color(0xFF111522),
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = Color(0xFF171C2D),
-    onSurfaceVariant = Color(0xFFB2BEDB),
-    surfaceContainerLowest = Color(0xFF080A11),
-    surfaceContainerLow = Color(0xFF111522),
-    surfaceContainer = Color(0xFF171C2D),
-    surfaceContainerHigh = Color(0xFF22283B),
-    surfaceContainerHighest = Color(0xFF2B3249),
-    outline = Color(0xFF2E3650),
-    outlineVariant = Color(0xFF242B42)
+    onErrorContainer = Color(0xFFFFE4E6),
+    background = Color(0xFF0A0F16),
+    onBackground = Color(0xFFF4F8FC),
+    surface = Color(0xFF16202D),
+    onSurface = Color(0xFFF4F8FC),
+    surfaceVariant = Color(0xFF1C2735),
+    onSurfaceVariant = Color(0xFF9BB0C6),
+    surfaceContainerLowest = Color(0xFF070B11),
+    surfaceContainerLow = Color(0xFF101722),
+    surfaceContainer = Color(0xFF16202D),
+    surfaceContainerHigh = Color(0xFF1E2B3B),
+    surfaceContainerHighest = Color(0xFF263547),
+    outline = Color(0xFF324256),
+    outlineVariant = Color(0xFF233042)
 )
 
 val TokyoNightColorScheme = darkColorScheme(
@@ -619,6 +648,84 @@ val TechShapes = Shapes(
 )
 
 @Immutable
+data class LiquidGlassPalette(
+    val canvas: Color,
+    val card: Color,
+    val cardSolid: Color,
+    val elevated: Color,
+    val glassDock: Color,
+    val glassBar: Color,
+    val border: Color,
+    val borderStrong: Color,
+    val specular: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val green: Color,
+    val greenLip: Color,
+    val greenSoft: Color,
+    val greenInk: Color,
+    val cyan: Color,
+    val cyanLip: Color,
+    val cyanSoft: Color,
+    val cyanInk: Color,
+    val amber: Color,
+    val amberLip: Color,
+    val amberSoft: Color,
+    val amberInk: Color,
+    val violet: Color,
+    val violetBtn: Color,
+    val violetLip: Color,
+    val violetSoft: Color,
+    val violetInk: Color,
+    val rose: Color,
+    val roseBtn: Color,
+    val roseLip: Color,
+    val roseSoft: Color,
+    val roseInk: Color,
+    val keySurface: Color,
+    val keyLip: Color,
+    val keyBorder: Color,
+    val toastBg: Color,
+    val toastText: Color,
+    val ambientOpacity: Float
+)
+
+val DarkLiquidGlassPalette = LiquidGlassPalette(
+    canvas = Color(0xFF0A0F16), card = Color(0xCC18212E), cardSolid = Color(0xFF16202D),
+    elevated = Color(0xC7222E3E), glassDock = Color(0xDE141C28), glassBar = Color(0xD90A0F16),
+    border = Color(0x1AFFFFFF), borderStrong = Color(0x29FFFFFF), specular = Color(0x24FFFFFF),
+    textPrimary = Color(0xFFF4F8FC), textSecondary = Color(0xFF9BB0C6), textMuted = Color(0xFF6C8198),
+    green = Color(0xFF22C55E), greenLip = Color(0xFF15803D), greenSoft = Color(0x2622C55E), greenInk = Color(0xFF032210),
+    cyan = Color(0xFF38BDF8), cyanLip = Color(0xFF0284C7), cyanSoft = Color(0x2638BDF8), cyanInk = Color(0xFF041F30),
+    amber = Color(0xFFF59E0B), amberLip = Color(0xFFB45309), amberSoft = Color(0x29F59E0B), amberInk = Color(0xFF381802),
+    violet = Color(0xFFA78BFA), violetBtn = Color(0xFF8B5CF6), violetLip = Color(0xFF6D28D9),
+    violetSoft = Color(0x2E8B5CF6), violetInk = Color(0xFFFFFFFF),
+    rose = Color(0xFFFB7185), roseBtn = Color(0xFFF43F5E), roseLip = Color(0xFFBE123C),
+    roseSoft = Color(0x29F43F5E), roseInk = Color(0xFFFFFFFF),
+    keySurface = Color(0xDB1C2735), keyLip = Color(0xFF090E14), keyBorder = Color(0x21FFFFFF),
+    toastBg = Color(0xEB141D29), toastText = Color(0xFFF4F8FC), ambientOpacity = 0.24f
+)
+
+val LightLiquidGlassPalette = LiquidGlassPalette(
+    canvas = Color(0xFFF2F5F9), card = Color(0xDBFFFFFF), cardSolid = Color(0xFFFFFFFF),
+    elevated = Color(0xE0EBF0F7), glassDock = Color(0xE8FFFFFF), glassBar = Color(0xE6F2F5F9),
+    border = Color(0x140F172A), borderStrong = Color(0x240F172A), specular = Color(0xF2FFFFFF),
+    textPrimary = Color(0xFF0F172A), textSecondary = Color(0xFF475569), textMuted = Color(0xFF64748B),
+    green = Color(0xFF22C55E), greenLip = Color(0xFF15803D), greenSoft = Color(0x2122C55E), greenInk = Color(0xFF032210),
+    cyan = Color(0xFF0284C7), cyanLip = Color(0xFF0369A1), cyanSoft = Color(0x1C0284C7), cyanInk = Color(0xFFFFFFFF),
+    amber = Color(0xFFD97706), amberLip = Color(0xFF92400E), amberSoft = Color(0x21D97706), amberInk = Color(0xFFFFFFFF),
+    violet = Color(0xFF7C3AED), violetBtn = Color(0xFF7C3AED), violetLip = Color(0xFF5B21B6),
+    violetSoft = Color(0x1C7C3AED), violetInk = Color(0xFFFFFFFF),
+    rose = Color(0xFFE11D48), roseBtn = Color(0xFFE11D48), roseLip = Color(0xFF9F1239),
+    roseSoft = Color(0x1CE11D48), roseInk = Color(0xFFFFFFFF),
+    keySurface = Color(0xF2FFFFFF), keyLip = Color(0xFFCBD5E1), keyBorder = Color(0x1C0F172A),
+    toastBg = Color(0xEB0F172A), toastText = Color(0xFFFFFFFF), ambientOpacity = 0.14f
+)
+
+val LocalLiquidGlassPalette = staticCompositionLocalOf { DarkLiquidGlassPalette }
+
+@Immutable
 data class TechInteractionConfig(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val isDarkTheme: Boolean = false,
@@ -703,7 +810,12 @@ fun TechEnglishTheme(
         )
     }
 
-    CompositionLocalProvider(LocalTechInteractionConfig provides interactionConfig) {
+    val glassPalette = if (darkTheme) DarkLiquidGlassPalette else LightLiquidGlassPalette
+
+    CompositionLocalProvider(
+        LocalTechInteractionConfig provides interactionConfig,
+        LocalLiquidGlassPalette provides glassPalette
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = TechTypography,

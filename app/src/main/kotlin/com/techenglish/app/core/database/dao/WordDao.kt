@@ -134,6 +134,9 @@ interface WordDao {
     @Query("SELECT * FROM words WHERE repetitions >= 1 OR next_review_at > 0")
     suspend fun getStudiedWords(): List<WordEntity>
 
+    @Query("SELECT * FROM words WHERE (repetitions >= 1 OR next_review_at > 0) AND srs_updated_at > :sinceMs ORDER BY srs_updated_at ASC")
+    suspend fun getWordsModifiedSince(sinceMs: Long): List<WordEntity>
+
     @Query("SELECT * FROM words WHERE is_favorite = 1")
     suspend fun getFavoriteWords(): List<WordEntity>
 
@@ -172,7 +175,8 @@ interface WordDao {
         SET repetitions = :repetitions,
             ease_factor = :easeFactor,
             interval_days = :intervalDays,
-            next_review_at = :nextReviewAt
+            next_review_at = :nextReviewAt,
+            srs_updated_at = :srsUpdatedAt
         WHERE id = :wordId
         """
     )
@@ -181,7 +185,8 @@ interface WordDao {
         repetitions: Int,
         easeFactor: Float,
         intervalDays: Int,
-        nextReviewAt: Long
+        nextReviewAt: Long,
+        srsUpdatedAt: Long
     )
 
     @Query("UPDATE words SET is_favorite = :isFavorite WHERE id = :wordId")

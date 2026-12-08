@@ -1,11 +1,13 @@
 package com.techenglish.app.feature.stage4c
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.audio.MAX_PEER_VOICE_SECONDS
 import com.techenglish.app.core.audio.PeerVoiceClipRecorder
 import com.techenglish.app.core.audio.RecordedVoiceClip
 import com.techenglish.app.core.audio.TechAudioController
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.app.core.network.PeerReviewSubmitBodyDto
 import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.core.security.AndroidKeystoreTokenStore
@@ -14,6 +16,9 @@ import com.techenglish.domain.model.PeerReviewFeedbackItem
 import com.techenglish.domain.model.PeerReviewSubmission
 import com.techenglish.domain.usecase.ValidatePeerReviewSubmissionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,6 +34,7 @@ import javax.inject.Inject
 // 3. Peer Review Arena ViewModel (ФТ-14.2 & Errata E5 — 30-day Voice TTL)
 // =========================================================================
 
+@Immutable
 data class PeerReviewArenaUiState(
     val dailyCase: PeerReviewCase = PeerReviewCase(
         caseId = "case_${LocalDate.now()}",
@@ -37,7 +43,7 @@ data class PeerReviewArenaUiState(
         promptEn = "Explain to your engineering team in 3 clear English sentences why the production deployment failed (missing DB migration index caused lock contention) and what mitigation steps are underway.",
         promptRu = "Объясните команде в 3 чётких предложениях на английском, почему упал продакшн-деплой (отсутствующий индекс миграции вызвал блокировки БД) и какие шаги по восстановлению выполняются."
     ),
-    val submissions: List<PeerReviewSubmission> = emptyList(),
+    val submissions: ImmutableList<PeerReviewSubmission> = persistentListOf(),
     val voiceTtlDays: Int = ValidatePeerReviewSubmissionUseCase.VOICE_TTL_DAYS.toInt(),
     val isRecordingVoice: Boolean = false,
     val recordingSecondsElapsed: Int = 0,
@@ -95,7 +101,7 @@ class PeerReviewArenaViewModel @Inject constructor(
                 }
             }
             .onFailure { err ->
-                val msg = "Не удалось начать запись голоса: ${err.localizedMessage ?: "проверьте доступ к микрофону"}"
+                val msg = "Не удалось начать запись голоса: ${err.toUserMessageRu()}"
                 _uiState.value = _uiState.value.copy(isRecordingVoice = false, micPermissionError = msg)
                 _events.tryEmit(msg)
             }
@@ -115,7 +121,7 @@ class PeerReviewArenaViewModel @Inject constructor(
             }
             .onFailure { err ->
                 _uiState.value = _uiState.value.copy(isRecordingVoice = false)
-                _events.tryEmit(err.localizedMessage ?: "Ошибка сохранения голосовой записи.")
+                _events.tryEmit(err.toUserMessageRu())
             }
     }
 
@@ -154,7 +160,7 @@ class PeerReviewArenaViewModel @Inject constructor(
                     audioController.playRemoteAudioUrl(res.downloadUrl, "Peer Review #$submissionId")
                 }
                 .onFailure { err ->
-                    _events.emit("Не удалось загрузить голосовой ответ: ${err.localizedMessage ?: "ошибка"}")
+                    _events.emit("Не удалось загрузить голосовой ответ: ${err.toUserMessageRu()}")
                 }
         }
     }
@@ -211,7 +217,7 @@ class PeerReviewArenaViewModel @Inject constructor(
                                     )
                                 }
                             )
-                        }
+                        }.toImmutableList()
                     )
                 }
             }
@@ -250,7 +256,7 @@ class PeerReviewArenaViewModel @Inject constructor(
                 refresh()
                 _events.emit("Ответ отправлен на Peer Review Arena!")
             }.onFailure { err ->
-                _events.emit("Ошибка отправки ответа: ${err.localizedMessage ?: "повторите"}")
+                _events.emit("Ошибка отправки ответа: ${err.toUserMessageRu()}")
             }
             _uiState.value = _uiState.value.copy(isBusy = false)
         }
@@ -271,7 +277,7 @@ class PeerReviewArenaViewModel @Inject constructor(
                 refresh()
                 _events.emit("Отзыв опубликован!")
             }.onFailure { err ->
-                _events.emit("Не удалось отправить отзыв: ${err.localizedMessage ?: "ошибка"}")
+                _events.emit("Не удалось отправить отзыв: ${err.toUserMessageRu()}")
             }
         }
     }
@@ -281,7 +287,7 @@ class PeerReviewArenaViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 submissions = _uiState.value.submissions.filterNot {
                     it.id == sub.id || (alsoBlockAuthor && it.authorUserId == sub.authorUserId)
-                }
+                }.toImmutableList()
             )
             if (apiClient.isNetworkAvailable() && !tokenStore.getAccessToken().isNullOrBlank()) {
                 runCatching {

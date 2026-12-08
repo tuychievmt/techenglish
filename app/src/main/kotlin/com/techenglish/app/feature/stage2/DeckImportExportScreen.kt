@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
+import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
 import com.techenglish.domain.model.DeckFormat
@@ -179,8 +179,7 @@ fun DeckImportExportScreen(
                         ) {
                             Text(
                                 text = state.exportedPreview.take(1500),
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 11.sp,
+                                style = IpaTextStyle,
                                 modifier = Modifier.padding(10.dp)
                             )
                         }

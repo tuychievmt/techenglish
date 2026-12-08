@@ -37,6 +37,7 @@ import com.techenglish.app.core.designsystem.BentoGlassCard
 import com.techenglish.app.core.designsystem.IdeTerminalCard
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
+import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.parseHexColor
 import com.techenglish.domain.model.CodeSnippet
@@ -88,7 +89,7 @@ internal fun LanguageSelectorPill(
                 }
                 Icon(
                     Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
+                    contentDescription = "Выбрать язык",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
@@ -160,7 +161,7 @@ internal fun CodeWorkspacePanel(
 ) {
     val isDark = LocalTechInteractionConfig.current.isDarkTheme
     val accent = remember(language.accentColorHex, isDark) {
-        ensureAccessibleAccent(parseHexColor(language.accentColorHex), Color(0xFF0F172A))
+        ensureAccessibleAccent(parseHexColor(language.accentColorHex), TechColors.DarkSlate)
     }
 
     Column(

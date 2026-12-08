@@ -117,7 +117,7 @@ fun CloudAuthHeroSection(
                 Box(contentAlignment = Alignment.Center) {
                     CodeSlashEmblem(
                         startColor = if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                        endColor = if (isDark) TechColors.Violet else Color(0xFF4338CA),
+                        endColor = if (isDark) TechColors.Violet else TechColors.IndigoDeep,
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -131,7 +131,7 @@ fun CloudAuthHeroSection(
             Text(
                 text = "TECHENGLISH · CLOUD SYNC",
                 style = MonoTagTextStyle,
-                color = if (isDark) TechColors.Cyan else Color(0xFF4338CA)
+                color = if (isDark) TechColors.Cyan else TechColors.IndigoDeep
             )
             Text(
                 text = "Синхронизируй прогресс",
@@ -201,8 +201,8 @@ fun CloudAuthHeroSection(
                 enabled = !isBusy,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) Color(0xFFF1F5F9) else Color.White,
-                    contentColor = Color(0xFF0F172A)
+                    containerColor = if (isDark) TechColors.CtaLightOnDarkBg else MaterialTheme.colorScheme.surface,
+                    contentColor = TechColors.DarkSlate
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
@@ -219,15 +219,15 @@ fun CloudAuthHeroSection(
                 enabled = !isBusy,
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else Color(0xFF0F172A),
-                    contentColor = Color(0xFFF8FAFC)
+                    containerColor = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else TechColors.DarkSlate,
+                    contentColor = TechColors.TerminalTextLight
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
             ) {
-                GitHubOctocatIcon(tint = Color(0xFFF8FAFC), modifier = Modifier.size(20.dp))
+                GitHubOctocatIcon(tint = TechColors.TerminalTextLight, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("Войти через GitHub", style = MaterialTheme.typography.labelLarge)
             }
@@ -271,7 +271,7 @@ fun CloudAuthHeroSection(
                                     Brush.horizontalGradient(
                                         listOf(
                                             if (isDark) TechColors.Cyan else MaterialTheme.colorScheme.primary,
-                                            if (isDark) TechColors.Indigo else Color(0xFF4338CA)
+                                            if (isDark) TechColors.Indigo else TechColors.IndigoDeep
                                         )
                                     )
                                 )
@@ -315,10 +315,10 @@ private fun GoogleLogoIcon(modifier: Modifier = Modifier) {
 
     Canvas(modifier = modifier) {
         withTransform({ scale(size.width / 24f, size.height / 24f, Offset.Zero) }) {
-            drawPath(bluePath, Color(0xFF4285F4))
-            drawPath(greenPath, Color(0xFF34A853))
-            drawPath(yellowPath, Color(0xFFFBBC05))
-            drawPath(redPath, Color(0xFFEA4335))
+            drawPath(bluePath, TechColors.GoogleBlue)
+            drawPath(greenPath, TechColors.GoogleGreen)
+            drawPath(yellowPath, TechColors.GoogleYellow)
+            drawPath(redPath, TechColors.GoogleRed)
         }
     }
 }

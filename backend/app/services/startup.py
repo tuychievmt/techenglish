@@ -6,6 +6,7 @@ from app.config import get_jwt_secret, is_deployed_env, is_prod_env, is_weak_jwt
 from app.email_sender import get_email_sender
 from app.integrity import get_integrity_verifier, is_play_integrity_strict
 from app.models import SessionLocal, init_db
+from app.version import load_ota_latest_defaults
 
 
 def validate_production_startup_config() -> None:
@@ -28,6 +29,13 @@ def validate_production_startup_config() -> None:
         or os.getenv("PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON", "").strip()
     ):
         raise RuntimeError("Play Integrity API credentials must be configured in production.")
+    ota_defaults = load_ota_latest_defaults()
+    resolved_sha256 = (
+        os.getenv("LATEST_APK_SHA256", "").strip()
+        or str(ota_defaults.get("apk_sha256", "")).strip()
+    ).lower()
+    if not resolved_sha256:
+        raise RuntimeError("APK SHA-256 (LATEST_APK_SHA256 or ota/latest.json apk_sha256) must be configured in production.")
     voice_backend = os.getenv("VOICE_STORAGE_BACKEND", "").strip().lower()
     if voice_backend == "s3" and not os.getenv("VOICE_STORAGE_ENDPOINT", "").strip():
         raise RuntimeError("VOICE_STORAGE_ENDPOINT must be configured in production when VOICE_STORAGE_BACKEND=s3.")

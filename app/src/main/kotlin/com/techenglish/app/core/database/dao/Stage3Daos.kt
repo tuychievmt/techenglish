@@ -34,6 +34,9 @@ interface SyncQueueDao {
     @Query("SELECT COUNT(*) FROM sync_queue WHERE sync_status = 'PENDING'")
     suspend fun getPendingCount(): Int
 
+    @Query("SELECT COUNT(*) FROM sync_queue WHERE sync_status = 'FAILED'")
+    suspend fun getFailedSyncEventsCount(): Int
+
     @Query("UPDATE sync_queue SET sync_status = 'SYNCED', last_error = '' WHERE event_id IN (:eventIds)")
     suspend fun markSynced(eventIds: List<String>)
 

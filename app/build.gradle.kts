@@ -25,9 +25,11 @@ android {
     productFlavors {
         create("pad") {
             dimension = "distribution"
+            buildConfigField("boolean", "IS_STANDALONE", "false")
         }
         create("standalone") {
             dimension = "distribution"
+            buildConfigField("boolean", "IS_STANDALONE", "true")
         }
     }
 
@@ -47,8 +49,8 @@ android {
         applicationId = "com.techenglish.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 320
-        versionName = "3.2.0"
+        versionCode = 321
+        versionName = "3.2.1"
 
         val crashReportingEnabled = (System.getenv("CRASH_REPORTING_ENABLED") ?: "false").toBoolean()
         val sentryDsn = (System.getenv("SENTRY_DSN") ?: "").replace("\"", "\\\"")

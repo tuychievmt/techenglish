@@ -3,6 +3,8 @@ package com.techenglish.app.di
 import android.content.Context
 import androidx.room.Room
 import com.techenglish.app.core.database.TechEnglishDatabase
+import com.techenglish.app.core.integrity.DefaultPlayIntegrityTokenProvider
+import com.techenglish.app.core.integrity.PlayIntegrityTokenProvider
 import com.techenglish.app.core.database.dao.AcademicTermDao
 import com.techenglish.app.core.database.dao.CategoryDao
 import com.techenglish.app.core.database.dao.CodeSnippetDao
@@ -70,7 +72,7 @@ object DatabaseModule {
         TechEnglishDatabase.DATABASE_NAME
     )
         .createFromAsset(TechEnglishDatabase.SEED_ASSET_PATH)
-        .addMigrations(*TechEnglishDatabase.ALL_MIGRATIONS)
+        .addMigrations(*TechEnglishDatabase.ALL_MIGRATIONS, TechEnglishDatabase.MIGRATION_6_7)
         .build()
 
     @Provides fun provideCategoryDao(db: TechEnglishDatabase): CategoryDao = db.categoryDao()
@@ -146,4 +148,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindTimeAttackRepository(impl: TimeAttackRepositoryImpl): TimeAttackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPlayIntegrityTokenProvider(impl: DefaultPlayIntegrityTokenProvider): PlayIntegrityTokenProvider
 }

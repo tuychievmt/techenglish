@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import hmac
+import json
+import logging
 import os
+import secrets
+import threading
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Protocol, Set
@@ -9,10 +13,78 @@ from typing import Any, Callable, Dict, List, Optional, Protocol, Set
 import httpx
 
 from app.config import is_prod_env
+from app.redis_client import get_redis_client
+
+logger = logging.getLogger("techenglish.integrity")
 
 DEFAULT_PACKAGE_NAME = "com.techenglish.app"
 DEFAULT_MAX_TOKEN_AGE_MS = 5 * 60 * 1000
 VALID_DEVICE_VERDICTS = {"MEETS_DEVICE_INTEGRITY", "MEETS_STRONG_INTEGRITY"}
+PLAY_INTEGRITY_SCOPE = "https://www.googleapis.com/auth/playintegrity"
+INTEGRITY_NONCE_TTL_SECONDS = 300
+
+_MEMORY_NONCES: Dict[str, float] = {}
+_MEMORY_NONCE_LOCK = threading.Lock()
+
+
+def issue_integrity_nonce(
+    user_id: str,
+    redis_client: Optional[Any] = None,
+    ttl_seconds: int = INTEGRITY_NONCE_TTL_SECONDS,
+) -> str:
+    """Issues a single-use server Play Integrity nonce stored in Redis (5-min TTL)."""
+    nonce = secrets.token_urlsafe(32)
+    key = f"integrity_nonce:{user_id}:{nonce}"
+    ttl = max(1, int(ttl_seconds))
+    try:
+        client = redis_client if redis_client is not None else get_redis_client()
+        client.set(key, "1", ex=ttl)
+        return nonce
+    except Exception as exc:
+        logger.error("Failed to store Play Integrity nonce in Redis: %s", exc)
+        if is_prod_env():
+            raise RuntimeError("Integrity nonce store unavailable") from exc
+
+    with _MEMORY_NONCE_LOCK:
+        now = time.monotonic()
+        expired = [k for k, exp in _MEMORY_NONCES.items() if exp <= now]
+        for k in expired:
+            _MEMORY_NONCES.pop(k, None)
+        _MEMORY_NONCES[key] = now + ttl
+    return nonce
+
+
+def consume_integrity_nonce(
+    user_id: str,
+    nonce: Optional[str],
+    redis_client: Optional[Any] = None,
+) -> bool:
+    """Atomically consumes a single-use server Play Integrity nonce."""
+    if not nonce or not nonce.strip():
+        return False
+    key = f"integrity_nonce:{user_id}:{nonce.strip()}"
+    try:
+        client = redis_client if redis_client is not None else get_redis_client()
+        if hasattr(client, "getdel"):
+            val = client.getdel(key)
+        else:
+            pipe = client.pipeline()
+            pipe.get(key)
+            pipe.delete(key)
+            val, _ = pipe.execute()
+        if val is not None:
+            return True
+    except Exception as exc:
+        logger.error("Failed to consume Play Integrity nonce from Redis: %s", exc)
+        if is_prod_env():
+            raise RuntimeError("Integrity nonce store unavailable") from exc
+
+    if not is_prod_env():
+        with _MEMORY_NONCE_LOCK:
+            exp = _MEMORY_NONCES.pop(key, None)
+            if exp is not None and time.monotonic() <= exp:
+                return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -137,24 +209,68 @@ class GooglePlayIntegrityVerifier:
         package_name: str = DEFAULT_PACKAGE_NAME,
         allowed_cert_digests: Optional[Set[str]] = None,
         api_access_token: str = "",
+        service_account_json: str = "",
         timeout_seconds: float = 8.0,
         decode_fn: Optional[Callable[[str], Dict[str, Any]]] = None,
     ) -> None:
         self.package_name = package_name
         self.allowed_cert_digests = set(allowed_cert_digests or set())
         self.api_access_token = api_access_token
+        self.service_account_json = service_account_json.strip()
         self.timeout_seconds = timeout_seconds
         self._decode_fn = decode_fn
+        self._credentials: Any = None
+        self._credentials_lock = threading.Lock()
+
+    def _load_service_account_credentials(self) -> Any:
+        try:
+            from google.oauth2 import service_account
+        except ImportError as exc:
+            raise RuntimeError(
+                "google-auth is required when PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON is configured"
+            ) from exc
+
+        raw = self.service_account_json.strip()
+        if raw.startswith("{"):
+            info = json.loads(raw)
+            return service_account.Credentials.from_service_account_info(
+                info,
+                scopes=[PLAY_INTEGRITY_SCOPE],
+            )
+        return service_account.Credentials.from_service_account_file(
+            raw,
+            scopes=[PLAY_INTEGRITY_SCOPE],
+        )
+
+    def _get_access_token(self) -> str:
+        if self.service_account_json:
+            try:
+                from google.auth.transport.requests import Request as GoogleAuthRequest
+            except ImportError as exc:
+                raise RuntimeError(
+                    "google-auth is required when PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON is configured"
+                ) from exc
+            with self._credentials_lock:
+                if self._credentials is None:
+                    self._credentials = self._load_service_account_credentials()
+                if not getattr(self._credentials, "valid", False) or not getattr(self._credentials, "token", None):
+                    self._credentials.refresh(GoogleAuthRequest())
+                token = getattr(self._credentials, "token", None)
+                if not token:
+                    raise RuntimeError("Failed to obtain Play Integrity OAuth2 token from service account")
+                return str(token)
+        if self.api_access_token:
+            return self.api_access_token
+        raise RuntimeError("Play Integrity API credentials are not configured")
 
     def _decode_via_google_api(self, integrity_token: str) -> Dict[str, Any]:
-        if not self.api_access_token:
-            raise RuntimeError("PLAY_INTEGRITY_API_ACCESS_TOKEN is not configured")
+        access_token = self._get_access_token()
         url = f"https://playintegrity.googleapis.com/v1/{self.package_name}:decodeIntegrityToken"
         with httpx.Client(timeout=self.timeout_seconds) as client:
             resp = client.post(
                 url,
                 headers={
-                    "Authorization": f"Bearer {self.api_access_token}",
+                    "Authorization": f"Bearer {access_token}",
                     "Content-Type": "application/json",
                 },
                 json={"integrityToken": integrity_token},
@@ -176,7 +292,8 @@ class GooglePlayIntegrityVerifier:
                 else self._decode_via_google_api(token.strip())
             )
         except Exception as exc:
-            return IntegrityVerificationResult(is_valid=False, reason=f"decode_failed:{exc}")
+            logger.warning("Play Integrity decode failed: %s", exc)
+            return IntegrityVerificationResult(is_valid=False, reason="decode_failed")
 
         return evaluate_play_integrity_verdict(
             payload=decoded,
@@ -216,5 +333,6 @@ def get_integrity_verifier() -> ClientIntegrityVerifier:
             package_name=os.getenv("PLAY_INTEGRITY_PACKAGE_NAME", DEFAULT_PACKAGE_NAME).strip() or DEFAULT_PACKAGE_NAME,
             allowed_cert_digests=_parse_cert_digests_env(),
             api_access_token=os.getenv("PLAY_INTEGRITY_API_ACCESS_TOKEN", "").strip(),
+            service_account_json=os.getenv("PLAY_INTEGRITY_SERVICE_ACCOUNT_JSON", "").strip(),
         )
     return DevAttestationStub()

@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage4c
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.network.PvpQuestionDto
@@ -13,6 +14,9 @@ import com.techenglish.domain.model.PvpMatchState
 import com.techenglish.domain.model.PvpQuestion
 import com.techenglish.domain.usecase.EvaluatePvpDuelUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -30,15 +34,16 @@ import javax.inject.Inject
 // 2. PvP 1v1 Duels ViewModel (ФТ-14.1 — 60s, 15s Training Fallback, Disconnect)
 // =========================================================================
 
+@Immutable
 data class PvpDuelUiState(
     val matchId: String = "",
     val mode: PvpMatchMode = PvpMatchMode.RANKED_1V1,
     val matchState: PvpMatchState = PvpMatchState.IDLE,
     val matchmakingSecondsLeft: Int = EvaluatePvpDuelUseCase.MATCHMAKING_TIMEOUT_SECONDS,
     val roundSecondsLeft: Int = EvaluatePvpDuelUseCase.ROUND_DURATION_SECONDS,
-    val questions: List<PvpQuestion> = emptyList(),
+    val questions: ImmutableList<PvpQuestion> = persistentListOf(),
     val currentQuestionIndex: Int = 0,
-    val selectedAnswers: List<Int> = emptyList(),
+    val selectedAnswers: ImmutableList<Int> = persistentListOf(),
     val playerScore: Int = 0,
     val opponentScore: Int = 0,
     val wsState: WsConnectionState = WsConnectionState.DISCONNECTED,
@@ -94,7 +99,7 @@ class PvpDuelViewModel @Inject constructor(
                     _uiState.value = current.copy(
                         questions = evt.questions.map {
                             PvpQuestion(it.id, it.promptEn, it.options, it.correctOptionIndex, it.categoryTag)
-                        }
+                        }.toImmutableList()
                     )
                 }
             }
@@ -174,7 +179,7 @@ class PvpDuelViewModel @Inject constructor(
                     mode = PvpMatchMode.RANKED_1V1,
                     questions = serverMatch.questions.map {
                         PvpQuestion(it.id, it.promptEn, it.options, it.correctOptionIndex, it.categoryTag)
-                    },
+                    }.toImmutableList(),
                     connectLiveWs = true
                 )
                 return@launch
@@ -185,7 +190,7 @@ class PvpDuelViewModel @Inject constructor(
                     matchId = serverMatch.matchId,
                     questions = serverMatch.questions.map {
                         PvpQuestion(it.id, it.promptEn, it.options, it.correctOptionIndex, it.categoryTag)
-                    }
+                    }.toImmutableList()
                 )
                 openLivePvpWebSocket(serverMatch.matchId)
             }
@@ -256,9 +261,9 @@ class PvpDuelViewModel @Inject constructor(
                 mode = mode,
                 matchState = PvpMatchState.IN_PROGRESS,
                 roundSecondsLeft = EvaluatePvpDuelUseCase.ROUND_DURATION_SECONDS,
-                questions = questions,
+                questions = questions.toImmutableList(),
                 currentQuestionIndex = 0,
-                selectedAnswers = emptyList(),
+                selectedAnswers = persistentListOf(),
                 playerScore = 0,
                 opponentScore = 0,
                 wsState = prev.wsState,
@@ -302,7 +307,7 @@ class PvpDuelViewModel @Inject constructor(
                 0
             }
             val newOpponentScore = current.opponentScore + botDelta
-            val newAnswers = current.selectedAnswers + optionIndex
+            val newAnswers = (current.selectedAnswers + optionIndex).toImmutableList()
             val nextIdx = qIdx + 1
 
             if (nextIdx >= current.questions.size) {

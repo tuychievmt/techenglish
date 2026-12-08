@@ -1,10 +1,12 @@
 package com.techenglish.app.feature.onboarding
 
 import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.database.dao.SocialCacheDao
 import com.techenglish.app.core.database.entity.UserProfileCacheEntity
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.app.core.network.ApiHttpException
 import com.techenglish.app.core.network.AuthResponseDto
 import com.techenglish.app.core.network.LoginBodyDto
@@ -51,6 +53,7 @@ sealed interface OnboardingAuthNavEvent {
     data object NavigateToHome : OnboardingAuthNavEvent
 }
 
+@Immutable
 data class OnboardingAuthUiState(
     val isBusy: Boolean = false,
     val isProcessingOAuth: Boolean = false,
@@ -147,8 +150,7 @@ class OnboardingAuthViewModel @Inject constructor(
             } catch (err: Exception) {
                 val msg = when {
                     err is ApiHttpException && err.statusCode == 401 -> "Неверный email или пароль."
-                    err is ApiHttpException -> err.detail
-                    else -> "Ошибка входа: ${err.localizedMessage ?: "проверьте соединение"}"
+                    else -> err.toUserMessageRu()
                 }
                 _uiState.update { it.copy(isBusy = false, errorMessage = msg) }
             }
@@ -193,8 +195,7 @@ class OnboardingAuthViewModel @Inject constructor(
             } catch (err: Exception) {
                 val msg = when {
                     err is ApiHttpException && err.statusCode == 409 -> "Email или @$cleanUsername уже зарегистрированы."
-                    err is ApiHttpException -> err.detail
-                    else -> "Ошибка регистрации: ${err.localizedMessage ?: "проверьте соединение"}"
+                    else -> err.toUserMessageRu()
                 }
                 _uiState.update { it.copy(isBusy = false, errorMessage = msg) }
             }
@@ -263,6 +264,7 @@ sealed interface OnboardingSetupNavEvent {
     data object NavigateToHome : OnboardingSetupNavEvent
 }
 
+@Immutable
 data class OnboardingProfileSetupUiState(
     val username: String = "",
     val usernameError: String? = null,
@@ -462,7 +464,7 @@ class OnboardingProfileSetupViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = "Не удалось сохранить профиль: ${err.localizedMessage ?: "повторите попытку"}"
+                        errorMessage = "Не удалось сохранить профиль: ${err.toUserMessageRu()}"
                     )
                 }
             }

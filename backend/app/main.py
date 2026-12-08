@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_cors_origins
 from app.deps import _AUTH_RATE_BUCKETS
+from app.version import APP_VERSION
 from app.routers import (
     ai,
     auth,
@@ -87,15 +88,15 @@ def _register_error_handlers(application: FastAPI) -> None:
 
 def create_app() -> FastAPI:
     application = FastAPI(
-        title="TechEnglish v3.1 API",
-        version="3.1.0",
+        title="TechEnglish v3.2 API",
+        version=APP_VERSION,
         description="FastAPI + PostgreSQL + Redis backend for TechEnglish",
         lifespan=lifespan,
     )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_cors_origins(),
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
     )
@@ -103,7 +104,7 @@ def create_app() -> FastAPI:
 
     @application.get("/health", tags=["system"])
     def health():
-        return {"status": "ok", "service": "techenglish-api", "version": "3.1.0"}
+        return {"status": "ok", "service": "techenglish-api", "version": APP_VERSION}
 
     for router_module in (
         auth,

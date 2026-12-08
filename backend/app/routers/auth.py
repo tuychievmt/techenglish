@@ -4,23 +4,26 @@ import hmac
 import html
 import json
 import logging
+import os
+import re
 import secrets
 import uuid
-from typing import Optional
+from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlencode
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.anti_cheat import is_avatar_allowed, sanitize_oauth_username, validate_username
-from app.config import get_public_base_url
+from app.config import get_public_base_url, settings
 from app.deps import (
     ACTION_TOKEN_TTL_MS,
     MAX_TOKEN_ATTEMPTS,
     check_auth_rate_limit,
+    get_client_ip,
     get_current_user,
     get_db,
     now_ms,
@@ -46,6 +49,7 @@ from app.models import (
     PeerReviewFeedbackRow,
     PeerReviewSubmissionRow,
     PvpMatchRow,
+    RefreshTokenRow,
     RoomMessageRow,
     Sm2StateRow,
     SquadMemberRow,
@@ -63,25 +67,85 @@ from app.oauth_provider import (
 )
 from app.schemas.auth import (
     LoginRequest,
+    LogoutRequest,
     OAuthTicketExchangeRequest,
     PasswordResetConfirmRequest,
     RefreshRequest,
     RegisterRequest,
 )
 from app.schemas.sync import SyncBatchRequest
-from app.security import decode_jwt, hash_action_token, hash_password, verify_password
-from app.services.sync_service import _apply_sync_batch, _issue_tokens
+from app.security import create_jwt, decode_jwt, hash_action_token, hash_password, verify_password
+from app.services.sync_service import _apply_sync_batch
+from app.version import APP_VERSION
 from app.voice_storage import PEER_REVIEW_VOICE_TTL_DAYS, VoiceStorageBackend, get_voice_storage
 
 router = APIRouter(tags=['auth'])
+logger = logging.getLogger("techenglish.auth")
+
+_DUMMY_PASSWORD_HASH = "pbkdf2_sha256$210000$" + ("00" * 16) + "$" + ("00" * 32)
+_PKCE_CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+
+
+def issue_session_tokens(
+    db: Session,
+    user: UserRow,
+    family_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Issues access + rotating refresh JWTs and persists the refresh token row."""
+    tv = int(getattr(user, "token_version", 0) or 0)
+    access_jti = str(uuid.uuid4())
+    refresh_jti = str(uuid.uuid4())
+    fam_id = family_id or str(uuid.uuid4())
+    ts = now_ms()
+    expires_at_ms = ts + int(settings.refresh_token_ttl_seconds) * 1000
+
+    db.add(
+        RefreshTokenRow(
+            jti=refresh_jti,
+            user_id=user.id,
+            family_id=fam_id,
+            revoked=False,
+            created_at_ms=ts,
+            expires_at_ms=expires_at_ms,
+        )
+    )
+    db.commit()
+
+    return {
+        "access_token": create_jwt(
+            user.id,
+            "access",
+            settings.access_token_ttl_seconds,
+            jti=access_jti,
+            token_version=tv,
+        ),
+        "refresh_token": create_jwt(
+            user.id,
+            "refresh",
+            settings.refresh_token_ttl_seconds,
+            jti=refresh_jti,
+            token_version=tv,
+        ),
+        "token_type": "bearer",
+        "user_id": user.id,
+        "username": user.username,
+        "provider": user.provider,
+        "is_email_verified": user.is_email_verified,
+    }
 
 
 @router.post("/v1/auth/register", status_code=status.HTTP_201_CREATED)
 def register(
     body: RegisterRequest,
+    request: Request,
     db: Session = Depends(get_db),
     email_sender: EmailSender = Depends(get_email_sender),
 ):
+    check_auth_rate_limit(
+        f"register_ip:{get_client_ip(request)}",
+        max_calls=10,
+        window_ms=ACTION_TOKEN_TTL_MS,
+    )
     if not body.age_confirmed_16_plus:
         raise HTTPException(status_code=400, detail="Age 16+ confirmation is required (ФТ-9.4)")
     try:
@@ -104,13 +168,17 @@ def register(
         is_email_verified=False,
         email_verify_token=hash_action_token(raw_verify_token),
         email_verify_expires_at_ms=ts + ACTION_TOKEN_TTL_MS,
-        display_name=body.display_name.strip() or clean_username,
+        display_name=(body.display_name.strip()[:60] or clean_username),
         created_at_ms=ts,
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email or username already exists")
     email_sender.send_verification_email(clean_email, raw_verify_token)
-    return _issue_tokens(user)
+    return issue_session_tokens(db, user)
 
 
 @router.post("/v1/auth/verify-email")
@@ -133,23 +201,83 @@ def verify_email(token: str = Query(...), db: Session = Depends(get_db)):
 
 
 @router.post("/v1/auth/login")
-def login(body: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(UserRow).filter(UserRow.email == body.email.strip().lower()).first()
-    if not user or not user.password_hash or not verify_password(body.password, user.password_hash):
+def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    clean_email = body.email.strip().lower()
+    client_ip = get_client_ip(request)
+    check_auth_rate_limit(
+        f"login_email:{clean_email}",
+        max_calls=5,
+        window_ms=ACTION_TOKEN_TTL_MS,
+    )
+    check_auth_rate_limit(
+        f"login_ip:{client_ip}",
+        max_calls=20,
+        window_ms=ACTION_TOKEN_TTL_MS,
+    )
+    user = db.query(UserRow).filter(UserRow.email == clean_email).first()
+    if not user or not user.password_hash:
+        verify_password(body.password, _DUMMY_PASSWORD_HASH)
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    return _issue_tokens(user)
+    if not verify_password(body.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
+    return issue_session_tokens(db, user)
 
 
 @router.post("/v1/auth/refresh")
 def refresh_token(body: RefreshRequest, db: Session = Depends(get_db)):
     try:
         payload = decode_jwt(body.refresh_token, expected_type="refresh")
-    except jwt.PyJWTError:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
-    user = db.get(UserRow, payload["sub"])
+    except jwt.PyJWTError as exc:
+        logger.warning("Refresh token decode failed: %s", exc)
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    user = db.get(UserRow, payload.get("sub"))
     if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    return _issue_tokens(user)
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    if "tv" in payload and int(payload["tv"]) != int(user.token_version or 0):
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+
+    jti = payload.get("jti")
+    if not jti:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    token_row = db.get(RefreshTokenRow, str(jti))
+    if token_row is None:
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+    if token_row.revoked or token_row.user_id != user.id or now_ms() > token_row.expires_at_ms:
+        db.query(RefreshTokenRow).filter(RefreshTokenRow.family_id == token_row.family_id).update(
+            {"revoked": True}, synchronize_session=False
+        )
+        db.commit()
+        raise HTTPException(status_code=401, detail="Invalid or expired refresh token")
+
+    token_row.revoked = True
+    return issue_session_tokens(db, user, family_id=token_row.family_id)
+
+
+@router.post("/v1/auth/logout")
+def logout(
+    body: Optional[LogoutRequest] = Body(default=None),
+    user: UserRow = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if body and not body.all_sessions and body.refresh_token and body.refresh_token.strip():
+        try:
+            payload = decode_jwt(body.refresh_token.strip(), expected_type="refresh")
+        except jwt.PyJWTError:
+            payload = None
+        if payload and payload.get("sub") == user.id and payload.get("jti"):
+            token_row = db.get(RefreshTokenRow, str(payload["jti"]))
+            if token_row and token_row.user_id == user.id:
+                db.query(RefreshTokenRow).filter(RefreshTokenRow.family_id == token_row.family_id).update(
+                    {"revoked": True}, synchronize_session=False
+                )
+    else:
+        user.token_version = int(user.token_version or 0) + 1
+        db.query(RefreshTokenRow).filter(
+            RefreshTokenRow.user_id == user.id,
+            RefreshTokenRow.revoked == False,  # noqa: E712
+        ).update({"revoked": True}, synchronize_session=False)
+    db.commit()
+    return {"logged_out": True}
 
 
 @router.post("/v1/auth/password-reset/request")
@@ -199,6 +327,11 @@ def confirm_password_reset(body: PasswordResetConfirmRequest, db: Session = Depe
     user.password_reset_token = None
     user.password_reset_expires_at_ms = None
     user.password_reset_attempts = 0
+    user.token_version = int(user.token_version or 0) + 1
+    db.query(RefreshTokenRow).filter(
+        RefreshTokenRow.user_id == user.id,
+        RefreshTokenRow.revoked == False,  # noqa: E712
+    ).update({"revoked": True}, synchronize_session=False)
     db.commit()
     return {"reset": True}
 
@@ -222,6 +355,8 @@ def oauth_authorize(
     request: Request,
     redirect_uri: str = Query(default="techenglish://auth/callback"),
     client_state: Optional[str] = Query(default=None),
+    client_code_challenge: Optional[str] = Query(default=None, max_length=256),
+    client_code_challenge_method: Optional[str] = Query(default=None, max_length=16),
     oauth_provider: OAuthProviderClient = Depends(get_oauth_provider),
 ):
     prov = provider.strip().upper()
@@ -232,10 +367,22 @@ def oauth_authorize(
     if redirect_uri not in allowed_uris:
         raise HTTPException(status_code=400, detail="redirect_uri is not in allowlist")
 
+    clean_client_challenge: Optional[str] = None
+    if client_code_challenge is not None and client_code_challenge.strip():
+        if (
+            client_code_challenge_method is not None
+            and client_code_challenge_method.strip().upper() != "S256"
+        ):
+            raise HTTPException(status_code=400, detail="Unsupported client_code_challenge_method; use S256")
+        clean_client_challenge = client_code_challenge.strip()
+        if not _PKCE_CHALLENGE_RE.fullmatch(clean_client_challenge):
+            raise HTTPException(status_code=400, detail="Invalid client_code_challenge")
+
     server_state, _, code_challenge = oauth_flow_store.create_state(
         provider=prov,
         redirect_uri=redirect_uri,
         client_state=client_state,
+        client_code_challenge=clean_client_challenge,
     )
     callback_url = _resolve_oauth_callback_url(request, prov.lower())
     try:
@@ -246,7 +393,8 @@ def oauth_authorize(
             callback_url=callback_url,
         )
     except RuntimeError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
+        logger.error("OAuth provider configuration error for %s: %s", prov, exc)
+        raise HTTPException(status_code=503, detail="OAuth provider is currently unavailable")
     return RedirectResponse(url=provider_url, status_code=status.HTTP_302_FOUND)
 
 
@@ -292,7 +440,8 @@ def oauth_callback(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"OAuth provider code exchange failed: {exc}")
+        logger.warning("OAuth provider code exchange failed for %s: %s", prov, exc)
+        raise HTTPException(status_code=400, detail="OAuth provider code exchange failed")
 
     identity = (
         db.query(OAuthIdentityRow)
@@ -360,7 +509,10 @@ def oauth_callback(
             db.rollback()
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="OAuth identity conflict; please retry.")
 
-    ticket = oauth_flow_store.issue_ticket(user.id)
+    ticket = oauth_flow_store.issue_ticket(
+        user.id,
+        client_code_challenge=state_record.get("client_code_challenge"),
+    )
     redirect_params = {"ticket": ticket}
     if state_record.get("client_state"):
         redirect_params["state"] = str(state_record["client_state"])
@@ -370,13 +522,13 @@ def oauth_callback(
 
 @router.post("/v1/auth/oauth/ticket/exchange")
 def oauth_ticket_exchange(body: OAuthTicketExchangeRequest, db: Session = Depends(get_db)):
-    user_id = oauth_flow_store.consume_ticket(body.ticket)
+    user_id = oauth_flow_store.consume_ticket(body.ticket, code_verifier=body.code_verifier)
     if not user_id:
         raise HTTPException(status_code=400, detail="Invalid or expired OAuth login ticket")
     user = db.get(UserRow, user_id)
     if not user:
         raise HTTPException(status_code=401, detail="User not found")
-    return _issue_tokens(user)
+    return issue_session_tokens(db, user)
 
 
 @router.post("/v1/auth/oauth/{provider}/exchange")
@@ -454,6 +606,8 @@ def delete_account(
         db.query(PeerReviewFeedbackRow).filter(PeerReviewFeedbackRow.submission_id.in_(sub_ids)).delete(synchronize_session=False)
     db.query(PeerReviewFeedbackRow).filter_by(reviewer_user_id=uid).delete(synchronize_session=False)
     db.query(PeerReviewSubmissionRow).filter_by(author_user_id=uid).delete(synchronize_session=False)
+    user.token_version = int(user.token_version or 0) + 1
+    db.query(RefreshTokenRow).filter_by(user_id=uid).delete(synchronize_session=False)
     db.query(OAuthIdentityRow).filter_by(user_id=uid).delete(synchronize_session=False)
     db.delete(user)
     db.commit()
@@ -477,7 +631,7 @@ async def submit_delete_account_request(
     db: Session = Depends(get_db),
     email_sender: EmailSender = Depends(get_email_sender),
 ):
-    check_auth_rate_limit(f"delete-request:{request.client.host if request.client else 'unknown'}")
+    check_auth_rate_limit(f"delete-request:{get_client_ip(request)}")
     raw_body = (await request.body()).decode("utf-8", errors="ignore").strip()
     content_type = (request.headers.get("content-type") or "").lower()
     email = ""
@@ -529,7 +683,7 @@ def privacy_policy_html():
     return f"""<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><title>Политика конфиденциальности — TechEnglish</title></head>
 <body>
-<h1>Политика конфиденциальности TechEnglish (v3.1)</h1>
+<h1>Политика конфиденциальности TechEnglish (v{APP_VERSION})</h1>
 <p><strong>Возрастное ограничение:</strong> 16+.</p>
 <p><strong>Принцип Offline-First:</strong> словарь, прогресс обучения (SM-2) и упражнения хранятся локально на вашем устройстве. Облачная синхронизация является добровольной.</p>
 <p><strong>Голосовые данные:</strong> записи тренажёра произношения и диктовки обрабатываются локально и не сохраняются на сервере (0 дней). Голосовые ответы в Peer Review Arena (до 20 секунд) хранятся в защищённом объектом хранилище не более {PEER_REVIEW_VOICE_TTL_DAYS} дней (TTL) и немедленно удаляются при удалении аккаунта.</p>
@@ -539,10 +693,10 @@ def privacy_policy_html():
 
 @router.get("/terms", response_class=HTMLResponse)
 def terms_of_service_html():
-    return """<!doctype html>
+    return f"""<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><title>Условия использования — TechEnglish</title></head>
 <body>
-<h1>Условия использования TechEnglish (v3.1)</h1>
+<h1>Условия использования TechEnglish (v{APP_VERSION})</h1>
 <p>Используя приложение и сервисы TechEnglish, вы подтверждаете, что достигли возраста 16+ лет и соглашаетесь соблюдать правила сообщества.</p>
 <ul>
 <li>Запрещены оскорбления, спам, публикация персональных данных третьих лиц и обход систем честного рейтинга.</li>
@@ -552,10 +706,27 @@ def terms_of_service_html():
 </body></html>"""
 
 
+@router.get("/.well-known/assetlinks.json")
+def android_asset_links():
+    raw = os.getenv("ANDROID_APP_CERT_SHA256", "").strip()
+    fingerprints = [fp.strip() for fp in raw.split(",") if fp.strip()]
+    package_name = os.getenv("ANDROID_APP_PACKAGE", "com.techenglish.app").strip() or "com.techenglish.app"
+    return [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": package_name,
+                "sha256_cert_fingerprints": fingerprints,
+            },
+        }
+    ]
+
+
 @router.get("/v1/legal/privacy-policy")
 def privacy_policy():
     return {
-        "version": "3.0",
+        "version": APP_VERSION,
         "min_age": 16,
         "pronunciation_voice_retention_days": 0,
         "peer_review_voice_ttl_days": PEER_REVIEW_VOICE_TTL_DAYS,

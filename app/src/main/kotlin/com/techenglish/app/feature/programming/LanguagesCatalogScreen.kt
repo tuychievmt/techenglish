@@ -18,11 +18,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +47,7 @@ import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.parseHexColor
@@ -78,6 +81,7 @@ fun resolveLanguageTicker(slug: String, name: String): String = when (slug.trim(
 fun LanguagesCatalogScreen(
     onOpenLanguage: (Int) -> Unit,
     onOpenCompare: (Int, Int) -> Unit,
+    onBack: (() -> Unit)? = null,
     viewModel: LanguagesCatalogViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -104,26 +108,37 @@ fun LanguagesCatalogScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "Языки кода",
-                            style = MaterialTheme.typography.headlineSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (onBack != null) {
+                            IconButton(onClick = onBack) {
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
+                            }
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "Справочник · ${state.languages.size} языков",
-                                style = MonoTagTextStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "Языки кода",
+                                style = MaterialTheme.typography.headlineSmall,
                                 maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                overflow = TextOverflow.Ellipsis
                             )
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainer,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Text(
+                                    text = "Справочник · ${state.languages.size} языков",
+                                    style = MonoTagTextStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
                         }
                     }
                     Button(
@@ -131,8 +146,8 @@ fun LanguagesCatalogScreen(
                         shape = RoundedCornerShape(50),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) Color(0xFFF1F5F9) else MaterialTheme.colorScheme.primary,
-                            contentColor = if (isDark) Color(0xFF06080F) else MaterialTheme.colorScheme.onPrimary
+                            containerColor = if (isDark) TechColors.CtaLightOnDarkBg else MaterialTheme.colorScheme.primary,
+                            contentColor = if (isDark) TechColors.CtaLightOnDarkFg else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -157,7 +172,7 @@ fun LanguagesCatalogScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(viewModel.domains) { domain ->
+                    items(viewModel.domains, key = { it }) { domain ->
                         val selected = state.selectedDomain == domain
                         Surface(
                             shape = RoundedCornerShape(50),

@@ -7,6 +7,8 @@ import com.techenglish.app.core.security.AndroidKeystoreTokenStore
 import com.techenglish.domain.model.AuthProvider
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -222,5 +224,24 @@ class Gap06KtorAuthRefreshHeadersTest {
             emptyList<String>(),
             manualAuthLines
         )
+    }
+
+    @Test
+    fun `WebSocket requests override HttpTimeout to infinite request and socket timeouts while preserving connectTimeout`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val tokenStore = AndroidKeystoreTokenStore(context)
+        val apiClient = TechEnglishApiClient(
+            context = context,
+            tokenStore = tokenStore,
+            engineOverride = MockEngine { respond("""{}""", HttpStatusCode.OK) }
+        )
+
+        val wsRequestBuilder = HttpRequestBuilder()
+        apiClient.configureWebSocketRequestTimeouts(wsRequestBuilder)
+
+        val timeoutConfig = wsRequestBuilder.getCapabilityOrNull(HttpTimeout)
+        assertEquals(TechEnglishApiClient.CONNECT_TIMEOUT_MS, timeoutConfig?.connectTimeoutMillis)
+        assertEquals(HttpTimeout.INFINITE_TIMEOUT_MS, timeoutConfig?.requestTimeoutMillis)
+        assertEquals(HttpTimeout.INFINITE_TIMEOUT_MS, timeoutConfig?.socketTimeoutMillis)
     }
 }

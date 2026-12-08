@@ -1,10 +1,40 @@
 package com.techenglish.app.architecture
 
 import com.techenglish.app.feature.academic.AcademicDictionaryUiState
+import com.techenglish.app.feature.academic.AcademicSrsUiState
+import com.techenglish.app.feature.academic.AcademicTermDetailUiState
+import com.techenglish.app.feature.documentation.DocListUiState
+import com.techenglish.app.feature.documentation.DocReaderUiState
+import com.techenglish.app.feature.listening.ListeningUiState
+import com.techenglish.app.feature.onboarding.OnboardingAuthUiState
+import com.techenglish.app.feature.onboarding.OnboardingProfileSetupUiState
+import com.techenglish.app.feature.profile.ProfileUiState
+import com.techenglish.app.feature.programming.CodeBreakdownUiState
+import com.techenglish.app.feature.programming.LanguageComparisonUiState
+import com.techenglish.app.feature.programming.LanguageDetailUiState
 import com.techenglish.app.feature.programming.LanguagesCatalogUiState
+import com.techenglish.app.feature.scenarios.PracticeHubUiState
+import com.techenglish.app.feature.scenarios.ScenarioExerciseUiState
+import com.techenglish.app.feature.stage2.DebugLogUiState
+import com.techenglish.app.feature.stage2.DeckTransferUiState
+import com.techenglish.app.feature.stage2.PronunciationUiState
+import com.techenglish.app.feature.stage2.ReadOwnDocsUiState
+import com.techenglish.app.feature.stage2.TimeAttackUiState
+import com.techenglish.app.feature.stage3.CloudAccountSyncUiState
+import com.techenglish.app.feature.stage3.DeveloperCardUiState
 import com.techenglish.app.feature.stage3.FriendsAndFeedUiState
 import com.techenglish.app.feature.stage3.LeaderboardsUiState
+import com.techenglish.app.feature.stage4a.CommentsMnemonicsUiState
+import com.techenglish.app.feature.stage4a.CommunityDecksUiState
+import com.techenglish.app.feature.stage4b.AiMentorUiState
+import com.techenglish.app.feature.stage4b.CrowdsourcePrUiState
+import com.techenglish.app.feature.stage4b.SquadsUiState
+import com.techenglish.app.feature.stage4c.PeerReviewArenaUiState
+import com.techenglish.app.feature.stage4c.PvpDuelUiState
+import com.techenglish.app.feature.stage4c.ThematicRoomsUiState
+import com.techenglish.app.feature.vocabulary.FlashcardsUiState
 import com.techenglish.app.feature.vocabulary.VocabularyUiState
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -76,10 +106,39 @@ class Sp203ComposeStructureTest {
         val root = findAppKotlinRoot()
         val stateClasses: List<Class<*>> = listOf(
             VocabularyUiState::class.java,
+            FlashcardsUiState::class.java,
             AcademicDictionaryUiState::class.java,
+            AcademicTermDetailUiState::class.java,
+            AcademicSrsUiState::class.java,
+            DocListUiState::class.java,
+            DocReaderUiState::class.java,
+            ListeningUiState::class.java,
+            OnboardingAuthUiState::class.java,
+            OnboardingProfileSetupUiState::class.java,
+            ProfileUiState::class.java,
             LanguagesCatalogUiState::class.java,
+            LanguageDetailUiState::class.java,
+            CodeBreakdownUiState::class.java,
+            LanguageComparisonUiState::class.java,
+            PracticeHubUiState::class.java,
+            ScenarioExerciseUiState::class.java,
+            ReadOwnDocsUiState::class.java,
+            DebugLogUiState::class.java,
+            PronunciationUiState::class.java,
+            TimeAttackUiState::class.java,
+            DeckTransferUiState::class.java,
+            CloudAccountSyncUiState::class.java,
+            DeveloperCardUiState::class.java,
             LeaderboardsUiState::class.java,
-            FriendsAndFeedUiState::class.java
+            FriendsAndFeedUiState::class.java,
+            CommentsMnemonicsUiState::class.java,
+            CommunityDecksUiState::class.java,
+            AiMentorUiState::class.java,
+            SquadsUiState::class.java,
+            CrowdsourcePrUiState::class.java,
+            PeerReviewArenaUiState::class.java,
+            ThematicRoomsUiState::class.java,
+            PvpDuelUiState::class.java
         )
 
         val listFieldNotImmutable = mutableListOf<String>()
@@ -100,14 +159,47 @@ class Sp203ComposeStructureTest {
 
         val vmFiles = listOf(
             File(root, "feature/vocabulary/VocabularyViewModel.kt"),
+            File(root, "feature/vocabulary/FlashcardsViewModel.kt"),
             File(root, "feature/academic/AcademicViewModels.kt"),
+            File(root, "feature/documentation/DocumentationViewModels.kt"),
+            File(root, "feature/listening/ListeningViewModel.kt"),
+            File(root, "feature/onboarding/OnboardingViewModels.kt"),
+            File(root, "feature/profile/ProfileViewModel.kt"),
             File(root, "feature/programming/ProgrammingViewModels.kt"),
-            File(root, "feature/stage3/Stage3ViewModels.kt")
+            File(root, "feature/scenarios/ScenariosViewModels.kt"),
+            File(root, "feature/stage2/Stage2ViewModels.kt"),
+            File(root, "feature/stage3/Stage3ViewModels.kt"),
+            File(root, "feature/stage4a/Stage4AViewModels.kt"),
+            File(root, "feature/stage4b/Stage4BViewModels.kt"),
+            File(root, "feature/stage4c/PeerReviewArenaViewModel.kt"),
+            File(root, "feature/stage4c/PvpDuelViewModel.kt"),
+            File(root, "feature/stage4c/ThematicRoomsViewModel.kt")
         )
         val missingImmutableAnno = vmFiles.filter { !it.readText().contains("@Immutable") }.map { it.name }
         assertTrue(
             "ViewModel files missing @Immutable on UiState: $missingImmutableAnno",
             missingImmutableAnno.isEmpty()
+        )
+    }
+
+    @Test
+    fun `REQUEST_INSTALL_PACKAGES permission is isolated to standalone manifest only`() {
+        val mainManifest = listOf(
+            File("src/main/AndroidManifest.xml"),
+            File("app/src/main/AndroidManifest.xml")
+        ).first { it.isFile }.readText()
+        val standaloneManifest = listOf(
+            File("src/standalone/AndroidManifest.xml"),
+            File("app/src/standalone/AndroidManifest.xml")
+        ).first { it.isFile }.readText()
+
+        assertFalse(
+            "main AndroidManifest.xml must NOT declare REQUEST_INSTALL_PACKAGES (Google Play policy)",
+            mainManifest.contains("REQUEST_INSTALL_PACKAGES")
+        )
+        assertTrue(
+            "standalone AndroidManifest.xml MUST declare REQUEST_INSTALL_PACKAGES",
+            standaloneManifest.contains("REQUEST_INSTALL_PACKAGES")
         )
     }
 

@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage4c
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.database.dao.RoomMessagesCacheDao
@@ -16,6 +17,9 @@ import com.techenglish.domain.model.RoomChatMessage
 import com.techenglish.domain.model.ThematicRoomChannel
 import com.techenglish.domain.usecase.ValidateUgcContentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -44,9 +48,10 @@ internal data class RoomOutboxPayload(
     val body: String
 )
 
+@Immutable
 data class ThematicRoomsUiState(
     val selectedRoom: ThematicRoomChannel = ThematicRoomChannel.CODE_REVIEW_PRACTICE,
-    val messages: List<RoomChatMessage> = emptyList(),
+    val messages: ImmutableList<RoomChatMessage> = persistentListOf(),
     val isOffline: Boolean = false,
     val wsConnectionState: WsConnectionState = WsConnectionState.DISCONNECTED,
     val isWebSocketConnected: Boolean = false,
@@ -92,7 +97,7 @@ class ThematicRoomsViewModel @Inject constructor(
                     isHidden = it.isHidden,
                     createdAtMillis = it.createdAt
                 )
-            },
+            }.toImmutableList(),
             isOffline = !apiClient.isNetworkAvailable(),
             wsConnectionState = wsState,
             isWebSocketConnected = wsState == WsConnectionState.CONNECTED,

@@ -49,7 +49,21 @@ class UserRow(Base):
     accepts_pings = Column(Boolean, nullable=False, default=True)
     confirmed_reports = Column(Integer, nullable=False, default=0)
     is_contributor = Column(Boolean, nullable=False, default=False)
+    token_version = Column(Integer, nullable=False, default=0)
+    pvp_rating = Column(Integer, nullable=False, default=1000)
+    last_active_day = Column(String(16), nullable=False, default="")
     created_at_ms = Column(BigInteger, nullable=False)
+
+
+class RefreshTokenRow(Base):
+    __tablename__ = "refresh_tokens"
+
+    jti = Column(String(64), primary_key=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    family_id = Column(String(64), nullable=False, index=True)
+    revoked = Column(Boolean, nullable=False, default=False)
+    created_at_ms = Column(BigInteger, nullable=False)
+    expires_at_ms = Column(BigInteger, nullable=False)
 
 
 class OAuthIdentityRow(Base):
@@ -66,6 +80,7 @@ class OAuthIdentityRow(Base):
 
 class SyncEventRow(Base):
     __tablename__ = "sync_events"
+    __table_args__ = (UniqueConstraint("user_id", "event_id", name="uq_sync_events_user_event"),)
 
     event_id = Column(String(64), primary_key=True)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -118,6 +133,7 @@ class FriendshipRow(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     friend_id = Column(String(64), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(16), nullable=False, default="ACCEPTED")
     created_at_ms = Column(BigInteger, nullable=False)
 
 
@@ -324,6 +340,8 @@ class PvpMatchRow(Base):
     questions_json = Column(Text, nullable=False, default="[]")
     player1_score = Column(Integer, nullable=False, default=0)
     player2_score = Column(Integer, nullable=False, default=0)
+    player1_submitted = Column(Boolean, nullable=False, default=False)
+    player2_submitted = Column(Boolean, nullable=False, default=False)
     ranked_xp_awarded = Column(Integer, nullable=False, default=0)
     created_at_ms = Column(BigInteger, nullable=False, index=True)
     finished_at_ms = Column(BigInteger, nullable=False, default=0)

@@ -50,6 +50,16 @@ interface VocabularyRepository {
         intervalDays: Int,
         nextReviewAt: Long
     )
+    suspend fun updateSrsState(
+        wordId: Int,
+        repetitions: Int,
+        easeFactor: Float,
+        intervalDays: Int,
+        nextReviewAt: Long,
+        srsUpdatedAt: Long
+    ) {
+        updateSrsState(wordId, repetitions, easeFactor, intervalDays, nextReviewAt)
+    }
     suspend fun setFavorite(wordId: Int, isFavorite: Boolean)
     suspend fun deleteCustomWord(wordId: Int): Boolean
 }

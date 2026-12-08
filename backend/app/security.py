@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import secrets
 import time
+import uuid
 from typing import Any, Dict, Optional
 
 import jwt
@@ -48,14 +49,22 @@ def verify_pkce_s256(code_verifier: str, code_challenge: str) -> bool:
     return hmac.compare_digest(computed, code_challenge)
 
 
-def create_jwt(user_id: str, token_type: str, ttl_seconds: int) -> str:
+def create_jwt(
+    user_id: str,
+    token_type: str,
+    ttl_seconds: int,
+    *,
+    jti: Optional[str] = None,
+    token_version: int = 0,
+) -> str:
     now = int(time.time())
     payload = {
         "sub": user_id,
         "type": token_type,
         "iat": now,
         "exp": now + ttl_seconds,
-        "jti": secrets.token_hex(16),
+        "jti": jti or str(uuid.uuid4()),
+        "tv": int(token_version),
     }
     return jwt.encode(payload, get_jwt_secret(), algorithm=settings.jwt_algorithm)
 

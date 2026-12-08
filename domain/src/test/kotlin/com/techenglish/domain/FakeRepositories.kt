@@ -115,6 +115,22 @@ class FakeVocabularyRepository(
         easeFactor: Float,
         intervalDays: Int,
         nextReviewAt: Long
+    ) = updateSrsState(
+        wordId = wordId,
+        repetitions = repetitions,
+        easeFactor = easeFactor,
+        intervalDays = intervalDays,
+        nextReviewAt = nextReviewAt,
+        srsUpdatedAt = System.currentTimeMillis()
+    )
+
+    override suspend fun updateSrsState(
+        wordId: Int,
+        repetitions: Int,
+        easeFactor: Float,
+        intervalDays: Int,
+        nextReviewAt: Long,
+        srsUpdatedAt: Long
     ) {
         wordsFlow.value = wordsFlow.value.map {
             if (it.id == wordId) {
@@ -122,7 +138,8 @@ class FakeVocabularyRepository(
                     repetitions = repetitions,
                     easeFactor = easeFactor,
                     intervalDays = intervalDays,
-                    nextReviewAt = nextReviewAt
+                    nextReviewAt = nextReviewAt,
+                    srsUpdatedAt = srsUpdatedAt
                 )
             } else it
         }

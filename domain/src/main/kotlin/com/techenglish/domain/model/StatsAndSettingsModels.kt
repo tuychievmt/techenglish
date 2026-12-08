@@ -22,7 +22,8 @@ data class StudyLog(
     val actionType: StudyActionType,
     val isCorrect: Boolean,
     val xpEarned: Int,
-    val timestamp: Long
+    val timestamp: Long,
+    val sessionDurationMs: Long = 3000L
 )
 
 data class DayActivity(

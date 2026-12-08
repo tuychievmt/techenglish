@@ -96,7 +96,7 @@ def test_redis_ws_ticket_single_use_ttl_and_replay_rejection():
 
         # 5. PvP WS also authenticates with one-time ticket
         m = client.post("/v1/pvp/matchmake", headers=hdr, json={"force_training_fallback": True}).json()
-        t_pvp = client.post("/v1/ws/ticket", headers=hdr).json()["ticket"]
+        t_pvp = client.post("/v1/ws/ticket?scope=pvp", headers=hdr).json()["ticket"]
         with client.websocket_connect(f"/ws/pvp/{m['match_id']}?ticket={t_pvp}") as ws:
             ready = ws.receive_json()
             assert ready["type"] == "match_ready"

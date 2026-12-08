@@ -50,7 +50,8 @@ data class StoredUserPreferences(
     val cachedLatestApkUrl: String = "",
     val cachedApkSha256: String = "",
     val cachedChangelogRu: String = "",
-    val optionalUpdateSnoozedUntilMs: Long = 0L
+    val optionalUpdateSnoozedUntilMs: Long = 0L,
+    val lastSm2SyncedAtMs: Long = 0L
 )
 
 @Singleton
@@ -83,6 +84,7 @@ class UserPreferencesDataStore @Inject constructor(
         val CACHED_APK_SHA256 = stringPreferencesKey("cached_apk_sha256")
         val CACHED_CHANGELOG_RU = stringPreferencesKey("cached_changelog_ru")
         val OPTIONAL_UPDATE_SNOOZED_UNTIL_MS = longPreferencesKey("optional_update_snoozed_until_ms")
+        val LAST_SM2_SYNCED_AT_MS = longPreferencesKey("last_sm2_synced_at_ms")
     }
 
     val preferencesFlow: Flow<StoredUserPreferences> = context.dataStore.data
@@ -115,7 +117,8 @@ class UserPreferencesDataStore @Inject constructor(
                 cachedLatestApkUrl = prefs[Keys.CACHED_LATEST_APK_URL].orEmpty(),
                 cachedApkSha256 = prefs[Keys.CACHED_APK_SHA256].orEmpty(),
                 cachedChangelogRu = prefs[Keys.CACHED_CHANGELOG_RU].orEmpty(),
-                optionalUpdateSnoozedUntilMs = prefs[Keys.OPTIONAL_UPDATE_SNOOZED_UNTIL_MS] ?: 0L
+                optionalUpdateSnoozedUntilMs = prefs[Keys.OPTIONAL_UPDATE_SNOOZED_UNTIL_MS] ?: 0L,
+                lastSm2SyncedAtMs = prefs[Keys.LAST_SM2_SYNCED_AT_MS] ?: 0L
             )
         }
 
@@ -240,6 +243,12 @@ class UserPreferencesDataStore @Inject constructor(
     suspend fun setOptionalUpdateSnoozedUntil(untilMs: Long) {
         context.dataStore.edit { prefs ->
             prefs[Keys.OPTIONAL_UPDATE_SNOOZED_UNTIL_MS] = untilMs
+        }
+    }
+
+    suspend fun setLastSm2SyncedAtMs(timestampMs: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.LAST_SM2_SYNCED_AT_MS] = timestampMs
         }
     }
 }

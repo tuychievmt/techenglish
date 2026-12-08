@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.BuildConfig
 import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.TechColors
@@ -154,11 +155,18 @@ fun CloudAccountSyncScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "В очереди sync_queue: ${state.pendingSyncEvents}",
-                                style = MonoTagTextStyle,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "В очереди sync_queue: ${state.pendingSyncEvents}",
+                                    style = MonoTagTextStyle,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Ошибок outbox (FAILED): ${state.failedSyncEvents}",
+                                    style = MonoTagTextStyle,
+                                    color = if (state.failedSyncEvents > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             FilledTonalButton(
                                 onClick = { viewModel.syncNow() },
                                 enabled = !state.isBusy
@@ -345,10 +353,12 @@ fun CloudAccountSyncScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            OutlinedButton(
-                                onClick = { showServerDialog = true },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Сервер API") }
+                            if (BuildConfig.DEBUG) {
+                                OutlinedButton(
+                                    onClick = { showServerDialog = true },
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("Адрес сервера") }
+                            }
                             OutlinedButton(
                                 onClick = { showPrivacyDialog = true },
                                 modifier = Modifier.weight(1f)
@@ -395,7 +405,7 @@ fun CloudAccountSyncScreen(
         )
     }
 
-    if (showServerDialog) {
+    if (BuildConfig.DEBUG && showServerDialog) {
         var urlInput by remember { mutableStateOf(state.apiBaseUrl) }
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
@@ -404,15 +414,7 @@ fun CloudAccountSyncScreen(
                 OutlinedTextField(
                     value = urlInput,
                     onValueChange = { urlInput = it },
-                    label = {
-                        Text(
-                            if (com.techenglish.app.BuildConfig.DEBUG) {
-                                "HTTPS URL или http://10.0.2.2:8000"
-                            } else {
-                                "HTTPS URL сервера"
-                            }
-                        )
-                    },
+                    label = { Text("HTTPS URL или http://10.0.2.2:8000") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

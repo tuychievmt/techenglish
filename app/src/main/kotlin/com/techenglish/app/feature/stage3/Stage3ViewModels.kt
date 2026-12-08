@@ -2,6 +2,7 @@ package com.techenglish.app.feature.stage3
 
 import android.content.Context
 import androidx.compose.runtime.Immutable
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.app.core.security.OAuthCallbackHandler
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -61,10 +62,12 @@ import javax.inject.Inject
 // 1. Cloud Account, Outbox Sync, Guest Link & OTA Delivery (ФТ-9.1, 9.2, 9.4, 14.5)
 // =========================================================================
 
+@Immutable
 data class CloudAccountSyncUiState(
     val session: AuthSession = AuthSession(),
     val pendingSyncEvents: Int = 0,
-    val appliedOtaPacks: List<OtaContentMetaEntity> = emptyList(),
+    val failedSyncEvents: Int = 0,
+    val appliedOtaPacks: ImmutableList<OtaContentMetaEntity> = persistentListOf(),
     val isOffline: Boolean = false,
     val isBusy: Boolean = false,
     val apiBaseUrl: String = AndroidKeystoreTokenStore.DEFAULT_API_BASE_URL,
@@ -88,10 +91,14 @@ class CloudAccountSyncViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val isBusyFlow = MutableStateFlow(false)
+    private val failedSyncEventsFlow = MutableStateFlow(0)
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     init {
+        viewModelScope.launch {
+            failedSyncEventsFlow.value = runCatching { syncQueueDao.getFailedSyncEventsCount() }.getOrDefault(0)
+        }
         viewModelScope.launch {
             oauthCallbackHandler.events.collect { msg -> _events.emit(msg) }
         }
@@ -105,24 +112,32 @@ class CloudAccountSyncViewModel @Inject constructor(
         combine(
             socialCacheDao.observeAccountLink(),
             settingsRepository.observeSettings(),
-            isBusyFlow
-        ) { link, settings, busy -> Triple(link, settings, busy) }
+            isBusyFlow,
+            failedSyncEventsFlow
+        ) { link, settings, busy, failedCount -> QuadSyncExtra(link, settings, busy, failedCount) }
     ) { session, pendingCount, otaPacks, apiBaseUrl, extra ->
-        val (link, settings, busy) = extra
         CloudAccountSyncUiState(
             session = session,
             pendingSyncEvents = pendingCount,
-            appliedOtaPacks = otaPacks,
+            failedSyncEvents = extra.failedCount,
+            appliedOtaPacks = otaPacks.toImmutableList(),
             isOffline = !apiClient.isNetworkAvailable(),
-            isBusy = busy,
+            isBusy = extra.busy,
             apiBaseUrl = apiBaseUrl,
-            linkedAtMillis = link?.linkedAt ?: 0L,
-            settings = settings
+            linkedAtMillis = extra.link?.linkedAt ?: 0L,
+            settings = extra.settings
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = CloudAccountSyncUiState(isOffline = !apiClient.isNetworkAvailable())
+    )
+
+    private data class QuadSyncExtra(
+        val link: LocalAccountLinkEntity?,
+        val settings: UserSettings,
+        val busy: Boolean,
+        val failedCount: Int
     )
 
     fun registerWithEmail(email: String, password: String, username: String, displayName: String) {
@@ -168,9 +183,10 @@ class CloudAccountSyncViewModel @Inject constructor(
                 )
                 cloudSyncEngine.scheduleBackgroundSync()
                 val summary = cloudSyncEngine.runFullSyncNow()
+                failedSyncEventsFlow.value = summary.failedEventsCount
                 _events.emit("Аккаунт @${res.username} создан. ${summary.messageRu}")
             }.onFailure { err ->
-                _events.emit("Ошибка регистрации: ${err.localizedMessage ?: "проверьте соединение"}")
+                _events.emit("Ошибка регистрации: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }
@@ -195,9 +211,10 @@ class CloudAccountSyncViewModel @Inject constructor(
                 )
                 cloudSyncEngine.scheduleBackgroundSync()
                 val summary = cloudSyncEngine.runFullSyncNow()
+                failedSyncEventsFlow.value = summary.failedEventsCount
                 _events.emit("Выполнен вход как @${res.username}. ${summary.messageRu}")
             }.onFailure { err ->
-                _events.emit("Ошибка входа: ${err.localizedMessage ?: "проверьте email и пароль"}")
+                _events.emit("Ошибка входа: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }
@@ -259,7 +276,7 @@ class CloudAccountSyncViewModel @Inject constructor(
                 )
                 _events.emit("Гостевой прогресс объединён (+${res.awardedXp} XP на сервере).")
             }.onFailure { err ->
-                _events.emit("Не удалось объединить гостевой прогресс: ${err.localizedMessage ?: "ошибка сети"}")
+                _events.emit("Не удалось объединить гостевой прогресс: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }
@@ -270,11 +287,13 @@ class CloudAccountSyncViewModel @Inject constructor(
             isBusyFlow.value = true
             try {
                 val summary = cloudSyncEngine.runFullSyncNow()
+                failedSyncEventsFlow.value = summary.failedEventsCount
                 _events.emit(summary.messageRu)
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (err: Exception) {
-                _events.emit("Ошибка синхронизации: ${err.localizedMessage ?: "повторите попытку"}")
+                failedSyncEventsFlow.value = runCatching { syncQueueDao.getFailedSyncEventsCount() }.getOrDefault(0)
+                _events.emit("Ошибка синхронизации: ${err.toUserMessageRu()}")
             } finally {
                 isBusyFlow.value = false
             }
@@ -297,7 +316,7 @@ class CloudAccountSyncViewModel @Inject constructor(
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (err: Exception) {
-                _events.emit("Ошибка загрузки OTA: ${err.localizedMessage ?: "повторите попытку"}")
+                _events.emit("Ошибка загрузки OTA: ${err.toUserMessageRu()}")
             } finally {
                 isBusyFlow.value = false
             }
@@ -306,13 +325,21 @@ class CloudAccountSyncViewModel @Inject constructor(
 
     fun updateApiBaseUrl(url: String) {
         viewModelScope.launch {
-            tokenStore.setApiBaseUrl(url)
-            _events.emit("Адрес сервера синхронизации обновлён.")
+            val updated = tokenStore.setApiBaseUrl(url)
+            if (updated) {
+                _events.emit("Адрес сервера синхронизации обновлён.")
+            } else {
+                _events.emit("Не удалось обновить адрес: требуется корректный HTTPS (или локальный адрес в debug).")
+            }
         }
     }
 
     fun signOut() {
         viewModelScope.launch {
+            val refreshToken = tokenStore.getRefreshToken()
+            if (apiClient.isNetworkAvailable()) {
+                runCatching { apiClient.logout(refreshToken = refreshToken, allSessions = false) }
+            }
             tokenStore.clearSession()
             apiClient.clearAuthCache()
             socialCacheDao.clearProfile()
@@ -348,7 +375,7 @@ class CloudAccountSyncViewModel @Inject constructor(
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (err: Exception) {
-                _events.emit("Ошибка удаления аккаунта: ${err.localizedMessage ?: "повторите онлайн"}")
+                _events.emit("Ошибка удаления аккаунта: ${err.toUserMessageRu()}")
             } finally {
                 isBusyFlow.value = false
             }
@@ -366,9 +393,10 @@ class CloudAccountSyncViewModel @Inject constructor(
 // 2. Public Developer Profile & Badges (ФТ-10.1–10.3, Errata E2)
 // =========================================================================
 
+@Immutable
 data class DeveloperCardUiState(
     val profile: UserProfileCacheEntity? = null,
-    val badges: List<BadgesCacheEntity> = emptyList(),
+    val badges: ImmutableList<BadgesCacheEntity> = persistentListOf(),
     val dailyProgress: DailyProgress? = null,
     val session: AuthSession = AuthSession(),
     val settings: UserSettings = UserSettings()
@@ -396,7 +424,7 @@ class DeveloperCardViewModel @Inject constructor(
     ) { profile, badges, daily, session, settings ->
         DeveloperCardUiState(
             profile = profile,
-            badges = badges,
+            badges = badges.toImmutableList(),
             dailyProgress = daily,
             session = session,
             settings = settings
@@ -559,7 +587,7 @@ class DeveloperCardViewModel @Inject constructor(
             }
             runCatching { apiClient.reportUser(targetId, reason) }
                 .onSuccess { _events.emit("Жалоба отправлена на модерацию.") }
-                .onFailure { _events.emit("Не удалось отправить жалобу: ${it.localizedMessage ?: "требуется вход"}") }
+                .onFailure { _events.emit("Не удалось отправить жалобу: ${it.toUserMessageRu()}") }
         }
     }
 }
@@ -703,7 +731,7 @@ class FriendsAndFeedViewModel @Inject constructor(
                 cloudSyncEngine.refreshOnlineCaches()
                 _events.emit("@$clean добавлен в друзья!")
             }.onFailure { err ->
-                _events.emit("Не удалось добавить @$clean: ${err.localizedMessage ?: "проверьте вход и логин"}")
+                _events.emit("Не удалось добавить @$clean: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }
@@ -730,7 +758,7 @@ class FriendsAndFeedViewModel @Inject constructor(
                 socialCacheDao.updateFriendLastPinged(friend.userId, now)
                 _events.emit("Напоминание отправлено @${friend.username}!")
             }.onFailure { err ->
-                _events.emit("Не удалось отправить пинг: ${err.localizedMessage ?: "ошибка сети"}")
+                _events.emit("Не удалось отправить пинг: ${err.toUserMessageRu()}")
             }
         }
     }
@@ -774,7 +802,7 @@ class FriendsAndFeedViewModel @Inject constructor(
                 cloudSyncEngine.refreshOnlineCaches()
                 _events.emit("Пользователь @$username заблокирован, жалоба отправлена.")
             }.onFailure { err ->
-                _events.emit("Ошибка модерации: ${err.localizedMessage ?: "требуется вход"}")
+                _events.emit("Ошибка модерации: ${err.toUserMessageRu()}")
             }
         }
     }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,16 +38,28 @@ sealed interface OAuthCallbackEvent {
 @Singleton
 class OAuthCallbackHandler internal constructor(
     private val tokenStore: AndroidKeystoreTokenStore,
-    private val ticketExchanger: suspend (String) -> AuthResponseDto,
+    private val ticketExchangerWithVerifier: suspend (String, String?) -> AuthResponseDto,
     private val onTokensSaved: () -> Unit = {}
 ) {
+    internal constructor(
+        tokenStore: AndroidKeystoreTokenStore,
+        ticketExchanger: suspend (String) -> AuthResponseDto,
+        onTokensSaved: () -> Unit = {}
+    ) : this(
+        tokenStore = tokenStore,
+        ticketExchangerWithVerifier = { ticket, _ -> ticketExchanger(ticket) },
+        onTokensSaved = onTokensSaved
+    )
+
     @Inject
     constructor(
         tokenStore: AndroidKeystoreTokenStore,
         apiClient: TechEnglishApiClient
     ) : this(
         tokenStore = tokenStore,
-        ticketExchanger = { ticket -> apiClient.exchangeOAuthTicket(ticket) },
+        ticketExchangerWithVerifier = { ticket, codeVerifier ->
+            apiClient.exchangeOAuthTicket(ticket = ticket, codeVerifier = codeVerifier)
+        },
         onTokensSaved = { apiClient.clearAuthCache() }
     )
 
@@ -60,13 +73,32 @@ class OAuthCallbackHandler internal constructor(
     val isProcessingCallback: StateFlow<Boolean> = _isProcessingCallback.asStateFlow()
 
     suspend fun prepareAuthorizeUrl(provider: AuthProvider): Uri {
+        val rng = SecureRandom()
         val stateBytes = ByteArray(24)
-        SecureRandom().nextBytes(stateBytes)
+        rng.nextBytes(stateBytes)
         val clientState = Base64.encodeToString(
             stateBytes,
             Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
         )
-        tokenStore.savePendingOAuthState(clientState, provider)
+
+        val verifierBytes = ByteArray(32)
+        rng.nextBytes(verifierBytes)
+        val codeVerifier = Base64.encodeToString(
+            verifierBytes,
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        val challengeDigest = MessageDigest.getInstance("SHA-256")
+            .digest(codeVerifier.toByteArray(Charsets.US_ASCII))
+        val codeChallenge = Base64.encodeToString(
+            challengeDigest,
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+
+        tokenStore.savePendingOAuthState(
+            state = clientState,
+            provider = provider,
+            codeVerifier = codeVerifier
+        )
 
         val base = tokenStore.getApiBaseUrl().trimEnd('/')
         val providerSlug = if (provider == AuthProvider.GITHUB) "github" else "google"
@@ -74,6 +106,8 @@ class OAuthCallbackHandler internal constructor(
             .buildUpon()
             .appendQueryParameter("redirect_uri", CALLBACK_REDIRECT_URI)
             .appendQueryParameter("client_state", clientState)
+            .appendQueryParameter("client_code_challenge", codeChallenge)
+            .appendQueryParameter("client_code_challenge_method", "S256")
             .build()
     }
 
@@ -92,10 +126,14 @@ class OAuthCallbackHandler internal constructor(
     }
 
     fun isOAuthCallbackUri(uri: Uri?): Boolean {
-        return uri != null &&
-            uri.scheme == CALLBACK_SCHEME &&
+        if (uri == null) return false
+        val isCustomScheme = uri.scheme == CALLBACK_SCHEME &&
             uri.host == CALLBACK_HOST &&
             uri.path == CALLBACK_PATH
+        val isAppLink = uri.scheme == "https" &&
+            uri.host == APP_LINK_CALLBACK_HOST &&
+            uri.path == APP_LINK_CALLBACK_PATH
+        return isCustomScheme || isAppLink
     }
 
     suspend fun handleCallbackUri(uri: Uri): Result<AuthResponseDto> {
@@ -103,7 +141,7 @@ class OAuthCallbackHandler internal constructor(
             return Result.failure(IllegalArgumentException("Unsupported OAuth callback URI"))
         }
         val returnedState = uri.getQueryParameter("state").orEmpty()
-        when (tokenStore.consumePendingOAuthStateIfMatches(returnedState)) {
+        val matchedState = when (val res = tokenStore.consumePendingOAuthStateIfMatches(returnedState)) {
             AndroidKeystoreTokenStore.OAuthStateMatchResult.MISSING -> {
                 val msg = "OAuth-сессия истекла или уже использована. Повторите вход."
                 _events.tryEmit(msg)
@@ -116,7 +154,7 @@ class OAuthCallbackHandler internal constructor(
                 _callbackResults.tryEmit(OAuthCallbackEvent.Error(msg))
                 return Result.failure(SecurityException("OAuth state mismatch"))
             }
-            is AndroidKeystoreTokenStore.OAuthStateMatchResult.Matched -> Unit
+            is AndroidKeystoreTokenStore.OAuthStateMatchResult.Matched -> res
         }
 
         val oauthError = uri.getQueryParameter("error")
@@ -137,7 +175,7 @@ class OAuthCallbackHandler internal constructor(
 
         _isProcessingCallback.value = true
         return try {
-            val auth = ticketExchanger(ticket)
+            val auth = ticketExchangerWithVerifier(ticket, matchedState.codeVerifier)
             tokenStore.saveTokensAndSession(
                 accessToken = auth.accessToken,
                 refreshToken = auth.refreshToken,
@@ -167,5 +205,7 @@ class OAuthCallbackHandler internal constructor(
         const val CALLBACK_HOST = "auth"
         const val CALLBACK_PATH = "/callback"
         const val CALLBACK_REDIRECT_URI = "techenglish://auth/callback"
+        const val APP_LINK_CALLBACK_HOST = "techenglish-trwk.onrender.com"
+        const val APP_LINK_CALLBACK_PATH = "/auth/callback"
     }
 }

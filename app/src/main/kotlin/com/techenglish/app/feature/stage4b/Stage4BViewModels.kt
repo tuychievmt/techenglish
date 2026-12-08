@@ -1,9 +1,11 @@
 package com.techenglish.app.feature.stage4b
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.techenglish.app.core.database.dao.SquadCacheDao
 import com.techenglish.app.core.database.entity.SquadCacheEntity
+import com.techenglish.app.core.designsystem.toUserMessageRu
 import com.techenglish.app.core.network.AiCodeReviewRequestDto
 import com.techenglish.app.core.network.AiInterviewRequestDto
 import com.techenglish.app.core.network.SquadDto
@@ -31,6 +33,9 @@ import com.techenglish.domain.usecase.SanitizeAiPromptPiiUseCase
 import com.techenglish.domain.usecase.UpdateSettingsUseCase
 import com.techenglish.domain.usecase.ValidateDictionaryPrUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -51,13 +56,14 @@ import javax.inject.Inject
 
 const val AI_MENTOR_MIN_CHARS = 3
 
+@Immutable
 data class AiMentorUiState(
     val consentAccepted: Boolean = false,
     val selectedTabIndex: Int = 0, // 0 = Mock Interviewer, 1 = Code/PR Reviewer
     val role: AiInterviewRole = AiInterviewRole.BACKEND,
     val level: AiInterviewLevel = AiInterviewLevel.MIDDLE,
     val currentQuestionEn: String = "How do you ensure idempotency in a distributed payment API during network retries?",
-    val interviewTurns: List<AiInterviewTurn> = emptyList(),
+    val interviewTurns: ImmutableList<AiInterviewTurn> = persistentListOf(),
     val prReviewFeedback: AiPrReviewFeedback? = null,
     val remainingDailyQuota: Int = 15,
     val dailyLimit: Int = 15,
@@ -199,7 +205,7 @@ class AiMentorViewModel @Inject constructor(
                 )
                 internalState.update { st ->
                     st.copy(
-                        interviewTurns = listOf(turn) + st.interviewTurns,
+                        interviewTurns = (listOf(turn) + st.interviewTurns).toImmutableList(),
                         currentQuestionEn = res.nextQuestionEn.ifBlank { st.currentQuestionEn },
                         remainingDailyQuota = res.remainingDailyQuota,
                         errorMessage = null,
@@ -213,9 +219,8 @@ class AiMentorViewModel @Inject constructor(
                     err is com.techenglish.app.core.network.ApiHttpException && err.statusCode == 401 ->
                         "Сессия истекла (401) — войдите повторно в Профиль → Облако и Sync."
                     err is com.techenglish.app.core.network.ApiHttpException && err.statusCode == 429 ->
-                        "Дневной лимит AI-запросов исчерпан: ${err.detail}"
-                    err is com.techenglish.app.core.network.ApiHttpException -> err.detail
-                    else -> "AI-прокси недоступен или исчерпан лимит: ${err.localizedMessage ?: "ошибка соединения"}"
+                        "Дневной лимит AI-запросов исчерпан. Повторите позже."
+                    else -> err.toUserMessageRu()
                 }
                 reportError(msg)
             } finally {
@@ -278,9 +283,8 @@ class AiMentorViewModel @Inject constructor(
                     err is com.techenglish.app.core.network.ApiHttpException && err.statusCode == 401 ->
                         "Сессия истекла (401) — войдите повторно в Профиль → Облако и Sync."
                     err is com.techenglish.app.core.network.ApiHttpException && err.statusCode == 429 ->
-                        "Дневной лимит AI-запросов исчерпан: ${err.detail}"
-                    err is com.techenglish.app.core.network.ApiHttpException -> err.detail
-                    else -> "Ошибка AI Code Reviewer: ${err.localizedMessage ?: "сервер недоступен или истёк таймаут"}"
+                        "Дневной лимит AI-запросов исчерпан. Повторите позже."
+                    else -> err.toUserMessageRu()
                 }
                 reportError(msg)
             } finally {
@@ -294,6 +298,7 @@ class AiMentorViewModel @Inject constructor(
 // 2. Squads ViewModel (ФТ-14.4: 5–10 devs, Weekly Goal, Non-Ranked Bonus)
 // =========================================================================
 
+@Immutable
 data class SquadsUiState(
     val squad: SquadInfo? = null,
     val isOffline: Boolean = false,
@@ -381,7 +386,7 @@ class SquadsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(squad = dto.toDomain())
                     _events.emit("Отряд «${dto.name}» создан! Код приглашения: ${dto.inviteCode}")
                 }
-                .onFailure { err -> _events.emit("Не удалось создать отряд: ${err.localizedMessage ?: "ошибка"}") }
+                .onFailure { err -> _events.emit("Не удалось создать отряд: ${err.toUserMessageRu()}") }
             _uiState.value = _uiState.value.copy(isBusy = false)
         }
     }
@@ -399,7 +404,7 @@ class SquadsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(squad = dto.toDomain())
                     _events.emit("Вы присоединились к отряду «${dto.name}»!")
                 }
-                .onFailure { err -> _events.emit("Не удалось вступить: ${err.localizedMessage ?: "проверьте код"}") }
+                .onFailure { err -> _events.emit("Не удалось вступить: ${err.toUserMessageRu()}") }
             _uiState.value = _uiState.value.copy(isBusy = false)
         }
     }
@@ -414,7 +419,7 @@ class SquadsViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(squad = null)
                     _events.emit("Вы покинули отряд.")
                 }
-                .onFailure { err -> _events.emit("Ошибка выхода: ${err.localizedMessage ?: "повторите"}") }
+                .onFailure { err -> _events.emit("Ошибка выхода: ${err.toUserMessageRu()}") }
             _uiState.value = _uiState.value.copy(isBusy = false)
         }
     }
@@ -451,6 +456,7 @@ class SquadsViewModel @Inject constructor(
 // 3. Dictionary Crowdsourcing «PR в словарь» ViewModel (ФТ-14.3)
 // =========================================================================
 
+@Immutable
 data class CrowdsourcePrUiState(
     val eligibility: CrowdsourceEligibility = CrowdsourceEligibility(
         isEligible = false,
@@ -460,7 +466,7 @@ data class CrowdsourcePrUiState(
         meetsZeroConfirmedReports = true,
         unmetReasonsRu = emptyList()
     ),
-    val prs: List<DictionaryPrItem> = emptyList(),
+    val prs: ImmutableList<DictionaryPrItem> = persistentListOf(),
     val isOffline: Boolean = false,
     val isBusy: Boolean = false
 )
@@ -498,7 +504,7 @@ class CrowdsourcePrViewModel @Inject constructor(
         )
         CrowdsourcePrUiState(
             eligibility = elig,
-            prs = prs,
+            prs = prs.toImmutableList(),
             isOffline = !apiClient.isNetworkAvailable(),
             isBusy = busy
         )
@@ -580,7 +586,7 @@ class CrowdsourcePrViewModel @Inject constructor(
                 refreshPrs()
                 _events.emit("PR в словарь отправлен на проверку сообщества (лицензия CC BY-SA 4.0).")
             }.onFailure { err ->
-                _events.emit("PR отклонён сервером: ${err.localizedMessage ?: "проверьте критерии допуска ФТ-14.3"}")
+                _events.emit("PR отклонён сервером: ${err.toUserMessageRu()}")
             }
             isBusyFlow.value = false
         }

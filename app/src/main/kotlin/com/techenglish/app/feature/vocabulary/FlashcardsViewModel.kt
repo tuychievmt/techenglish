@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.vocabulary
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,6 +16,9 @@ import com.techenglish.domain.usecase.GetDueWordsUseCase
 import com.techenglish.domain.usecase.ReviewWordUseCase
 import com.techenglish.domain.usecase.ToggleFavoriteWordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,9 +27,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@Immutable
 data class FlashcardsUiState(
     val isLoading: Boolean = true,
-    val queue: List<Word> = emptyList(),
+    val queue: ImmutableList<Word> = persistentListOf(),
     val currentIndex: Int = 0,
     val isFlipped: Boolean = false,
     val reviewedCount: Int = 0,
@@ -69,7 +74,7 @@ class FlashcardsViewModel @Inject constructor(
             val firstWord = due.firstOrNull()
             _uiState.value = FlashcardsUiState(
                 isLoading = false,
-                queue = due,
+                queue = due.toImmutableList(),
                 currentIndex = 0,
                 isFlipped = false,
                 intervalPreviews = firstWord?.let { calculateNextReview.previewIntervals(it) }.orEmpty(),
@@ -108,7 +113,7 @@ class FlashcardsViewModel @Inject constructor(
                     val finished = nextIdx >= updatedQueue.size
                     val nextWord = updatedQueue.getOrNull(nextIdx)
                     latest.copy(
-                        queue = updatedQueue,
+                        queue = updatedQueue.toImmutableList(),
                         currentIndex = nextIdx,
                         isFlipped = false,
                         reviewedCount = latest.reviewedCount + 1,
@@ -134,7 +139,7 @@ class FlashcardsViewModel @Inject constructor(
                 latest.copy(
                     queue = latest.queue.map {
                         if (it.id == word.id) it.copy(isFavorite = nextFav) else it
-                    }
+                    }.toImmutableList()
                 )
             }
         }

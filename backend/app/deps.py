@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import logging
 import time
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 import jwt
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.config import get_trusted_proxy_hops, is_prod_env
 from app.models import SessionLocal, UserRow
 from app.security import decode_jwt
+
+logger = logging.getLogger("techenglish.deps")
 
 MODERATOR_ROLES = {"MODERATOR", "ADMIN"}
 ACTION_TOKEN_TTL_MS = 15 * 60 * 1000
@@ -52,6 +56,19 @@ def get_db():
         db.close()
 
 
+def get_client_ip(request: Request) -> str:
+    """Resolve client IP from X-Forwarded-For using TRUSTED_PROXY_HOPS from the right."""
+    hops = get_trusted_proxy_hops()
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff and hops > 0:
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        if parts:
+            return parts[-hops] if len(parts) >= hops else parts[0]
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
 def get_current_user(
     authorization: Optional[str] = Header(default=None),
     db: Session = Depends(get_db),
@@ -62,10 +79,13 @@ def get_current_user(
     try:
         payload = decode_jwt(token, expected_type="access")
     except jwt.PyJWTError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}")
-    user = db.get(UserRow, payload["sub"])
+        logger.warning("JWT authentication failed: %s", exc)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+    user = db.get(UserRow, payload.get("sub"))
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+    if "tv" in payload and int(payload["tv"]) != int(user.token_version or 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
     return user
 
 
@@ -96,8 +116,13 @@ def check_auth_rate_limit(
         return
     except HTTPException:
         raise
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.error("Redis auth rate limit failure for bucket=%s: %s", bucket_key, exc)
+        if is_prod_env():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Rate limiting service unavailable",
+            )
 
     now = now_ms()
     hits = [ts for ts in _AUTH_RATE_BUCKETS.get(bucket_key, []) if now - ts < window_ms]

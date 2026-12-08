@@ -101,3 +101,23 @@ def test_s3_voice_storage_skip_bucket_init_and_soft_lifecycle_catch(monkeypatch)
     key2 = storage_soft.put_voice_clip("u2", payload_b64, "audio/mp4")
     assert key2.startswith("u2/")
     fake_s3_2.put_object.assert_called_once()
+
+
+def test_s3_voice_storage_tolerates_access_denied_on_bucket_init(monkeypatch):
+    from app.voice_storage import S3VoiceObjectStorage
+
+    fake_s3 = MagicMock()
+    fake_s3.head_bucket.side_effect = ClientError(
+        {"Error": {"Code": "403", "Message": "Forbidden"}},
+        "HeadBucket",
+    )
+    fake_s3.create_bucket.side_effect = ClientError(
+        {"Error": {"Code": "AccessDenied", "Message": "Access Denied"}},
+        "CreateBucket",
+    )
+    monkeypatch.setenv("VOICE_STORAGE_SKIP_BUCKET_INIT", "false")
+    storage = S3VoiceObjectStorage(bucket="r2-scoped-bucket", s3_client=fake_s3)
+    payload_b64 = base64.b64encode(b"fake-m4a-audio-bytes").decode("ascii")
+    key = storage.put_voice_clip("u3", payload_b64, "audio/mp4")
+    assert key.startswith("u3/")
+    fake_s3.put_object.assert_called_once()

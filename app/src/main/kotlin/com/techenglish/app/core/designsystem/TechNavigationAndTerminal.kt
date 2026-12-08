@@ -1,20 +1,40 @@
 package com.techenglish.app.core.designsystem
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -24,10 +44,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -176,94 +199,119 @@ fun IdeTerminalCard(
 data class CapsuleDockItem(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val activeColor: Color? = null
 )
 
 /**
- * Detached floating frosted capsule navigation dock replacing the rectangular NavigationBar.
+ * Floating Liquid Glass capsule navigation dock with sliding active glass pill
+ * and automatic slide-down hide when the IME keyboard is visible or [visible] is false.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FloatingCapsuleNavDock(
     items: List<CapsuleDockItem>,
     selectedRoute: String?,
     onSelect: (CapsuleDockItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    visible: Boolean = true
 ) {
     val config = LocalTechInteractionConfig.current
+    val palette = LocalLiquidGlassPalette.current
     val isDark = config.isDarkTheme
-    val dockBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
-    else Color.White.copy(alpha = 0.94f)
-    val dockBorder = if (isDark) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.outlineVariant
+    val reduceMotion = config.reduceMotionEnabled
+    val imeVisible = WindowInsets.isImeVisible
+    val showDock = visible && !imeVisible && items.isNotEmpty()
+    val slideDuration = if (reduceMotion) 0 else 260
 
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+    AnimatedVisibility(
+        visible = showDock,
+        modifier = modifier,
+        enter = slideInVertically(tween(slideDuration)) { it } + fadeIn(tween(slideDuration)),
+        exit = slideOutVertically(tween(slideDuration)) { it } + fadeOut(tween(slideDuration))
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(50),
-            color = dockBg,
-            border = BorderStroke(1.dp, dockBorder),
-            shadowElevation = if (isDark) 12.dp else 10.dp
+        val dockShape = RoundedCornerShape(32.dp)
+        val pillShape = RoundedCornerShape(26.dp)
+        val shadowAlpha = if (isDark) 0.42f else 0.16f
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .shadow(if (isDark) 16.dp else 12.dp, dockShape, ambientColor = Color.Black.copy(alpha = shadowAlpha), spotColor = Color.Black.copy(alpha = shadowAlpha))
+                    .clip(dockShape)
+                    .background(palette.glassDock)
+                    .border(1.dp, palette.borderStrong, dockShape)
+                    .topSpecularEdge(palette.specular, horizontalInset = 22.dp)
+                    .padding(5.dp)
             ) {
-                items.forEach { item ->
-                    val selected = selectedRoute == item.route
-                    val targetBg = when {
-                        selected && isDark -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                        selected -> MaterialTheme.colorScheme.primaryContainer
-                        else -> Color.Transparent
-                    }
-                    val targetContent = when {
-                        selected && isDark -> MaterialTheme.colorScheme.onPrimaryContainer
-                        selected -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    }
-                    val pillBg by animateColorAsState(
-                        targetValue = targetBg,
-                        animationSpec = tween(durationMillis = if (config.reduceMotionEnabled) 0 else 100),
-                        label = "dock_pill_bg"
-                    )
-                    val tintColor by animateColorAsState(
-                        targetValue = targetContent,
-                        animationSpec = tween(durationMillis = if (config.reduceMotionEnabled) 0 else 100),
-                        label = "dock_pill_fg"
-                    )
+                val itemCount = items.size.coerceAtLeast(1)
+                val slotWidth = maxWidth / itemCount
+                val slotHeight = 52.dp
+                val selectedIndex = items.indexOfFirst { it.route == selectedRoute }
+                val pillOffset by animateDpAsState(
+                    targetValue = if (selectedIndex >= 0) slotWidth * selectedIndex else 0.dp,
+                    animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+                    label = "dock_sliding_pill_offset"
+                )
 
-                    Column(
+                if (selectedIndex >= 0) {
+                    Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(50))
-                            .background(pillBg)
-                            .clickable(role = Role.Tab) { onSelect(item) }
-                            .padding(vertical = 6.dp, horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.label,
-                            tint = if (selected) MaterialTheme.colorScheme.primary else tintColor,
-                            modifier = Modifier.size(20.dp)
+                            .align(Alignment.CenterStart)
+                            .offset(x = pillOffset)
+                            .width(slotWidth)
+                            .height(slotHeight)
+                            .clip(pillShape)
+                            .background(palette.elevated)
+                            .border(1.dp, palette.borderStrong, pillShape)
+                            .topSpecularEdge(palette.specular, horizontalInset = 14.dp)
+                    )
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    items.forEach { item ->
+                        val selected = selectedRoute == item.route
+                        val tintColor by animateColorAsState(
+                            targetValue = if (selected) item.activeColor ?: palette.green else palette.textSecondary,
+                            animationSpec = tween(if (reduceMotion) 0 else 180),
+                            label = "dock_item_tint"
                         )
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            color = tintColor
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+                        val itemScale by animateFloatAsState(
+                            targetValue = if (pressed && !reduceMotion) 0.92f else 1f,
+                            animationSpec = tween(if (reduceMotion) 0 else 110),
+                            label = "dock_item_scale"
                         )
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .sizeIn(minWidth = 48.dp, minHeight = slotHeight)
+                                .graphicsLayer { scaleX = itemScale; scaleY = itemScale }
+                                .clip(RoundedCornerShape(24.dp))
+                                .clickable(interactionSource = interactionSource, indication = null, role = Role.Tab) { onSelect(item) }
+                                .padding(vertical = 5.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+                        ) {
+                            Icon(imageVector = item.icon, contentDescription = item.label, tint = tintColor, modifier = Modifier.size(20.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                color = tintColor
+                            )
+                        }
                     }
                 }
             }

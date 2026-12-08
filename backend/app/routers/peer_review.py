@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -12,6 +13,7 @@ from app.schemas.realtime import PeerReviewFeedbackRequest, PeerReviewSubmitRequ
 from app.voice_storage import MAX_VOICE_SECONDS, PEER_REVIEW_VOICE_TTL_DAYS, VoiceStorageBackend, get_voice_storage
 
 router = APIRouter(tags=['peer_review'])
+logger = logging.getLogger("techenglish.peer_review")
 
 
 @router.get("/v1/peer-review/daily-case")
@@ -35,7 +37,14 @@ def list_peer_review_submissions(
     db: Session = Depends(get_db),
     storage: VoiceStorageBackend = Depends(get_voice_storage),
 ):
-    blocked_ids = {r.blocked_id for r in db.query(UserBlockRow).filter_by(blocker_id=user.id).all()}
+    block_rows = (
+        db.query(UserBlockRow)
+        .filter((UserBlockRow.blocker_id == user.id) | (UserBlockRow.blocked_id == user.id))
+        .all()
+    )
+    blocked_ids = {
+        r.blocked_id if r.blocker_id == user.id else r.blocker_id for r in block_rows
+    }
     now = now_ms()
     rows = (
         db.query(PeerReviewSubmissionRow)
@@ -147,7 +156,8 @@ def create_peer_review_submission(
         try:
             voice_key = storage.put_voice_clip(user.id, body.voice_base64 or "", body.voice_content_type)
         except Exception as exc:
-            raise HTTPException(status_code=422, detail=f"Invalid voice clip: {exc}")
+            logger.warning("Failed to store peer review voice clip for user=%s: %s", user.id, exc)
+            raise HTTPException(status_code=422, detail="Invalid voice clip")
         voice_expires = ts + PEER_REVIEW_VOICE_TTL_DAYS * 24 * 60 * 60 * 1000
 
     sub = PeerReviewSubmissionRow(
