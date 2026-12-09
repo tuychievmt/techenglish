@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.academic
 
+import com.techenglish.app.core.designsystem.TactileTextIconButton
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +30,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -90,19 +92,12 @@ fun AcademicDictionaryScreen(
                 subtitle = "${formatCountSpaced(total)} терминов · Найдено: ${formatCountSpaced(state.totalMatchingCount)}",
                 onBack = onBack,
                 actions = {
-                    TactileChip(
-                        label = state.translationLanguage.shortLabel,
-                        selected = true,
-                        onClick = viewModel::toggleTranslationLanguage,
-                        useMonoStyle = true
+                    TactileTextIconButton(
+                        text = state.translationLanguage.shortLabel,
+                        contentDescription = "Язык перевода: ${state.translationLanguage.shortLabel}",
+                        onClick = viewModel::toggleTranslationLanguage
                     )
-                    IconButton(onClick = viewModel::toggleAdvancedFilters) {
-                        Icon(
-                            Icons.Rounded.FilterList,
-                            contentDescription = "Фильтры",
-                            tint = if (state.showAdvancedFilters) palette.accentBlue else palette.textSecondary
-                        )
-                    }
+                    TactileIconButton(icon = Icons.Rounded.FilterList, contentDescription = "Фильтры", onClick = viewModel::toggleAdvancedFilters, selected = state.showAdvancedFilters)
                 }
             )
         }
@@ -289,13 +284,9 @@ fun AcademicDictionaryScreen(
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Загрузить ещё (${formatCountSpaced(state.items.size)} из ${formatCountSpaced(state.totalMatchingCount)})",
                                 onClick = viewModel::loadNextPage,
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }

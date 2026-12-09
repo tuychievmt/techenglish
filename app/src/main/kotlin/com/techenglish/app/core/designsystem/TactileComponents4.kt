@@ -47,6 +47,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -73,17 +76,15 @@ internal fun Modifier.flatTactileLip(
 
 /**
  * Primary Flat Tactile 3D action button (16.dp corner radius, 4.dp bottom lip, 4.dp press travel).
- * Strictly opaque matte with zero shadows, glows, or gradients.
+ * Label is drawn UPPERCASE in bold Inter while semantics keep the original text for screen readers.
+ * Colour comes only from [TactileActionTone]: green is the CTA colour (see [TactileContract]).
  */
 @Composable
 fun Chunky3DButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = TactileTheme.palette.primaryGreen,
-    lipColor: Color = TactileTheme.palette.primaryGreenLip,
-    contentColor: Color = TactileTheme.palette.onPrimaryGreen,
-    borderColor: Color? = null,
+    tone: TactileActionTone = TactileActionTone.Primary,
     enabled: Boolean = true,
     leadingIcon: ImageVector? = null,
     trailingText: String? = null
@@ -99,11 +100,12 @@ fun Chunky3DButton(
         label = "chunky_3d_press"
     )
 
-    val resolvedBg = if (enabled) containerColor else palette.disabledSurface
-    val resolvedLip = if (enabled) lipColor else palette.disabledLip
-    val resolvedFg = if (enabled) contentColor else palette.disabledText
-    val resolvedBorder = if (enabled) borderColor else palette.borderSubtle
-    val cornerRadius = 16.dp
+    val toneColors = tone.colors(palette)
+    val resolvedBg = if (enabled) toneColors.container else palette.disabledSurface
+    val resolvedLip = if (enabled) toneColors.lip else palette.disabledLip
+    val resolvedFg = if (enabled) toneColors.content else palette.disabledText
+    val resolvedBorder = if (enabled) null else palette.borderSubtle
+    val cornerRadius = TactileContract.CornerRadius
     val shape = RoundedCornerShape(cornerRadius)
 
     Box(
@@ -121,7 +123,7 @@ fun Chunky3DButton(
                 }
                 onClick()
             }
-            .flatTactileLip(lipColor = resolvedLip, cornerRadius = cornerRadius, lipDepth = 4.dp)
+            .flatTactileLip(lipColor = resolvedLip, cornerRadius = cornerRadius, lipDepth = TactileContract.LipDepth)
     ) {
         Row(
             modifier = Modifier
@@ -130,7 +132,7 @@ fun Chunky3DButton(
                 .clip(shape)
                 .background(resolvedBg)
                 .then(
-                    if (resolvedBorder != null) Modifier.border(2.dp, resolvedBorder, shape)
+                    if (resolvedBorder != null) Modifier.border(TactileContract.BorderWidth, resolvedBorder, shape)
                     else Modifier
                 )
                 .padding(horizontal = 18.dp, vertical = 12.dp),
@@ -146,14 +148,16 @@ fun Chunky3DButton(
                 )
             }
             Text(
-                text = text,
+                text = text.uppercase(),
                 style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = InterFontFamily,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 0.4.sp
                 ),
                 color = resolvedFg,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
             )
             if (!trailingText.isNullOrBlank()) {
                 Text(
@@ -262,7 +266,7 @@ fun TactileOptionTile(
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)
                 .background(bgColor)
-                .border(2.dp, borderColor, shape)
+                .border(TactileContract.BorderWidth, borderColor, shape)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -273,7 +277,7 @@ fun TactileOptionTile(
                         .size(28.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.bgCanvas)
-                        .border(2.dp, borderColor, RoundedCornerShape(8.dp)),
+                        .border(TactileContract.BorderWidth, borderColor, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -351,7 +355,7 @@ fun TactileSnackbarHost(
             dismissActionContentColor = palette.textSecondary,
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
         )
     }
 }

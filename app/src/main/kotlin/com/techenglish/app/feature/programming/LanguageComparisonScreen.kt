@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.programming
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,18 +69,7 @@ fun LanguageComparisonScreen(
                 onBack = onBack,
                 actions = {
                     if (state.allLanguages.isNotEmpty()) {
-                        Text(
-                            text = "${state.allLanguages.size} ЯЗЫКОВ",
-                            style = MonoTagTextStyle,
-                            color = palette.accentBlue,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(palette.selectedTileSurface)
-                                .border(1.5.dp, palette.accentBlue, RoundedCornerShape(8.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+                        StatusBadge(text = "${state.allLanguages.size} языков")
                     }
                 }
             )
@@ -133,22 +126,11 @@ fun LanguageComparisonScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceElevated)
-                            .border(2.dp, palette.accentBlue, CircleShape)
-                            .clickable(onClick = viewModel::swapLanguages),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.SwapHoriz,
-                            contentDescription = "Поменять местами",
-                            tint = palette.accentBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    TactileIconButton(
+                        icon = Icons.Rounded.SwapHoriz,
+                        contentDescription = "Поменять местами",
+                        onClick = viewModel::swapLanguages
+                    )
                 }
             }
 

@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage2
 
+import com.techenglish.app.core.designsystem.TactileSpeakButton
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
@@ -110,8 +110,6 @@ fun ReadYourOwnDocsScreen(
         ) {
             state.statusMessage?.let { msg ->
                 TactileCard(
-                    containerColor = palette.selectedTileSurface,
-                    borderColor = palette.accentBlue,
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -146,8 +144,6 @@ fun ReadYourOwnDocsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     TactileCard(
-                        containerColor = palette.selectedTileSurface,
-                        borderColor = palette.accentBlue,
                         contentPadding = PaddingValues(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -225,9 +221,6 @@ fun ReadYourOwnDocsScreen(
                                     text = "Открыть .md / .txt файл",
                                     onClick = { runCatching { openDocLauncher.launch(arrayOf("text/*", "application/octet-stream")) } },
                                     leadingIcon = Icons.Rounded.FileOpen,
-                                    containerColor = palette.accentBlue,
-                                    lipColor = palette.accentBlueLip,
-                                    contentColor = palette.onAccentBlue,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
@@ -315,9 +308,7 @@ fun ReadYourOwnDocsScreen(
                             Text(selectedTerm.transcription, fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.bodyMedium, color = palette.accentBlue)
                         }
                     }
-                    IconButton(onClick = { viewModel.audioController.speakQuick(selectedTerm.headword) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить термин", tint = palette.textPrimary)
-                    }
+                    TactileSpeakButton(onClick = { viewModel.audioController.speakQuick(selectedTerm.headword) }, contentDescription = "Озвучить термин")
                 }
                 TranslationContainerCard(
                     translationText = selectedTerm.displayTranslation(state.translationLanguage),

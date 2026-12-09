@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,9 +136,6 @@ fun CloudAccountSyncScreen(
                             Chunky3DButton(
                                 text = "ВОЙТИ В АККАУНТ",
                                 onClick = onOpenSignIn,
-                                containerColor = palette.accentBlue,
-                                lipColor = palette.accentBlueLip,
-                                contentColor = palette.onAccentBlue,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         } else {
@@ -147,14 +146,10 @@ fun CloudAccountSyncScreen(
                                 onSyncNow = viewModel::syncNow
                             )
                             HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Выйти",
                                 onClick = { viewModel.signOut() },
                                 enabled = !state.isBusy,
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -174,13 +169,9 @@ fun CloudAccountSyncScreen(
                 TactileCard(modifier = Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Приватность и данные", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-                        Chunky3DButton(
+                        TactileOutlineButton(
                             text = "Политика конфиденциальности",
                             onClick = { showPrivacyDialog = true },
-                            containerColor = palette.surfaceElevated,
-                            lipColor = palette.borderSubtle,
-                            contentColor = palette.textPrimary,
-                            borderColor = palette.borderSubtle,
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (!isGuest) {
@@ -188,10 +179,8 @@ fun CloudAccountSyncScreen(
                                 text = "Удалить аккаунт и данные",
                                 onClick = { showDeleteDialog = true },
                                 leadingIcon = Icons.Rounded.DeleteForever,
-                                containerColor = palette.dangerRed,
-                                lipColor = palette.dangerRedLip,
-                                contentColor = palette.onDangerRed,
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                tone = TactileActionTone.Danger
                             )
                         }
                     }
@@ -221,9 +210,7 @@ fun CloudAccountSyncScreen(
                         viewModel.deleteAccountAndCloudData()
                         showDeleteDialog = false
                     },
-                    containerColor = palette.dangerRed,
-                    lipColor = palette.dangerRedLip,
-                    contentColor = palette.onDangerRed
+                    tone = TactileActionTone.Danger
                 )
             },
             dismissButton = {
@@ -259,9 +246,6 @@ private fun SyncStatusRow(
             onClick = onSyncNow,
             leadingIcon = Icons.Rounded.CloudSync,
             enabled = enabled,
-            containerColor = palette.accentBlue,
-            lipColor = palette.accentBlueLip,
-            contentColor = palette.onAccentBlue,
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -296,9 +280,6 @@ private fun ContentUpdatesCard(
                 text = "Проверить обновления",
                 onClick = onCheck,
                 enabled = enabled,
-                containerColor = palette.accentBlue,
-                lipColor = palette.accentBlueLip,
-                contentColor = palette.onAccentBlue,
                 modifier = Modifier.fillMaxWidth()
             )
         }

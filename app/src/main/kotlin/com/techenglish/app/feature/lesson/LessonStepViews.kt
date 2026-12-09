@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.lesson
 
+import com.techenglish.app.core.designsystem.TactileContract
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -164,7 +165,7 @@ private fun SelectMeaningStepView(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, RoundedCornerShape(18.dp))
+                .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(18.dp))
                 .padding(horizontal = 16.dp, vertical = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -241,7 +242,7 @@ private fun BuildPhraseStepView(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.accentBlue, RoundedCornerShape(16.dp))
+                .border(TactileContract.BorderWidth, palette.accentBlue, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -278,7 +279,7 @@ private fun BuildPhraseStepView(
                 .heightIn(min = 124.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(palette.surfaceCard)
-                .border(2.dp, zoneBorderColor, RoundedCornerShape(16.dp))
+                .border(TactileContract.BorderWidth, zoneBorderColor, RoundedCornerShape(16.dp))
                 .padding(horizontal = 14.dp, vertical = 14.dp)
         ) {
             Column(
@@ -491,7 +492,7 @@ private fun MatchPairTile(
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)
                 .background(bgColor)
-                .border(2.dp, borderColor, shape)
+                .border(TactileContract.BorderWidth, borderColor, shape)
                 .padding(horizontal = 10.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {

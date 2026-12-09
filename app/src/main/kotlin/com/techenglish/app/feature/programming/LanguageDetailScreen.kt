@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.programming
 
+import com.techenglish.app.core.designsystem.TactileIconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.automirrored.rounded.CompareArrows
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -69,9 +69,7 @@ fun LanguageDetailScreen(
                 onBack = onBack,
                 actions = {
                     if (lang != null) {
-                        IconButton(onClick = { onCompareWith(lang.id) }) {
-                            Icon(Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = "Сравнить", tint = palette.textPrimary)
-                        }
+                        TactileIconButton(icon = Icons.AutoMirrored.Rounded.CompareArrows, contentDescription = "Сравнить", onClick = { onCompareWith(lang.id) })
                     }
                 }
             )
@@ -180,9 +178,6 @@ fun LanguageDetailScreen(
                         text = "Сравнить код",
                         onClick = { onCompareWith(lang.id) },
                         leadingIcon = Icons.AutoMirrored.Rounded.CompareArrows,
-                        containerColor = palette.accentBlue,
-                        lipColor = palette.accentBlueLip,
-                        contentColor = palette.onAccentBlue,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.lesson
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -195,7 +197,7 @@ fun LessonScreenContent(
                     .testTag(LESSON_RETRY_BADGE_TAG)
                     .clip(RoundedCornerShape(10.dp))
                     .background(palette.surfaceCard)
-                    .border(2.dp, palette.accentGold, RoundedCornerShape(10.dp))
+                    .border(TactileContract.BorderWidth, palette.accentGold, RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -208,7 +210,7 @@ fun LessonScreenContent(
                 )
                 Text(
                     text = "ПОВТОР ОШИБКИ",
-                    style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                    style = TactileCaptionTextStyle.copy(fontWeight = FontWeight.ExtraBold),
                     color = palette.accentGold
                 )
             }

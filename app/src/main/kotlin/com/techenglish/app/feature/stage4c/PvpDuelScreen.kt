@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,13 +143,9 @@ fun PvpDuelContent(
                                     onClick = onStartRanked,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Chunky3DButton(
+                                TactileOutlineButton(
                                     text = "Тренировочный раунд",
                                     onClick = onStartTraining,
-                                    containerColor = palette.surfaceElevated,
-                                    lipColor = palette.borderSubtle,
-                                    contentColor = palette.textPrimary,
-                                    borderColor = palette.borderSubtle,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -168,7 +167,7 @@ fun PvpDuelContent(
                                 )
                                 Text(
                                     text = "Осталось ${state.matchmakingSecondsLeft} с до тренировочного режима",
-                                    style = MonoTagTextStyle,
+                                    style = TactileCaptionTextStyle,
                                     color = palette.accentBlue
                                 )
                                 LinearProgressIndicator(
@@ -183,18 +182,11 @@ fun PvpDuelContent(
                                     Chunky3DButton(
                                         text = "К тренировке",
                                         onClick = onStartTraining,
-                                        containerColor = palette.accentBlue,
-                                        lipColor = palette.accentBlueLip,
-                                        contentColor = palette.onAccentBlue,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Chunky3DButton(
+                                    TactileOutlineButton(
                                         text = "Отмена",
                                         onClick = onDisconnect,
-                                        containerColor = palette.surfaceElevated,
-                                        lipColor = palette.borderSubtle,
-                                        contentColor = palette.textPrimary,
-                                        borderColor = palette.borderSubtle,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -207,8 +199,6 @@ fun PvpDuelContent(
                     val q = state.questions.getOrNull(state.currentQuestionIndex)
                     item {
                         TactileCard(
-                            containerColor = palette.selectedTileSurface,
-                            borderColor = palette.accentBlue,
                             contentPadding = PaddingValues(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -269,10 +259,8 @@ fun PvpDuelContent(
                                         text = "Завершить дуэль",
                                         onClick = onDisconnect,
                                         leadingIcon = Icons.Rounded.Close,
-                                        containerColor = palette.dangerRed,
-                                        lipColor = palette.dangerRedLip,
-                                        contentColor = palette.onDangerRed,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.fillMaxWidth(),
+                                        tone = TactileActionTone.Danger
                                     )
                                 }
                             }
@@ -299,7 +287,7 @@ fun PvpDuelContent(
                                 )
                                 Text(
                                     text = "Рейтинговый XP: +${out?.rankedXpAwarded ?: 0} • Дельта рейтинга: ${out?.ratingDelta ?: 0}",
-                                    style = MonoTagTextStyle,
+                                    style = TactileCaptionTextStyle,
                                     color = palette.accentBlue
                                 )
                                 Chunky3DButton(

@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.documentation
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Search
@@ -32,7 +34,6 @@ import androidx.compose.material.icons.rounded.TextIncrease
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -193,7 +194,7 @@ private fun DocArticleCard(article: DocArticle, onClick: () -> Unit) {
                     StatusBadge(
                         text = article.level,
                         containerColor = palette.surfaceElevated,
-                        contentColor = palette.accentPurple
+                        contentColor = palette.textSecondary
                     )
                 }
                 if (article.isCompleted) {
@@ -274,19 +275,9 @@ fun DocReaderScreen(
                 title = state.article?.techTag ?: "Чтение",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { viewModel.adjustFontSize(-1f) }) {
-                        Icon(Icons.Rounded.TextDecrease, contentDescription = "Уменьшить шрифт", tint = palette.textPrimary)
-                    }
-                    IconButton(onClick = { viewModel.adjustFontSize(1f) }) {
-                        Icon(Icons.Rounded.TextIncrease, contentDescription = "Увеличить шрифт", tint = palette.textPrimary)
-                    }
-                    IconButton(onClick = viewModel::toggleRussianGuide) {
-                        Icon(
-                            Icons.Rounded.Translate,
-                            contentDescription = "Пояснение на русском",
-                            tint = if (state.showRussianGuide) palette.accentBlue else palette.textSecondary
-                        )
-                    }
+                    TactileIconButton(icon = Icons.Rounded.TextDecrease, contentDescription = "Уменьшить шрифт", onClick = { viewModel.adjustFontSize(-1f) })
+                    TactileIconButton(icon = Icons.Rounded.TextIncrease, contentDescription = "Увеличить шрифт", onClick = { viewModel.adjustFontSize(1f) })
+                    TactileIconButton(icon = Icons.Rounded.Translate, contentDescription = "Пояснение на русском", onClick = viewModel::toggleRussianGuide, selected = state.showRussianGuide)
                 }
             )
         }
@@ -350,7 +341,7 @@ fun DocReaderScreen(
                 StatusBadge(
                     text = "CEFR ${article.level}",
                     containerColor = palette.surfaceElevated,
-                    contentColor = palette.accentPurple
+                    contentColor = palette.textSecondary
                 )
                 StatusBadge(
                     text = "${state.fontSizeSp.toInt()}sp",
@@ -377,8 +368,6 @@ fun DocReaderScreen(
             )
 
             TactileCard(
-                containerColor = palette.selectedTileSurface,
-                borderColor = palette.accentBlue,
                 contentPadding = PaddingValues(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -456,14 +445,10 @@ fun DocReaderScreen(
                 }
             }
 
-            Chunky3DButton(
+            TactileOutlineButton(
                 text = if (state.showRussianGuide) "Скрыть пояснение на русском" else "Показать пояснение на русском",
                 onClick = viewModel::toggleRussianGuide,
                 leadingIcon = Icons.Rounded.Translate,
-                containerColor = palette.surfaceElevated,
-                lipColor = palette.borderSubtle,
-                contentColor = palette.textPrimary,
-                borderColor = palette.borderSubtle,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -508,9 +493,7 @@ fun DocReaderScreen(
                         Text(lookup.term, style = TermDisplayTextStyle, color = palette.textPrimary)
                         Text(lookup.transcription, style = IpaTextStyle, color = palette.textSecondary)
                     }
-                    IconButton(onClick = { viewModel.speakWord(lookup.term) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", tint = palette.textPrimary)
-                    }
+                    TactileSpeakButton(onClick = { viewModel.speakWord(lookup.term) }, contentDescription = "Озвучить")
                 }
                 TranslationContainerCard(translationText = lookup.translation)
                 PracticalExplanationCard(

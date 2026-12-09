@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -152,7 +154,7 @@ fun OnboardingProfileSetupContent(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                         ) {
@@ -277,25 +279,11 @@ fun OnboardingProfileSetupContent(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     TranslationLanguage.entries.forEach { lang ->
                                         val selected = state.translationLanguage == lang
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
-                                                else MaterialTheme.colorScheme.outlineVariant
-                                            ),
-                                            modifier = Modifier.clickable { onTranslationLanguageSelected(lang) }
-                                        ) {
-                                            Text(
-                                                text = lang.labelRu,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                            )
-                                        }
+                                        TactileChip(
+                                            label = lang.labelRu,
+                                            selected = selected,
+                                            onClick = { onTranslationLanguageSelected(lang) }
+                                        )
                                     }
                                 }
                             }
@@ -339,12 +327,12 @@ fun OnboardingProfileSetupContent(
                                     val preview = resolveColorSchemeForMode(ideMode, systemDark = true)
                                     val selected = state.themeMode == ideMode
                                     Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = RoundedCornerShape(TactileContract.CornerRadius),
+                                        color = if (selected) TactileTheme.palette.selectedTileSurface
+                                        else TactileTheme.palette.surfaceCard,
                                         border = BorderStroke(
-                                            1.dp,
-                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                            TactileContract.BorderWidth,
+                                            if (selected) TactileTheme.palette.accentBlue else TactileTheme.palette.borderSubtle
                                         ),
                                         modifier = Modifier.clickable { onThemeModeSelected(ideMode) }
                                     ) {

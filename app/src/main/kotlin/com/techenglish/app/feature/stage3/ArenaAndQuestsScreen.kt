@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ internal fun DailyQuestsSection(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(palette.surfaceCard)
-                    .border(2.dp, palette.borderSubtle, RoundedCornerShape(8.dp))
+                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(8.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
                 Text(
@@ -113,17 +115,12 @@ private fun DailyQuestCard(
         DailyQuestType.REVIEW_10_TERMS -> palette.accentBlue
         DailyQuestType.PRACTICE_OR_ARENA -> palette.accentGold
     }
-    val borderColor = when {
-        quest.canClaim -> palette.accentGold
-        quest.claimed -> palette.primaryGreen
-        else -> palette.borderSubtle
-    }
 
     TactileCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag(dailyQuestCardTestTag(quest.type)),
-        borderColor = borderColor,
+        tone = if (quest.claimed) TactileCardTone.Success else TactileCardTone.Neutral,
         contentPadding = PaddingValues(14.dp)
     ) {
         Row(
@@ -136,7 +133,7 @@ private fun DailyQuestCard(
                     .size(42.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.bgCanvas)
-                    .border(2.dp, accent, RoundedCornerShape(12.dp)),
+                    .border(TactileContract.BorderWidth, accent, RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -194,8 +191,7 @@ private fun DailyQuestCard(
                     .size(38.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(palette.bgCanvas)
-                    .border(
-                        2.dp,
+                    .border(TactileContract.BorderWidth,
                         if (quest.claimed) palette.primaryGreen else palette.accentGold,
                         RoundedCornerShape(10.dp)
                     ),
@@ -215,9 +211,6 @@ private fun DailyQuestCard(
             Chunky3DButton(
                 text = "ЗАБРАТЬ +${quest.rewardXp} XP",
                 onClick = onClaim,
-                containerColor = palette.accentGold,
-                lipColor = palette.accentGoldLip,
-                contentColor = palette.onAccentGold,
                 leadingIcon = Icons.Rounded.CardGiftcard,
                 modifier = Modifier.fillMaxWidth()
             )

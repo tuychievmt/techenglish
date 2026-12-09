@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -145,14 +147,10 @@ private fun WelcomeStep(onStart: () -> Unit, onAlreadyHaveAccount: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Chunky3DButton(text = "НАЧАТЬ", onClick = onStart, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
-        Chunky3DButton(
+        TactileOutlineButton(
             text = "У МЕНЯ УЖЕ ЕСТЬ АККАУНТ",
             onClick = onAlreadyHaveAccount,
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = palette.surfaceCard,
-            lipColor = palette.borderSubtle,
-            contentColor = palette.accentBlue,
-            borderColor = palette.borderSubtle
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -251,7 +249,7 @@ private fun MotivationCard(points: List<String>) {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surfaceCard, shape)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

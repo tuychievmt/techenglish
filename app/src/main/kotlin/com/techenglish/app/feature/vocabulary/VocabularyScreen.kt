@@ -1,5 +1,11 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -81,6 +86,7 @@ import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.TactileHeader
 import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileSearchField
 import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TermTitleTextStyle
@@ -198,26 +204,11 @@ internal fun VocabularyContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            IconButton(
-                                onClick = { showToolsSheet = true },
-                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(palette.surfaceCard)
-                                        .border(2.dp, palette.borderSubtle, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.SwapVert,
-                                        contentDescription = "Импорт, экспорт и колоды сообщества",
-                                        tint = palette.textPrimary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
+                            TactileIconButton(
+                                icon = Icons.Rounded.SwapVert,
+                                contentDescription = "Импорт, экспорт и колоды сообщества",
+                                onClick = { showToolsSheet = true }
+                            )
                             TactileAvatarBadge(onClick = openProfileSheet)
                         }
                     }
@@ -231,7 +222,7 @@ internal fun VocabularyContent(
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(palette.primaryGreen)
-                    .border(2.dp, palette.primaryGreenLip, RoundedCornerShape(16.dp))
+                    .border(TactileContract.BorderWidth, palette.primaryGreenLip, RoundedCornerShape(16.dp))
                     .clickable(role = Role.Button) {
                         editingWord = null
                         showWordEditor = true
@@ -289,20 +280,7 @@ internal fun VocabularyContent(
                         title = "Словарь",
                         modifier = Modifier.padding(horizontal = 16.dp),
                         trailing = {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(palette.surfaceCard)
-                                    .border(2.dp, palette.accentBlue, RoundedCornerShape(50))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Text(
-                                    text = "${formatCountSpaced(state.words.size)} слов",
-                                    style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                                    color = palette.accentBlue,
-                                    maxLines = 1
-                                )
-                            }
+                            StatusBadge(text = "${formatCountSpaced(state.words.size)} слов")
                         }
                     )
                 }
@@ -337,7 +315,7 @@ internal fun VocabularyContent(
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(palette.surfaceCard)
-                                    .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp)),
+                                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -369,7 +347,6 @@ internal fun VocabularyContent(
                         TactileFilterChip(
                             label = label,
                             selected = selected,
-                            accentColor = palette.accentBlue,
                             onClick = { onQuickFilterSelect(filter) }
                         )
                     }
@@ -378,12 +355,11 @@ internal fun VocabularyContent(
                         TactileFilterChip(
                             label = cat.name,
                             selected = selected,
-                            accentColor = palette.accentPurple,
                             leadingIcon = {
                                 Icon(
                                     imageVector = categoryIconVector(cat.icon),
                                     contentDescription = null,
-                                    tint = if (selected) palette.accentPurple else palette.textSecondary,
+                                    tint = if (selected) palette.accentBlue else palette.textSecondary,
                                     modifier = Modifier.size(15.dp)
                                 )
                             },
@@ -604,152 +580,31 @@ internal fun VocabularyContent(
     }
 }
 
+/** Secondary launcher for the SM-2 session: contract outline button «SM-2 · N». */
 @Composable
 private fun Sm2PracticePill(
     dueCount: Int,
     onClick: () -> Unit
 ) {
-    val palette = TactileTheme.palette
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier = Modifier
-            .sizeIn(minWidth = 48.dp, minHeight = 44.dp)
-            .clip(shape)
-            .background(palette.correctTileSurface)
-            .border(2.dp, palette.primaryGreen, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Повторить карточки SM-2 ($dueCount)" }
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Style,
-                contentDescription = null,
-                tint = palette.primaryGreen,
-                modifier = Modifier.size(15.dp)
-            )
-            Text(
-                text = "SM-2 · $dueCount",
-                style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
-                color = palette.primaryGreen,
-                maxLines = 1
-            )
-        }
-    }
+    TactileOutlineButton(
+        text = "SM-2 · $dueCount",
+        onClick = onClick,
+        leadingIcon = Icons.Rounded.Style,
+        contentDescription = "Повторить карточки SM-2 ($dueCount)"
+    )
 }
 
-@Composable
-private fun TactileSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholderText: String,
-    modifier: Modifier = Modifier
-) {
-    val palette = TactileTheme.palette
-    var isFocused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(14.dp)
-
-    Row(
-        modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(shape)
-            .background(palette.surfaceCard)
-            .border(2.dp, if (isFocused) palette.accentBlue else palette.borderSubtle, shape)
-            .padding(start = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.Search,
-            contentDescription = null,
-            tint = if (isFocused) palette.accentBlue else palette.textSecondary,
-            modifier = Modifier.size(18.dp)
-        )
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .padding(vertical = 10.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholderText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textSecondary,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { isFocused = it.isFocused },
-                singleLine = true,
-                maxLines = 1,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary),
-                cursorBrush = SolidColor(palette.accentBlue)
-            )
-        }
-        if (value.isNotEmpty()) {
-            IconButton(
-                onClick = { onValueChange("") },
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Очистить поиск",
-                    tint = palette.textSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-    }
-}
-
+/** Quick filter = the contract chip (selected state is always the blue «active» role). */
 @Composable
 private fun TactileFilterChip(
     label: String,
     selected: Boolean,
-    accentColor: Color,
     onClick: () -> Unit,
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
-    val palette = TactileTheme.palette
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(shape)
-            .background(if (selected) palette.selectedTileSurface else palette.surfaceCard)
-            .border(2.dp, if (selected) accentColor else palette.borderSubtle, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (leadingIcon != null) leadingIcon()
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold
-                ),
-                color = if (selected) accentColor else palette.textSecondary,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
+    TactileChip(label = label, selected = selected, onClick = onClick, leadingContent = leadingIcon)
 }
+
 
 @Composable
 private fun WordListCard(
@@ -842,37 +697,13 @@ private fun WordListCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                IconButton(
-                    onClick = onSpeak,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(palette.selectedTileSurface)
-                            .border(2.dp, palette.accentBlue, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Озвучить термин",
-                            tint = palette.accentBlue,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                IconButton(
+                TactileSpeakButton(onClick = onSpeak, contentDescription = "Озвучить термин")
+                TactileIconButton(
+                    icon = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "Избранное",
                     onClick = onToggleFavorite,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = "Избранное",
-                        tint = if (word.isFavorite) palette.accentGold else palette.textSecondary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                    tint = if (word.isFavorite) palette.accentGold else null
+                )
             }
         }
     }

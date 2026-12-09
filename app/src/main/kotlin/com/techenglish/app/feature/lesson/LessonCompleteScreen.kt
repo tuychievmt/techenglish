@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.lesson
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ fun LessonCompleteScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(palette.surfaceCard)
-                        .border(2.dp, palette.accentGold, RoundedCornerShape(12.dp))
+                        .border(TactileContract.BorderWidth, palette.accentGold, RoundedCornerShape(12.dp))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -158,7 +159,7 @@ fun LessonCompleteScreen(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(palette.surfaceCard)
-                        .border(2.dp, palette.borderSubtle, RoundedCornerShape(14.dp))
+                        .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(14.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
@@ -186,9 +187,6 @@ fun LessonCompleteScreen(
         Chunky3DButton(
             text = "ПРОДОЛЖИТЬ",
             onClick = onContinue,
-            containerColor = palette.primaryGreen,
-            lipColor = palette.primaryGreenLip,
-            contentColor = palette.onPrimaryGreen,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(LESSON_COMPLETE_CONTINUE_TAG)
@@ -211,7 +209,7 @@ private fun LessonMetricCard(
         modifier = modifier
             .clip(shape)
             .background(accentColor)
-            .border(2.dp, accentColor, shape),
+            .border(TactileContract.BorderWidth, accentColor, shape),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(

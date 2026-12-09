@@ -1,6 +1,26 @@
 package com.techenglish.app.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FilterList
+import com.techenglish.app.core.designsystem.Chunky3DButton
+import com.techenglish.app.core.designsystem.TactileActionTone
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileDarkPalette
+import com.techenglish.app.core.designsystem.TactileDraculaPalette
+import com.techenglish.app.core.designsystem.TactileGitHubDarkPalette
+import com.techenglish.app.core.designsystem.TactileGruvboxPalette
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileLightPalette
+import com.techenglish.app.core.designsystem.TactileNordPalette
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileTokyoNightPalette
+import com.techenglish.app.core.designsystem.colors
+import com.techenglish.app.core.designsystem.tactileContrastRatio
+import java.io.File
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -213,5 +233,117 @@ class UiV4UnificationTest {
             0L,
             resolveBottomBarDelayMs(wasTopLevel = true, isTopLevel = false, reduceMotion = false)
         )
+    }
+
+    // ---- Flat Tactile 4.0 strict design contract ----
+
+    private val allPalettes = listOf(
+        "Dark" to TactileDarkPalette, "Light" to TactileLightPalette,
+        "TokyoNight" to TactileTokyoNightPalette, "Dracula" to TactileDraculaPalette,
+        "GitHubDark" to TactileGitHubDarkPalette, "Nord" to TactileNordPalette, "Gruvbox" to TactileGruvboxPalette
+    )
+
+    @Test
+    fun `contract tokens are 16dp corners, 1_5dp border, 4dp lip and 48dp touch targets`() {
+        assertEquals(16.dp, TactileContract.CornerRadius)
+        assertEquals(1.5.dp, TactileContract.BorderWidth)
+        assertEquals(4.dp, TactileContract.LipDepth)
+        assertEquals(12.dp, TactileContract.IconButtonRadius)
+        assertEquals(40.dp, TactileContract.IconButtonVisualSize)
+        assertEquals(48.dp, TactileContract.MinTouchTarget)
+    }
+
+    @Test
+    fun `text on every coloured action tone keeps at least 4_5 to 1 contrast in all themes`() {
+        allPalettes.forEach { (name, palette) ->
+            TactileActionTone.entries.forEach { tone ->
+                val c = tone.colors(palette)
+                val ratio = tactileContrastRatio(c.content, c.container)
+                assertTrue("$name/$tone on-colour contrast $ratio < 4.5", ratio >= TactileContract.MinTextContrast)
+            }
+            // Segmented control (7Д / 30Д / 365Д): active label vs active background.
+            val activeBg = if (palette.isDark) palette.selectedTileSurface else palette.surfaceCard
+            val activeFg = if (palette.isDark) palette.accentBlue else palette.textPrimary
+            assertTrue("$name segmented active contrast", tactileContrastRatio(activeFg, activeBg) >= 4.5)
+            assertTrue("$name segmented idle contrast", tactileContrastRatio(palette.textSecondary, palette.bgCanvas) >= 4.5)
+            // Compact AI badge text (purple) must stay readable on the neutral card.
+            assertTrue("$name AI badge contrast", tactileContrastRatio(palette.accentPurple, palette.surfaceCard) >= 4.5)
+        }
+    }
+
+    @Test
+    fun `Chunky3DButton keeps original text in semantics and icon or outline buttons meet 48dp touch target`() {
+        var clicks = 0
+        composeRule.setContent {
+            TechEnglishTheme(themeMode = ThemeMode.LIGHT) {
+                Column {
+                    Chunky3DButton(text = "Далее", onClick = { clicks++ })
+                    Chunky3DButton(text = "Удалить", onClick = {}, tone = TactileActionTone.Danger)
+                    TactileOutlineButton(text = "SM-2 · 3", onClick = { clicks++ })
+                    TactileIconButton(icon = Icons.Rounded.FilterList, contentDescription = "Фильтры", onClick = { clicks++ })
+                    TactileSpeakButton(onClick = { clicks++ })
+                }
+            }
+        }
+        // Visual label is upper-cased, but tests / TalkBack still see the authored text.
+        composeRule.onNodeWithText("Далее").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Далее").assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithText("SM-2 · 3").assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithContentDescription("Фильтры")
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithContentDescription("Озвучить")
+            .assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(4, clicks)
+    }
+
+    private fun uiSources(): List<File> {
+        val root = listOf(File("src/main/kotlin/com/techenglish/app"), File("app/src/main/kotlin/com/techenglish/app"))
+            .first { it.exists() }
+        return listOf("feature", "core/designsystem").flatMap { dir ->
+            File(root, dir).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        }
+    }
+
+    @Test
+    fun `source scan - no 2dp borders, capsule shapes or terminal search prompts remain`() {
+        val offenders = mutableListOf<String>()
+        uiSources().forEach { f ->
+            val text = f.readText()
+            listOf(".border(2.dp", "BorderStroke(2.dp", "RoundedCornerShape(50)", "\">_", "\"> \"").forEach { bad ->
+                if (bad in text) offenders += "${f.name}: $bad"
+            }
+        }
+        assertTrue("Contract violations: $offenders", offenders.isEmpty())
+    }
+
+    @Test
+    fun `source scan - TTS uses only TactileSpeakButton and top bars only TactileIconButton`() {
+        val offenders = mutableListOf<String>()
+        val rawIconButton = Regex("""(?<![A-Za-z])IconButton\(""")
+        uiSources().forEach { f ->
+            val text = f.readText()
+            // VolumeUp may only be drawn by the contract speak button.
+            if (f.name != "TactileContract4.kt" && Regex("""imageVector = Icons\.[\w.]*VolumeUp|Icon\(\s*Icons\.[\w.]*VolumeUp""").containsMatchIn(text)) {
+                offenders += "${f.name}: raw VolumeUp icon"
+            }
+            var idx = text.indexOf("TactileTopBar(")
+            while (idx >= 0) {
+                val window = text.substring(idx, minOf(text.length, idx + 1800)).substringBefore(") { padding")
+                if (rawIconButton.containsMatchIn(window)) offenders += "${f.name}: raw IconButton in TactileTopBar"
+                idx = text.indexOf("TactileTopBar(", idx + 1)
+            }
+        }
+        assertTrue("Contract violations: $offenders", offenders.isEmpty())
+    }
+
+    @Test
+    fun `source scan - Chunky3DButton and TactileCard accept tones, not free colours`() {
+        val offenders = mutableListOf<String>()
+        uiSources().forEach { f ->
+            val text = f.readText()
+            Regex("""(Chunky3DButton|TactileCard)\(([^()]|\([^()]*\))*?(containerColor|borderColor|lipColor)\s*=""")
+                .findAll(text).forEach { offenders += "${f.name}: ${it.groupValues[1]} ${it.groupValues[3]}" }
+        }
+        assertTrue("Contract violations: $offenders", offenders.isEmpty())
     }
 }

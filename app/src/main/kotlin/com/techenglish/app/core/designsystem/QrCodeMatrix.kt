@@ -245,7 +245,7 @@ fun TactileQrCode(
             .size(size)
             .clip(shape)
             .background(Color.White)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(8.dp)
             .semantics { contentDescription = "QR-код приглашения" }
     ) {

@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.home
 
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -33,7 +37,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.BugReport
@@ -51,7 +54,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -164,7 +166,7 @@ internal fun TrackSwitcherSheet(
         ) {
             Text(
                 text = "IT-ТРЕКИ ОБУЧЕНИЯ",
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp),
+                style = TactileCaptionTextStyle.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp),
                 color = palette.textSecondary,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
@@ -184,7 +186,7 @@ internal fun TrackSwitcherSheet(
                             .sizeIn(minHeight = 96.dp)
                             .clip(shape)
                             .background(bgColor)
-                            .border(2.dp, borderColor, shape)
+                            .border(TactileContract.BorderWidth, borderColor, shape)
                             .clickable(role = Role.Button) { onSelectTrack(item.trackId) }
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -199,7 +201,7 @@ internal fun TrackSwitcherSheet(
                                     .size(32.dp)
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(palette.surfaceCard)
-                                    .border(2.dp, accent, RoundedCornerShape(10.dp)),
+                                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(10.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
@@ -280,7 +282,7 @@ internal fun StickyUnitBanner(
             ) {
                 Text(
                     text = "МОДУЛЬ ${unit.number}, РАЗДЕЛ 1",
-                    style = MonoTagTextStyle.copy(
+                    style = TactileCaptionTextStyle.copy(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.6.sp
@@ -303,7 +305,7 @@ internal fun StickyUnitBanner(
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF0A1419).copy(alpha = 0.16f))
-                    .border(2.dp, Color(0xFF0A1419).copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+                    .border(TactileContract.BorderWidth, Color(0xFF0A1419).copy(alpha = 0.25f), RoundedCornerShape(12.dp))
                     .testTag(PATH_CHEAT_SHEET_BUTTON_TAG)
                     .semantics { contentDescription = "Шпаргалка модуля" }
                     .clickable(role = Role.Button, onClick = onOpenCheatSheet),
@@ -377,7 +379,7 @@ internal fun SinusoidPathNodeButton(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(palette.surfaceCard)
-                    .border(2.dp, unitAccent, RoundedCornerShape(10.dp))
+                    .border(TactileContract.BorderWidth, unitAccent, RoundedCornerShape(10.dp))
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -479,9 +481,7 @@ internal fun NodeActionPopoverCard(
     TactileCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp),
-        containerColor = palette.surfaceCard,
-        borderColor = if (isLocked) palette.borderSubtle else unitAccent
+            .padding(horizontal = 24.dp)
     ) {
         Text(
             text = unit.titleRu,
@@ -508,9 +508,6 @@ internal fun NodeActionPopoverCard(
                 Chunky3DButton(
                     text = "ОТКРЫТЬ СУНДУК +${HomePathViewModel.CHEST_XP_REWARD} XP",
                     onClick = onClaimChest,
-                    containerColor = palette.accentGold,
-                    lipColor = palette.accentGoldLip,
-                    contentColor = palette.onAccentGold,
                     leadingIcon = Icons.Rounded.CardGiftcard,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -529,9 +526,6 @@ internal fun NodeActionPopoverCard(
                 Chunky3DButton(
                     text = label,
                     onClick = onStartLesson,
-                    containerColor = unitAccent,
-                    lipColor = unitAccentLip,
-                    contentColor = Color(0xFF0A1419),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -563,7 +557,7 @@ internal fun UnitJumpDivider(
             HorizontalDivider(modifier = Modifier.weight(1f), thickness = 2.dp, color = palette.borderSubtle)
             Text(
                 text = "МОДУЛЬ ${unit.number} · ${unit.titleRu}",
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                style = TactileCaptionTextStyle.copy(fontWeight = FontWeight.ExtraBold),
                 color = palette.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -571,13 +565,9 @@ internal fun UnitJumpDivider(
             HorizontalDivider(modifier = Modifier.weight(1f), thickness = 2.dp, color = palette.borderSubtle)
         }
 
-        Chunky3DButton(
+        TactileOutlineButton(
             text = "ПЕРЕЙТИ СЮДА?",
             onClick = onJumpHere,
-            containerColor = palette.surfaceCard,
-            lipColor = palette.borderSubtle,
-            contentColor = accent,
-            borderColor = accent,
             modifier = Modifier.fillMaxWidth(0.72f)
         )
     }
@@ -640,18 +630,10 @@ internal fun UnitCheatSheetModal(
                                     color = palette.textPrimary
                                 )
                             }
-                            IconButton(
+                            TactileSpeakButton(
                                 onClick = { onSpeak(entry.term) },
-                                modifier = Modifier
-                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                    .semantics { contentDescription = "Озвучить ${entry.term}" }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                    contentDescription = "Озвучить",
-                                    tint = palette.accentBlue
-                                )
-                            }
+                                contentDescription = "Озвучить ${entry.term}"
+                            )
                         }
                         if (entry.code.isNotBlank()) {
                             Spacer(Modifier.height(8.dp))
@@ -660,7 +642,7 @@ internal fun UnitCheatSheetModal(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(palette.codeSurface)
-                                    .border(2.dp, palette.borderSubtle, RoundedCornerShape(10.dp))
+                                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(10.dp))
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                             ) {
                                 Text(

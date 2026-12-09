@@ -128,7 +128,7 @@ fun ForceUpdateScreen(
 
                         // Badge: ТРЕБУЕТСЯ ОБНОВЛЕНИЕ
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.38f))
                         ) {

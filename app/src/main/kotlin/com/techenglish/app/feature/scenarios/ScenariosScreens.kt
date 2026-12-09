@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.scenarios
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BugReport
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -392,10 +393,10 @@ private fun CodeBreakdownHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(shape = RoundedCornerShape(50), color = glass.cyanSoft) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = glass.cyanSoft) {
                         Text(
                             text = "РЕКОМЕНДУЕМ",
-                            style = MonoTagTextStyle,
+                            style = TactileCaptionTextStyle,
                             color = glass.cyan,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
@@ -449,7 +450,6 @@ private fun CompactTrainerCard(
     val glass = LocalLiquidGlassPalette.current
     TactileCard(
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 56.dp),
-        cornerRadius = 18.dp,
         onClick = onClick,
         contentPadding = PaddingValues(12.dp)
     ) {
@@ -503,7 +503,6 @@ private fun ScenarioCard(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 56.dp),
-        cornerRadius = 20.dp,
         onClick = onClick,
         contentPadding = PaddingValues(14.dp)
     ) {
@@ -556,7 +555,6 @@ private fun WorkPhraseCard(
     val glass = LocalLiquidGlassPalette.current
     TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 20.dp,
         contentPadding = PaddingValues(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -570,26 +568,12 @@ private fun WorkPhraseCard(
                     StatusBadge(text = phrase.difficulty)
                 }
                 Row {
-                    IconButton(
-                        onClick = onSpeak,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Озвучить фразу",
-                            tint = glass.cyan
-                        )
-                    }
-                    IconButton(
-                        onClick = onSave,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BookmarkAdd,
-                            contentDescription = "Добавить в словарь",
-                            tint = glass.violet
-                        )
-                    }
+                    TactileSpeakButton(onClick = onSpeak, contentDescription = "Озвучить фразу")
+                    TactileIconButton(
+                        icon = Icons.Rounded.BookmarkAdd,
+                        contentDescription = "Добавить в словарь",
+                        onClick = onSave
+                    )
                 }
             }
             Text(

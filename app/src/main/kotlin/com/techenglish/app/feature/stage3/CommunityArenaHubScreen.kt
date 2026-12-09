@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -201,7 +202,7 @@ internal fun CommunityArenaHubContent(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.surfaceCard)
-                            .border(2.dp, palette.accentGold, RoundedCornerShape(12.dp))
+                            .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp))
                             .clickable(role = Role.Button, onClick = onOpenLeaderboards)
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -217,7 +218,7 @@ internal fun CommunityArenaHubContent(
                             text = "Лига: $leagueLabel",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = palette.accentGold,
+                            color = palette.textPrimary,
                             maxLines = 1
                         )
                     }
@@ -358,7 +359,7 @@ private fun CommunityHubRow(
                 .size(38.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.bgCanvas)
-                .border(2.dp, palette.borderSubtle, RoundedCornerShape(10.dp)),
+                .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -400,7 +401,6 @@ private fun ArenaGuestSignInCard(onOpenSignIn: () -> Unit) {
     val palette = TactileTheme.palette
     TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = palette.borderSubtle,
         contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -412,9 +412,6 @@ private fun ArenaGuestSignInCard(onOpenSignIn: () -> Unit) {
             Chunky3DButton(
                 text = "ВОЙТИ В АККАУНТ",
                 onClick = onOpenSignIn,
-                containerColor = palette.accentBlue,
-                lipColor = palette.accentBlueLip,
-                contentColor = palette.onAccentBlue,
                 modifier = Modifier.fillMaxWidth()
             )
         }

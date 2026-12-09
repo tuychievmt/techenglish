@@ -1,5 +1,7 @@
 package com.techenglish.app.core.designsystem
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -191,7 +193,6 @@ fun buildHighlightedExampleAnnotatedString(
         withStyle(
             SpanStyle(
                 color = accentColor,
-                fontFamily = JetBrainsMonoFontFamily,
                 fontWeight = FontWeight.Bold
             )
         ) {
@@ -207,141 +208,86 @@ fun buildHighlightedExampleAnnotatedString(
 }
 
 /**
- * Quote-style usage example container with a colored vertical left bar and syntax-highlighted target term (УИ-1.2, УИ-1.4).
+ * Neutral section container shared by the word sheet, term detail, SRS and docs:
+ * `surfaceCard` + 1.5.dp `borderSubtle`, 16.dp corners, small uppercase caption ([TactileSectionLabel]).
+ */
+@Composable
+fun TactileSectionCard(
+    label: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    TactileCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            TactileSectionLabel(text = label)
+            content()
+        }
+    }
+}
+
+/**
+ * Usage example on the neutral section surface; the target term is emphasised in bold blue
+ * (contrast-checked against the card), not by a coloured block.
  */
 @Composable
 fun HighlightedExampleQuoteCard(
     exampleEn: String,
     targetTerm: String,
     exampleRu: String? = null,
-    accentBarColor: Color = TechColors.Cyan,
+    @Suppress("UNUSED_PARAMETER") accentBarColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val containerBg = if (isDark) TechColors.TerminalObsidian else TechColors.TerminalSlate
-    val effectiveAccent = ensureAccessibleAccent(accentBarColor, containerBg)
-    val textColor = Color(0xFFF8FAFC)
-    val secondaryTextColor = Color(0xFFCBD5E1)
-    val highlighted = remember(exampleEn, targetTerm, effectiveAccent) {
+    val palette = TactileTheme.palette
+    val accent = ensureAccessibleAccent(palette.accentBlue, palette.surfaceCard)
+    val highlighted = remember(exampleEn, targetTerm, accent, palette.textPrimary) {
         buildHighlightedExampleAnnotatedString(
             example = exampleEn,
             targetTerm = targetTerm,
-            accentColor = Color(0xFF7DD3FC),
-            mutedColor = textColor
+            accentColor = accent,
+            mutedColor = palette.textPrimary
         )
     }
-
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = containerBg,
-        border = BorderStroke(1.dp, if (isDark) Color(0xFF242B42) else Color(0xFF1E293B)),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(effectiveAccent)
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "ПРИМЕР ИСПОЛЬЗОВАНИЯ",
-                    style = MonoTagTextStyle,
-                    color = TechColors.Cyan
-                )
-                Text(
-                    text = highlighted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (!exampleRu.isNullOrBlank()) {
-                    Text(
-                        text = exampleRu,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = secondaryTextColor
-                    )
-                }
-            }
+    TactileSectionCard(label = "Пример использования", modifier = modifier) {
+        Text(text = highlighted, style = MaterialTheme.typography.bodyMedium)
+        if (!exampleRu.isNullOrBlank()) {
+            Text(text = exampleRu, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
         }
     }
 }
 
-/**
- * Dedicated container for primary Russian translation (УИ-1.4).
- */
+/** Primary Russian translation (УИ-1.4) on the neutral section surface. */
 @Composable
 fun TranslationContainerCard(
     translationText: String,
     secondaryTranslationText: String? = null,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+    val palette = TactileTheme.palette
+    TactileSectionCard(label = "Перевод", modifier = modifier) {
+        Text(
+            text = translationText,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = palette.textPrimary
+        )
+        if (!secondaryTranslationText.isNullOrBlank()) {
             Text(
-                text = "ПЕРЕВОД",
-                style = MonoTagTextStyle,
-                color = MaterialTheme.colorScheme.primary
+                text = "TJ: $secondaryTranslationText",
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.textSecondary
             )
-            Text(
-                text = translationText,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (!secondaryTranslationText.isNullOrBlank()) {
-                Text(
-                    text = "TJ: $secondaryTranslationText",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }
 
-/**
- * Dedicated container for practical engineering explanation (УИ-1.4).
- */
+/** Practical engineering explanation (УИ-1.4) on the neutral section surface. */
 @Composable
 fun PracticalExplanationCard(
-    title: String = "ПРАКТИЧЕСКОЕ ПРИМЕНЕНИЕ",
+    title: String = "Практическое применение",
     explanationText: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.42f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.30f)),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = title,
-                style = MonoTagTextStyle,
-                color = MaterialTheme.colorScheme.tertiary
-            )
-            Text(
-                text = explanationText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+    val palette = TactileTheme.palette
+    TactileSectionCard(label = title, modifier = modifier) {
+        Text(text = explanationText, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
     }
 }
-

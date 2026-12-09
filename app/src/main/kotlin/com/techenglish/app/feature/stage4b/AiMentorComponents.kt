@@ -1,5 +1,10 @@
 package com.techenglish.app.feature.stage4b
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileSectionLabel
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -72,73 +77,51 @@ internal fun AiMentorTopBar(
         modifier = modifier,
         leadingContent = {
             if (showBackButton) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(palette.surfaceCard)
-                            .border(2.dp, palette.borderSubtle, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Назад",
-                            tint = palette.textPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                TactileIconButton(
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = "Назад",
+                    onClick = onBack
+                )
             } else {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(palette.surfaceCard)
-                        .border(2.dp, palette.accentPurple, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bolt,
-                        contentDescription = null,
-                        tint = palette.accentGold,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = aiChargesLabel(state),
-                        style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
-                        color = palette.accentPurple
-                    )
-                }
+                AiChargesBadge(state)
             }
         },
         trailingContent = {
-            IconButton(
-                onClick = onResetDialog,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(palette.surfaceCard)
-                        .border(2.dp, palette.borderSubtle, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Новый диалог",
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            TactileIconButton(
+                icon = Icons.Rounded.Refresh,
+                contentDescription = "Новый диалог",
+                onClick = onResetDialog
+            )
         }
     )
+}
+
+/** Compact purple AI badge — the only place the AI accent colour is used as a stroke (contract §5). */
+@Composable
+internal fun AiChargesBadge(state: AiMentorUiState, modifier: Modifier = Modifier) {
+    val palette = TactileTheme.palette
+    val shape = RoundedCornerShape(TactileContract.IconButtonRadius)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(palette.surfaceCard)
+            .border(TactileContract.BorderWidth, palette.accentPurple, shape)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Bolt,
+            contentDescription = null,
+            tint = palette.accentPurple,
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = aiChargesLabel(state),
+            style = NumericCounterTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+            color = palette.accentPurple
+        )
+    }
 }
 
 /** User-facing quota counter: «AI-заряды: 12/15». */
@@ -157,7 +140,6 @@ internal fun AiTactileCard(
     val palette = TactileTheme.palette
     TactileCard(
         modifier = modifier.fillMaxWidth(),
-        borderColor = palette.accentPurple,
         contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
@@ -172,7 +154,7 @@ internal fun AiTurnEvaluationCard(turn: AiInterviewTurn, showQuestion: Boolean =
             LabeledText(label = "ВОПРОС", text = turn.questionEn, emphasize = true)
         }
         LabeledText(label = "ВАШ ОТВЕТ", text = turn.userAnswerEn)
-        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+        HorizontalDivider(thickness = TactileContract.BorderWidth, color = palette.borderSubtle)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -186,7 +168,7 @@ internal fun AiTurnEvaluationCard(turn: AiInterviewTurn, showQuestion: Boolean =
             ScoreProgressMetric(
                 label = "Tech",
                 score = turn.technicalScore,
-                accentColor = palette.accentBlue,
+                accentColor = palette.primaryGreen,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -195,16 +177,12 @@ internal fun AiTurnEvaluationCard(turn: AiInterviewTurn, showQuestion: Boolean =
             Text(
                 text = AI_FALLBACK_NOTICE_RU,
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.accentGold
+                color = palette.textSecondary
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "ЧТО УСИЛИТЬ",
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
-                color = palette.textSecondary
-            )
+            TactileSectionLabel(text = "Что усилить")
             Text(
                 text = turn.feedbackRu,
                 style = MaterialTheme.typography.bodyMedium,
@@ -227,16 +205,12 @@ internal fun AiPrReviewEvaluationCard(feedback: AiPrReviewFeedback) {
             Text(
                 text = AI_FALLBACK_NOTICE_RU,
                 style = MaterialTheme.typography.labelSmall,
-                color = palette.accentGold
+                color = palette.textSecondary
             )
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "Оценка тона:",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = palette.accentPurple
-            )
+            TactileSectionLabel(text = "Оценка тона")
             Text(
                 text = feedback.toneAssessmentRu,
                 style = MaterialTheme.typography.bodyMedium,
@@ -246,11 +220,7 @@ internal fun AiPrReviewEvaluationCard(feedback: AiPrReviewFeedback) {
 
         if (feedback.keySuggestionsRu.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "ЧТО УСИЛИТЬ",
-                    style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
-                    color = palette.textSecondary
-                )
+                TactileSectionLabel(text = "Что усилить")
                 feedback.keySuggestionsRu.forEach { tip ->
                     Text(
                         text = "• $tip",
@@ -272,11 +242,7 @@ internal fun AiPrReviewEvaluationCard(feedback: AiPrReviewFeedback) {
 private fun LabeledText(label: String, text: String, emphasize: Boolean = false) {
     val palette = TactileTheme.palette
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
-            color = palette.textSecondary
-        )
+        TactileSectionLabel(text = label)
         Text(
             text = text,
             style = if (emphasize) {
@@ -342,14 +308,14 @@ internal fun ImprovedPhrasingBlock(title: String, text: String) {
     val palette = TactileTheme.palette
     val clipboardManager = LocalClipboardManager.current
     val showToast = LocalShowTactileToast.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.bgCanvas)
-            .border(2.dp, palette.borderSubtle, shape)
+            .background(palette.surfaceElevated)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(start = 12.dp, top = 4.dp, bottom = 12.dp, end = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -358,26 +324,15 @@ internal fun ImprovedPhrasingBlock(title: String, text: String) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
-                color = palette.accentPurple,
-                modifier = Modifier.weight(1f)
-            )
-            IconButton(
+            TactileSectionLabel(text = title, modifier = Modifier.weight(1f))
+            TactileIconButton(
+                icon = Icons.Rounded.ContentCopy,
+                contentDescription = "Копировать",
                 onClick = {
                     clipboardManager.setText(AnnotatedString(text))
-                    showToast("Скопировано", palette.accentPurple)
-                },
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ContentCopy,
-                    contentDescription = "Копировать",
-                    tint = palette.accentBlue,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+                    showToast("Скопировано", palette.primaryGreen)
+                }
+            )
         }
         Text(
             text = text,
@@ -394,13 +349,13 @@ internal fun AiMentorErrorBanner(
     onDismiss: () -> Unit
 ) {
     val palette = TactileTheme.palette
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(palette.wrongTileSurface)
-            .border(2.dp, palette.dangerRed, shape)
+            .border(TactileContract.BorderWidth, palette.dangerRed, shape)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -434,13 +389,13 @@ internal fun AiMentorErrorBanner(
 @Composable
 internal fun AiMentorBusyBanner(text: String) {
     val palette = TactileTheme.palette
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(palette.surfaceCard)
-            .border(2.dp, palette.accentPurple, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -448,7 +403,7 @@ internal fun AiMentorBusyBanner(text: String) {
         CircularProgressIndicator(
             modifier = Modifier.size(18.dp),
             strokeWidth = 2.dp,
-            color = palette.accentPurple
+            color = palette.primaryGreen
         )
         Text(
             text = text,
@@ -477,7 +432,7 @@ internal fun AiComposerBottomBar(
             .fillMaxWidth()
             .background(palette.bgCanvas)
     ) {
-        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+        HorizontalDivider(thickness = TactileContract.BorderWidth, color = palette.borderSubtle)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -489,7 +444,7 @@ internal fun AiComposerBottomBar(
             if (validationHint != null) {
                 Text(
                     text = validationHint,
-                    style = MonoTagTextStyle,
+                    style = MaterialTheme.typography.bodySmall,
                     color = palette.textSecondary,
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
@@ -499,31 +454,13 @@ internal fun AiComposerBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(
+                TactileIconButton(
+                    icon = Icons.Rounded.Mic,
+                    contentDescription = "Голосовой ввод",
                     onClick = onVoiceClick,
                     enabled = !isBusy,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(if (isVoiceListening) palette.wrongTileSurface else palette.surfaceCard)
-                            .border(
-                                width = 2.dp,
-                                color = if (isVoiceListening) palette.dangerRed else palette.borderSubtle,
-                                shape = CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Mic,
-                            contentDescription = "Голосовой ввод",
-                            tint = if (isVoiceListening) palette.dangerRed else palette.accentPurple,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                    tint = if (isVoiceListening) palette.dangerRed else null
+                )
 
                 TactileTextField(
                     value = value,
@@ -536,15 +473,21 @@ internal fun AiComposerBottomBar(
                     modifier = Modifier.weight(1f)
                 )
 
-                Chunky3DButton(
-                    text = if (isBusy) "..." else submitLabel,
-                    onClick = onSubmit,
-                    enabled = canSubmit,
-                    containerColor = palette.accentPurple,
-                    lipColor = palette.accentPurpleLip,
-                    contentColor = palette.onAccentPurple,
-                    modifier = Modifier.sizeIn(minWidth = 96.dp, maxWidth = 132.dp)
-                )
+                // Ready -> green 3D CTA; not ready / busy -> secondary outline (contract §2).
+                if (canSubmit) {
+                    Chunky3DButton(
+                        text = submitLabel,
+                        onClick = onSubmit,
+                        modifier = Modifier.sizeIn(minWidth = 96.dp, maxWidth = 140.dp)
+                    )
+                } else {
+                    TactileOutlineButton(
+                        text = if (isBusy) "..." else submitLabel,
+                        onClick = onSubmit,
+                        enabled = false,
+                        modifier = Modifier.sizeIn(minWidth = 96.dp, maxWidth = 140.dp)
+                    )
+                }
             }
         }
     }

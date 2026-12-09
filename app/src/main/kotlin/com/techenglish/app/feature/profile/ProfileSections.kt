@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.profile
 
+import com.techenglish.app.core.designsystem.TactileContract
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
@@ -417,7 +418,7 @@ internal fun ProfileQuickActionTile(
         modifier = modifier
             .clip(shape)
             .background(palette.surfaceElevated)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

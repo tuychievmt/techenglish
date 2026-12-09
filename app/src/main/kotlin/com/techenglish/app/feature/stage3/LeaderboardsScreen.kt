@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -92,9 +93,7 @@ fun LeaderboardsContent(
                 title = "Лидерборды и Лиги",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -182,8 +181,7 @@ fun LeaderboardsContent(
 private fun LeaderboardEntryRow(entry: LeaderboardCacheEntity) {
     val palette = TactileTheme.palette
     TactileCard(
-        containerColor = if (entry.isCurrentUser) palette.selectedTileSurface else palette.surfaceCard,
-        borderColor = if (entry.isCurrentUser) palette.accentBlue else palette.borderSubtle,
+        tone = if (entry.isCurrentUser) TactileCardTone.Selected else TactileCardTone.Neutral,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

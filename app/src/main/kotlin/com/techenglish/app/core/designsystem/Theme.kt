@@ -593,16 +593,18 @@ val TechTypography = Typography(
     )
 )
 
+/** Terms are titles: Inter (contract §4 keeps Mono for code, IPA and tags only). */
 val TermDisplayTextStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 24.sp,
     lineHeight = 30.sp,
     letterSpacing = (-0.3).sp
 )
 
+/** Terms are titles: Inter (contract §4 keeps Mono for code, IPA and tags only). */
 val TermTitleTextStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 17.sp,
     lineHeight = 24.sp
@@ -613,6 +615,15 @@ val IpaTextStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
     lineHeight = 17.sp
+)
+
+/** Section captions / uppercase labels in Inter (Mono stays for code, IPA and technical tags). */
+val TactileCaptionTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 0.6.sp
 )
 
 val MonoTagTextStyle = TextStyle(

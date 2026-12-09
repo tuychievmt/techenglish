@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -292,9 +293,7 @@ internal fun Stage4CModerationDialog(
                 text = "Отправить жалобу",
                 onClick = { onSubmit(reason, blockAuthor) },
                 leadingIcon = Icons.Rounded.Block,
-                containerColor = palette.dangerRed,
-                lipColor = palette.dangerRedLip,
-                contentColor = palette.onDangerRed
+                tone = TactileActionTone.Danger
             )
         },
         dismissButton = {

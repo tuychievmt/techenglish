@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.stage4b
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -108,9 +110,7 @@ fun SquadsContent(
                 title = "Учебные отряды",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -131,8 +131,6 @@ fun SquadsContent(
 
             item {
                 TactileCard(
-                    containerColor = palette.selectedTileSurface,
-                    borderColor = palette.accentBlue,
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -191,9 +189,6 @@ fun SquadsContent(
                                     onJoinSquad(inviteCode)
                                     inviteCode = ""
                                 },
-                                containerColor = palette.accentBlue,
-                                lipColor = palette.accentBlueLip,
-                                contentColor = palette.onAccentBlue,
                                 enabled = inviteCode.trim().length >= 4 && !state.isBusy,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -213,7 +208,7 @@ fun SquadsContent(
                                     Text(squad.name, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
                                     Text(
                                         text = "Код: ${squad.inviteCode} • Участников: ${squad.memberCount}/10",
-                                        style = MonoTagTextStyle,
+                                        style = TactileCaptionTextStyle,
                                         color = palette.accentBlue
                                     )
                                 }
@@ -239,13 +234,9 @@ fun SquadsContent(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = palette.textSecondary
                             )
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Покинуть отряд",
                                 onClick = onLeaveSquad,
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -328,9 +319,7 @@ fun CrowdsourcePrContent(
                 title = "Краудсорсинг словаря",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -486,9 +475,7 @@ fun CrowdsourcePrContent(
                                     leadingIcon = Icons.Rounded.KeyboardArrowUp,
                                     useMonoStyle = true
                                 )
-                                IconButton(onClick = { onReportPr(pr.id, "Недостоверный источник или спам") }) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на PR", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
-                                }
+                                TactileIconButton(icon = Icons.Rounded.Flag, contentDescription = "Пожаловаться на PR", onClick = { onReportPr(pr.id, "Недостоверный источник или спам") })
                             }
                         }
                         if (pr.proposedTranslationRu.isNotBlank()) {

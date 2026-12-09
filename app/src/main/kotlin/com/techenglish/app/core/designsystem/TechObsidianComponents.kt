@@ -56,30 +56,23 @@ fun AuroraScreenContainer(
 }
 
 /**
- * Flat Tactile 4.0 matte card surface with 2.dp border and zero shadows/blur.
+ * Legacy name for the contract card surface: neutral `surfaceCard`, 1.5.dp `borderSubtle`, 16.dp corners.
+ * Colour / shape overrides were removed on purpose (contract §1).
  */
 @Composable
 fun BentoGlassCard(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
-    containerColor: Color = TactileTheme.palette.surfaceCard,
-    borderColor: Color = TactileTheme.palette.borderSubtle,
-    accentWashColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    @Suppress("UNUSED_VARIABLE")
-    val unusedWash = accentWashColor
-    val cardModifier = if (onClick != null) {
-        modifier.clip(shape).clickable(onClick = onClick)
-    } else {
-        modifier
-    }
+    val palette = TactileTheme.palette
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
+    val cardModifier = if (onClick != null) modifier.clip(shape).clickable(onClick = onClick) else modifier
     Surface(
         modifier = cardModifier,
         shape = shape,
-        color = containerColor.copy(alpha = 1f),
-        border = BorderStroke(2.dp, borderColor),
+        color = palette.surfaceCard,
+        border = BorderStroke(TactileContract.BorderWidth, palette.borderSubtle),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
@@ -220,63 +213,14 @@ fun SparklineWaveCanvas(
 }
 
 /**
- * Circular audio pronunciation trigger with custom Canvas 5-bar equalizer.
+ * Legacy name for the TTS trigger: now the single contract [TactileSpeakButton] (VolumeUp, 40.dp, 12.dp).
  */
 @Composable
 fun AudioEqualizerButton(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    size: Dp = 44.dp
+    @Suppress("UNUSED_PARAMETER") size: Dp = TactileContract.IconButtonVisualSize
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val bgBrush = if (isDark) {
-        Brush.linearGradient(
-            listOf(TechColors.Indigo.copy(alpha = 0.24f), TechColors.Cyan.copy(alpha = 0.18f))
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        )
-    }
-    val borderColor = if (isDark) TechColors.Cyan.copy(alpha = 0.42f)
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-    val barColors = if (isDark) {
-        listOf(TechColors.Cyan, TechColors.Indigo, TechColors.Violet, TechColors.Cyan, TechColors.Indigo)
-    } else {
-        listOf(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-            MaterialTheme.colorScheme.primary
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(bgBrush)
-            .border(1.dp, borderColor, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(width = 20.dp, height = 14.dp)) {
-            val heights = listOf(0.40f, 0.80f, 0.55f, 0.95f, 0.42f)
-            val barW = 2.4.dp.toPx()
-            val gap = (this.size.width - barW * heights.size) / (heights.size - 1)
-            heights.forEachIndexed { idx, frac ->
-                val bh = this.size.height * frac
-                val top = (this.size.height - bh) / 2f
-                drawRoundRect(
-                    color = barColors[idx],
-                    topLeft = Offset(idx * (barW + gap), top),
-                    size = Size(barW, bh),
-                    cornerRadius = CornerRadius(barW / 2f, barW / 2f)
-                )
-            }
-        }
-    }
+    TactileSpeakButton(onClick = onClick, contentDescription = contentDescription, modifier = modifier)
 }

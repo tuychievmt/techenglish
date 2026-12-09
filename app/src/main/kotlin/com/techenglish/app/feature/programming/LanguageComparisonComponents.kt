@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.programming
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,7 +60,7 @@ internal fun LanguageSelectorPill(
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = palette.surfaceCard,
-            border = BorderStroke(2.dp, palette.borderSubtle),
+            border = BorderStroke(TactileContract.BorderWidth, palette.borderSubtle),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { expanded = true }

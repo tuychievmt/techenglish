@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.profile
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -208,7 +211,6 @@ private fun ProfileIdentityHeroCard(
 
     TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = palette.borderSubtle,
         contentPadding = PaddingValues(16.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -222,13 +224,13 @@ private fun ProfileIdentityHeroCard(
                         .size(54.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(palette.bgCanvas)
-                        .border(2.dp, palette.accentPurple, RoundedCornerShape(14.dp)),
+                        .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Rounded.Person,
                         contentDescription = "Аватар профиля",
-                        tint = palette.accentPurple,
+                        tint = palette.textPrimary,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -242,22 +244,11 @@ private fun ProfileIdentityHeroCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(palette.bgCanvas)
-                                .border(2.dp, palette.borderSubtle, CircleShape)
-                                .clickable(onClick = onEditName),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Rounded.Edit,
-                                contentDescription = "Изменить имя",
-                                tint = palette.textSecondary,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
+                        TactileIconButton(
+                            icon = Icons.Rounded.Edit,
+                            contentDescription = "Изменить имя",
+                            onClick = onEditName
+                        )
                     }
                     state.displayUsername?.let { handle ->
                         Text(
@@ -298,12 +289,12 @@ private fun ProfileIdentityHeroCard(
                     ) {
                         Text(
                             text = "${level.totalXp} XP · Серия ${daily.streakDays} дн.",
-                            style = MonoTagTextStyle,
+                            style = TactileCaptionTextStyle,
                             color = palette.textPrimary
                         )
                         Text(
                             text = "$xpPct% до Ур. ${level.level + 1}",
-                            style = MonoTagTextStyle,
+                            style = TactileCaptionTextStyle,
                             color = palette.primaryGreen
                         )
                     }
@@ -314,7 +305,7 @@ private fun ProfileIdentityHeroCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "АКТИВНЫЕ ТРЕКИ",
-                        style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
+                        style = TactileCaptionTextStyle.copy(fontWeight = FontWeight.ExtraBold),
                         color = palette.textSecondary
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -324,8 +315,7 @@ private fun ProfileIdentityHeroCard(
                                 modifier = Modifier
                                     .clip(shape)
                                     .background(if (track.isActive) palette.selectedTileSurface else palette.bgCanvas)
-                                    .border(
-                                        2.dp,
+                                    .border(TactileContract.BorderWidth,
                                         if (track.isActive) palette.accentBlue else palette.borderSubtle,
                                         shape
                                     )
@@ -352,9 +342,6 @@ private fun ProfileIdentityHeroCard(
             Chunky3DButton(
                 text = "+ ДОБАВИТЬ ДРУЗЕЙ",
                 onClick = onOpenFriends,
-                containerColor = palette.accentBlue,
-                lipColor = palette.accentBlueLip,
-                contentColor = palette.onAccentBlue,
                 leadingIcon = Icons.Rounded.PersonAdd,
                 modifier = Modifier.fillMaxWidth()
             )

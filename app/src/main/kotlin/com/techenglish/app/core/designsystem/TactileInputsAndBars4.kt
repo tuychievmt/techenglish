@@ -60,7 +60,6 @@ fun TactileTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val palette = TactileTheme.palette
-    val backShape = RoundedCornerShape(12.dp)
 
     Row(
         modifier = modifier
@@ -69,7 +68,7 @@ fun TactileTopBar(
             .statusBarsPadding()
             .defaultMinSize(minHeight = 56.dp)
             .drawBehind {
-                val stroke = 2.dp.toPx()
+                val stroke = TactileContract.BorderWidth.toPx()
                 drawLine(
                     color = palette.borderSubtle,
                     start = Offset(0f, size.height - stroke * 0.5f),
@@ -82,29 +81,11 @@ fun TactileTopBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (onBack != null) {
-            Box(
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(backShape)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(backShape)
-                        .background(palette.surfaceCard)
-                        .border(2.dp, palette.borderSubtle, backShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = backContentDescription,
-                        tint = palette.textPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
+            TactileIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = backContentDescription,
+                onClick = onBack
+            )
         }
 
         Column(
@@ -123,7 +104,7 @@ fun TactileTopBar(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MonoTagTextStyle,
+                    style = MaterialTheme.typography.bodySmall,
                     color = palette.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -266,7 +247,6 @@ fun TactileChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    accentColor: Color = TactileTheme.palette.accentBlue,
     leadingIcon: ImageVector? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
@@ -274,12 +254,9 @@ fun TactileChip(
 ) {
     val palette = TactileTheme.palette
     val shape = RoundedCornerShape(12.dp)
-    val selectedBg = when (accentColor) {
-        palette.primaryGreen -> palette.correctTileSurface
-        palette.dangerRed -> palette.wrongTileSurface
-        else -> palette.selectedTileSurface
-    }
-    val bgColor = if (selected) selectedBg else palette.surfaceCard
+    // Contract §5: a selected chip / filter is always the blue «active» role.
+    val accentColor = palette.accentBlue
+    val bgColor = if (selected) palette.selectedTileSurface else palette.surfaceCard
     val borderColor = if (selected) accentColor else palette.borderSubtle
     val fgColor = when {
         selected && palette.isDark -> accentColor
@@ -299,7 +276,7 @@ fun TactileChip(
             .sizeIn(minWidth = 44.dp, minHeight = 40.dp)
             .clip(shape)
             .background(bgColor)
-            .border(2.dp, borderColor, shape)
+            .border(TactileContract.BorderWidth, borderColor, shape)
             .semantics { this.selected = selected }
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -356,7 +333,7 @@ fun TactileSegmentedControl(
         modifier = modifier
             .clip(containerShape)
             .background(palette.surfaceElevated)
-            .border(2.dp, palette.borderSubtle, containerShape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, containerShape)
             .padding(if (compact) 3.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -375,7 +352,7 @@ fun TactileSegmentedControl(
                     .clip(pillShape)
                     .background(if (isActive) activeBg else Color.Transparent)
                     .then(
-                        if (isActive) Modifier.border(2.dp, palette.accentBlue, pillShape)
+                        if (isActive) Modifier.border(TactileContract.BorderWidth, palette.accentBlue, pillShape)
                         else Modifier
                     )
                     .then(

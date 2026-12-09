@@ -64,27 +64,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Strictly opaque matte Flat Tactile Dark card with a crisp 2.dp border (no shadows, no blur, no translucent fill).
+ * Contract card: opaque neutral surface, 1.5.dp border, 16.dp corners. Only [TactileCardTone] states may
+ * tint it (selected / success / error / code); decorative coloured borders are not expressible.
  */
 @Composable
 fun TactileCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 16.dp,
-    containerColor: Color? = null,
-    borderColor: Color? = null,
+    tone: TactileCardTone = TactileCardTone.Neutral,
     onClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val palette = TactileTheme.palette
-    val shape = RoundedCornerShape(cornerRadius)
-    val resolvedBg = (containerColor ?: palette.surfaceCard).copy(alpha = 1f)
+    val colors = tone.colors(TactileTheme.palette)
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
 
     Column(
         modifier = modifier
             .clip(shape)
-            .background(resolvedBg)
-            .border(2.dp, borderColor ?: palette.borderSubtle, shape)
+            .background(colors.container)
+            .border(TactileContract.BorderWidth, colors.border, shape)
             .then(
                 if (onClick != null) {
                     Modifier
@@ -141,7 +139,7 @@ fun TactileActionTile(
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -314,7 +312,7 @@ fun TactileToastBanner(
                 .widthIn(max = 360.dp)
                 .clip(shape)
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .padding(horizontal = 15.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -357,23 +355,24 @@ fun TactileAvatarBadge(
     Box(
         modifier = modifier
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(TactileContract.IconButtonRadius))
             .semantics { this.contentDescription = contentDescription }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
+        // Same tile as TactileIconButton so every top-bar action reads as one family (contract §3).
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
+                .size(TactileContract.IconButtonVisualSize)
+                .clip(RoundedCornerShape(TactileContract.IconButtonRadius))
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.accentPurple, CircleShape),
+                .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(TactileContract.IconButtonRadius)),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = displayInitial,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold),
-                color = palette.accentPurple,
+                color = palette.textPrimary,
                 maxLines = 1,
                 softWrap = false
             )

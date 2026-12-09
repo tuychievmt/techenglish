@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.lesson
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -179,7 +182,7 @@ internal fun ListenOrSpeakStepView(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, RoundedCornerShape(16.dp))
+                .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(16.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -226,7 +229,7 @@ internal fun ListenOrSpeakStepView(
                     .sizeIn(minHeight = 48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(micBg)
-                    .border(2.dp, micBorder, RoundedCornerShape(12.dp))
+                    .border(TactileContract.BorderWidth, micBorder, RoundedCornerShape(12.dp))
                     .clickable(enabled = !locked, role = Role.Button, onClick = onToggleMic)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -359,7 +362,7 @@ internal fun StepHeaderTitle(
                 modifier = Modifier
                     .clip(RoundedCornerShape(10.dp))
                     .background(palette.surfaceCard)
-                    .border(2.dp, accent, RoundedCornerShape(10.dp))
+                    .border(TactileContract.BorderWidth, accent, RoundedCornerShape(10.dp))
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -410,7 +413,7 @@ internal fun TactileCodeBlock(
             .fillMaxWidth()
             .clip(shape)
             .background(palette.codeSurface)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .drawWithContent {
                 drawContent()
                 val borderPx = 2.dp.toPx()
@@ -471,112 +474,28 @@ internal fun TactileCodeBlock(
     }
 }
 
+/** Lesson TTS trigger — the contract [TactileSpeakButton] (same VolumeUp control as everywhere else). */
 @Composable
 internal fun TactileSquareAudioButton(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    sizeDp: Int = 56
+    @Suppress("UNUSED_PARAMETER") sizeDp: Int = 56
 ) {
-    val palette = TactileTheme.palette
-    val config = LocalTechInteractionConfig.current
-    val view = LocalView.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressTravel by animateDpAsState(
-        targetValue = if (isPressed) 4.dp else 0.dp,
-        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 70),
-        label = "audio_btn_press"
-    )
-    val shape = RoundedCornerShape(16.dp)
-
-    Box(
-        modifier = modifier
-            .size(sizeDp.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button
-            ) {
-                if (config.hapticFeedbackEnabled) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                }
-                onClick()
-            }
-            .flatTactileLip(lipColor = palette.accentBlueLip, cornerRadius = 16.dp, lipDepth = 4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = sizeDp.dp, height = (sizeDp - 4).dp)
-                .graphicsLayer { translationY = pressTravel.toPx() }
-                .clip(shape)
-                .background(palette.accentBlue),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = contentDescription,
-                tint = palette.onAccentBlue,
-                modifier = Modifier.size((sizeDp * 0.48f).dp)
-            )
-        }
-    }
+    TactileSpeakButton(onClick = onClick, contentDescription = contentDescription, modifier = modifier)
 }
 
+/** Slow (0.7x) replay as a secondary [TactileOutlineButton]. */
 @Composable
 internal fun TactileSlowAudioButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = TactileTheme.palette
-    val config = LocalTechInteractionConfig.current
-    val view = LocalView.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressTravel by animateDpAsState(
-        targetValue = if (isPressed) 3.dp else 0.dp,
-        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 70),
-        label = "slow_audio_btn_press"
-    )
-    val shape = RoundedCornerShape(14.dp)
-
-    Box(
+    TactileOutlineButton(
+        text = "0.7x",
+        onClick = onClick,
+        leadingIcon = Icons.Rounded.SlowMotionVideo,
+        contentDescription = "Медленное воспроизведение 0.7x",
         modifier = modifier
-            .sizeIn(minWidth = 108.dp, minHeight = 56.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button
-            ) {
-                if (config.hapticFeedbackEnabled) {
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                }
-                onClick()
-            }
-            .flatTactileLip(lipColor = palette.accentBlueLip, cornerRadius = 14.dp, lipDepth = 3.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .sizeIn(minWidth = 108.dp, minHeight = 53.dp)
-                .graphicsLayer { translationY = pressTravel.toPx() }
-                .clip(shape)
-                .background(palette.surfaceCard)
-                .border(2.dp, palette.accentBlue, shape)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.SlowMotionVideo,
-                contentDescription = null,
-                tint = palette.accentBlue,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = "0.7x",
-                style = MonoTagTextStyle.copy(fontWeight = FontWeight.ExtraBold),
-                color = palette.accentBlue
-            )
-        }
-    }
+    )
 }

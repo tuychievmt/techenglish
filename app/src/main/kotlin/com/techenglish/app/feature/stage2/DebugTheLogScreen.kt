@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage2
 
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,8 +95,7 @@ fun DebugTheLogScreen(
                         color = TechColors.TerminalBodyFg
                     )
                     TactileCard(
-                        containerColor = TechColors.TerminalDarkBg,
-                        borderColor = palette.borderSubtle,
+                        tone = TactileCardTone.Code,
                         contentPadding = PaddingValues(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -136,7 +137,7 @@ fun DebugTheLogScreen(
             )
 
             TactileCard(
-                containerColor = palette.surfaceElevated,
+                tone = TactileCardTone.Inset,
                 contentPadding = PaddingValues(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -185,13 +186,9 @@ fun DebugTheLogScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Chunky3DButton(
+                    TactileOutlineButton(
                         text = "Очистить",
                         onClick = viewModel::clearReportTokens,
-                        containerColor = palette.surfaceElevated,
-                        lipColor = palette.borderSubtle,
-                        contentColor = palette.textPrimary,
-                        borderColor = palette.borderSubtle,
                         modifier = Modifier.weight(1f)
                     )
                     Chunky3DButton(
@@ -207,8 +204,7 @@ fun DebugTheLogScreen(
                 }
             } else {
                 TactileCard(
-                    containerColor = if (eval.isFullySolved) palette.correctTileSurface else palette.wrongTileSurface,
-                    borderColor = if (eval.isFullySolved) palette.primaryGreen else palette.dangerRed,
+                    tone = if (eval.isFullySolved) TactileCardTone.Success else TactileCardTone.Error,
                     contentPadding = PaddingValues(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

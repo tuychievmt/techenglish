@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.academic
 
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.colors
+import com.techenglish.app.core.designsystem.TactileActionTone
 import com.techenglish.app.core.designsystem.TactilePalette
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -21,12 +25,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Flip
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -204,9 +206,7 @@ fun AcademicSrsScreen(
                                             StatusBadge(text = term.domain, containerColor = palette.surfaceElevated, contentColor = palette.accentBlue)
                                             DifficultyBadge(difficulty = term.difficultyLevel)
                                         }
-                                        IconButton(onClick = { viewModel.speak(term.term) }) {
-                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", tint = palette.textPrimary)
-                                        }
+                                        TactileSpeakButton(onClick = { viewModel.speak(term.term) }, contentDescription = "Озвучить")
                                     }
                                     Text(term.term, style = TermDisplayTextStyle, color = palette.textPrimary)
                                     if (term.phoneticTranscription.isNotBlank()) {
@@ -262,9 +262,7 @@ fun AcademicSrsScreen(
                                                 if (q.isCorrect) haptics.onCorrectAnswer() else haptics.onSwipe()
                                                 viewModel.rateCard(q)
                                             },
-                                            containerColor = style.container,
-                                            lipColor = style.lip,
-                                            contentColor = style.content,
+                                            tone = style.tone,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
@@ -309,8 +307,7 @@ fun AcademicSrsScreen(
                             if (state.selectedQuizOption != null) {
                                 val isRight = state.selectedQuizOption == correctOption
                                 TactileCard(
-                                    containerColor = if (isRight) palette.correctTileSurface else palette.wrongTileSurface,
-                                    borderColor = if (isRight) palette.primaryGreen else palette.dangerRed,
+                                    tone = if (isRight) TactileCardTone.Success else TactileCardTone.Error,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -336,7 +333,7 @@ fun AcademicSrsScreen(
     }
 }
 
-internal data class SrsRatingStyle(val container: Color, val lip: Color, val content: Color)
+internal data class SrsRatingStyle(val tone: TactileActionTone, val container: Color, val lip: Color, val content: Color)
 
 /** Short labels so four buttons fit one row without «Не помню…» being cut off. */
 internal fun srsRatingLabel(q: ReviewQuality): String = when (q) {
@@ -349,9 +346,16 @@ internal fun srsRatingLabel(q: ReviewQuality): String = when (q) {
 /** FORGOT keeps the card due now (DEC-03), so it comes back within the same session. */
 internal fun srsIntervalLabel(days: Int): String = if (days <= 0) "< 10 мин" else "$days дн."
 
-internal fun srsRatingStyle(q: ReviewQuality, palette: TactilePalette): SrsRatingStyle = when (q) {
-    ReviewQuality.FORGOT -> SrsRatingStyle(palette.dangerRed, palette.dangerRedLip, palette.onDangerRed)
-    ReviewQuality.HARD -> SrsRatingStyle(palette.warningOrange, palette.warningOrangeLip, palette.onWarningOrange)
-    ReviewQuality.GOOD -> SrsRatingStyle(palette.accentBlue, palette.accentBlueLip, palette.onAccentBlue)
-    ReviewQuality.EASY -> SrsRatingStyle(palette.primaryGreen, palette.primaryGreenLip, palette.onPrimaryGreen)
+/** SM-2 rating semantics: red / amber / blue / green, resolved through the contract action tones. */
+internal fun srsRatingTone(q: ReviewQuality): TactileActionTone = when (q) {
+    ReviewQuality.FORGOT -> TactileActionTone.Danger
+    ReviewQuality.HARD -> TactileActionTone.Warning
+    ReviewQuality.GOOD -> TactileActionTone.Info
+    ReviewQuality.EASY -> TactileActionTone.Primary
+}
+
+internal fun srsRatingStyle(q: ReviewQuality, palette: TactilePalette): SrsRatingStyle {
+    val tone = srsRatingTone(q)
+    val c = tone.colors(palette)
+    return SrsRatingStyle(tone, c.container, c.lip, c.content)
 }

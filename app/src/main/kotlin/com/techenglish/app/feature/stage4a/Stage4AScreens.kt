@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.stage4a
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -132,9 +135,7 @@ fun CommentsMnemonicsContent(
                 subtitle = state.targetTitle.ifBlank { null },
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -389,9 +390,7 @@ fun CommunityDecksContent(
                 title = "Колоды сообщества",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -440,9 +439,6 @@ fun CommunityDecksContent(
                             text = "Опубликовать из «Мои слова» (${state.myCustomWordsCount})",
                             onClick = { showPublishDialog = true },
                             leadingIcon = Icons.Rounded.CloudUpload,
-                            containerColor = palette.accentBlue,
-                            lipColor = palette.accentBlueLip,
-                            contentColor = palette.onAccentBlue,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -495,9 +491,7 @@ fun CommunityDecksContent(
                                     Icon(Icons.Rounded.Star, contentDescription = "Оценить", tint = palette.accentGold, modifier = Modifier.size(15.dp))
                                     Text("${"%.1f".format(deck.rating)}", style = MonoTagTextStyle, color = palette.accentGold)
                                 }
-                                IconButton(onClick = { moderationTarget = deck }, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на колоду", tint = palette.textSecondary, modifier = Modifier.size(18.dp))
-                                }
+                                TactileIconButton(icon = Icons.Rounded.Flag, contentDescription = "Пожаловаться на колоду", onClick = { moderationTarget = deck }, modifier = Modifier.size(34.dp))
                             }
                         }
 
@@ -538,13 +532,9 @@ fun CommunityDecksContent(
                                 enabled = !state.isBusy,
                                 modifier = Modifier.weight(1f)
                             )
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Оценить",
-                                onClick = { ratingTarget = deck },
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle
+                                onClick = { ratingTarget = deck }
                             )
                         }
                     }
@@ -626,7 +616,6 @@ fun CommunityDecksContent(
                         TactileChip(
                             label = "$stars",
                             selected = selectedStars == stars,
-                            accentColor = palette.accentGold,
                             onClick = { selectedStars = stars },
                             trailingContent = {
                                 Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(13.dp))
@@ -709,9 +698,7 @@ private fun UgcModerationDialog(
                 text = "Отправить жалобу",
                 onClick = { onSubmit(reason, blockAuthor) },
                 leadingIcon = Icons.Rounded.Block,
-                containerColor = palette.dangerRed,
-                lipColor = palette.dangerRedLip,
-                contentColor = palette.onDangerRed
+                tone = TactileActionTone.Danger
             )
         },
         dismissButton = {

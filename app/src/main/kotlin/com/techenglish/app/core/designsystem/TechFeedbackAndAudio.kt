@@ -1,5 +1,6 @@
 package com.techenglish.app.core.designsystem
 
+import com.techenglish.app.core.designsystem.TactileActionTone
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -107,10 +108,7 @@ fun EmptyStateView(
             val palette = TactileTheme.palette
             Chunky3DButton(
                 text = actionLabel,
-                onClick = onAction,
-                containerColor = palette.accentBlue,
-                lipColor = palette.accentBlueLip,
-                contentColor = palette.onAccentBlue
+                onClick = onAction
             )
         }
     }
@@ -176,9 +174,7 @@ fun ConfirmDialog(
             Chunky3DButton(
                 text = confirmLabel,
                 onClick = onConfirm,
-                containerColor = if (isDestructive) palette.dangerRed else palette.primaryGreen,
-                lipColor = if (isDestructive) palette.dangerRedLip else palette.primaryGreenLip,
-                contentColor = if (isDestructive) palette.onDangerRed else palette.onPrimaryGreen
+                tone = if (isDestructive) TactileActionTone.Danger else TactileActionTone.Primary
             )
         },
         dismissButton = {
@@ -233,9 +229,8 @@ fun TtsVoiceStatusBanner(
             }
             val palette = TactileTheme.palette
             TactileCard(
-                modifier = modifier.fillMaxWidth(),
-                containerColor = palette.wrongTileSurface,
-                borderColor = palette.dangerRed
+                tone = TactileCardTone.Error,
+                modifier = modifier.fillMaxWidth()
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -267,9 +262,6 @@ fun TtsVoiceStatusBanner(
                         text = "Установить голос",
                         onClick = { launchInstallIntentSafely(context, installIntentProvider()) },
                         leadingIcon = Icons.Rounded.Download,
-                        containerColor = palette.accentBlue,
-                        lipColor = palette.accentBlueLip,
-                        contentColor = palette.onAccentBlue,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onRecheck) {
@@ -299,8 +291,6 @@ fun AudioControlBar(
     val palette = TactileTheme.palette
     TactileCard(
         modifier = modifier.fillMaxWidth(),
-        containerColor = palette.surfaceCard,
-        borderColor = palette.borderSubtle,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp)
     ) {
         Row(

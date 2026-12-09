@@ -107,7 +107,7 @@ fun TopStatsBar(
                     .size(28.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(palette.surfaceCard)
-                    .border(2.dp, palette.accentBlue, RoundedCornerShape(8.dp)),
+                    .border(TactileContract.BorderWidth, palette.accentBlue, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -281,7 +281,7 @@ fun TechBottomBar(
                             if (selected) {
                                 Modifier
                                     .background(palette.accentBlueTint)
-                                    .border(2.dp, palette.accentBlue, activeIconShape)
+                                    .border(TactileContract.BorderWidth, palette.accentBlue, activeIconShape)
                             } else {
                                 Modifier
                             }

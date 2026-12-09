@@ -1,5 +1,10 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileActionTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -121,9 +126,7 @@ fun PeerReviewArenaContent(
                 title = "Peer Review Arena",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
@@ -155,8 +158,7 @@ fun PeerReviewArenaContent(
                         Text(c.promptRu, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
                         TactileCard(
-                            containerColor = palette.surfaceElevated,
-                            borderColor = palette.borderSubtle,
+                            tone = TactileCardTone.Inset,
                             contentPadding = PaddingValues(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -189,36 +191,34 @@ fun PeerReviewArenaContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Chunky3DButton(
-                                text = if (state.isRecordingVoice) "Стоп (${state.recordingSecondsElapsed}/20 с)"
-                                else "Записать голос (≤ 20 с)",
-                                onClick = {
-                                    if (state.isRecordingVoice) {
-                                        onStopRecording()
-                                    } else {
+                            if (state.isRecordingVoice) {
+                                // Stopping a live recording is the one urgent action -> red 3D button.
+                                Chunky3DButton(
+                                    text = "Стоп (${state.recordingSecondsElapsed}/20 с)",
+                                    onClick = onStopRecording,
+                                    leadingIcon = Icons.Rounded.Mic,
+                                    tone = TactileActionTone.Danger,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                TactileOutlineButton(
+                                    text = "Записать голос (≤ 20 с)",
+                                    onClick = {
                                         val granted = ContextCompat.checkSelfPermission(
                                             context,
                                             Manifest.permission.RECORD_AUDIO
                                         ) == PackageManager.PERMISSION_GRANTED
                                         if (granted) onStartRecording()
                                         else recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    }
-                                },
-                                leadingIcon = Icons.Rounded.Mic,
-                                containerColor = if (state.isRecordingVoice) palette.dangerRed else palette.surfaceElevated,
-                                lipColor = if (state.isRecordingVoice) palette.dangerRedLip else palette.borderSubtle,
-                                contentColor = if (state.isRecordingVoice) palette.onDangerRed else palette.textPrimary,
-                                borderColor = if (state.isRecordingVoice) null else palette.borderSubtle,
-                                modifier = Modifier.weight(1f)
-                            )
+                                    },
+                                    leadingIcon = Icons.Rounded.Mic,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                             if (state.recordedVoiceClip != null) {
-                                Chunky3DButton(
+                                TactileOutlineButton(
                                     text = "Убрать (${state.recordedVoiceClip.durationSeconds} с)",
-                                    onClick = onClearVoiceClip,
-                                    containerColor = palette.surfaceCard,
-                                    lipColor = palette.borderSubtle,
-                                    contentColor = palette.textPrimary,
-                                    borderColor = palette.borderSubtle
+                                    onClick = onClearVoiceClip
                                 )
                             }
                         }
@@ -278,7 +278,7 @@ fun PeerReviewArenaContent(
                                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = palette.primaryGreen)
                                     Text(
                                         text = "Голос: ${sub.voiceDurationSeconds} с",
-                                        style = MonoTagTextStyle,
+                                        style = TactileCaptionTextStyle,
                                         color = palette.primaryGreen
                                     )
                                 }
@@ -305,9 +305,6 @@ fun PeerReviewArenaContent(
                         Chunky3DButton(
                             text = "Оставить Peer Review",
                             onClick = { feedbackTarget = sub },
-                            containerColor = palette.accentBlue,
-                            lipColor = palette.accentBlueLip,
-                            contentColor = palette.onAccentBlue,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -332,7 +329,6 @@ fun PeerReviewArenaContent(
                             TactileChip(
                                 label = "$s",
                                 selected = stars == s,
-                                accentColor = palette.accentGold,
                                 onClick = { stars = s },
                                 trailingContent = {
                                     Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(13.dp))

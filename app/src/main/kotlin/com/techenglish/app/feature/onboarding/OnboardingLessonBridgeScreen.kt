@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -141,7 +143,7 @@ private fun CodeBlock(code: String, language: String?) {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.codeSurface, shape)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(12.dp)
     ) {
         language?.let { Text(text = it, style = MaterialTheme.typography.labelSmall, color = palette.textSecondary) }
@@ -188,7 +190,7 @@ private fun BottomPanel(
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surfaceCard, shape)
-            .border(2.dp, accent, shape)
+            .border(TactileContract.BorderWidth, accent, shape)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.Start
@@ -205,10 +207,8 @@ private fun BottomPanel(
             text = "ДАЛЬШЕ",
             onClick = onNext,
             enabled = !state.isCompleting,
-            containerColor = if (verdict) palette.primaryGreen else palette.dangerRed,
-            lipColor = if (verdict) palette.primaryGreenLip else palette.dangerRedLip,
-            contentColor = if (verdict) palette.onPrimaryGreen else palette.onDangerRed,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            tone = if (verdict) TactileActionTone.Primary else TactileActionTone.Danger
         )
     }
 }

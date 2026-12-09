@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileSectionLabel
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Star
@@ -24,7 +27,6 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
@@ -91,14 +93,13 @@ internal fun WordDetailSheetContent(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AudioEqualizerButton(onClick = onSpeakTerm, contentDescription = "Произнести", size = 40.dp)
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = "В избранное",
-                        tint = if (word.isFavorite) TechColors.Amber else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                TactileSpeakButton(onClick = onSpeakTerm, contentDescription = "Произнести")
+                TactileIconButton(
+                    icon = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "В избранное",
+                    onClick = onToggleFavorite,
+                    tint = if (word.isFavorite) TactileTheme.palette.accentGold else null
+                )
             }
         }
 
@@ -120,12 +121,8 @@ internal fun WordDetailSheetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Пример в контексте", style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = onSpeakExample) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Озвучить")
-            }
+            TactileSectionLabel(text = "Пример в контексте")
+            TactileSpeakButton(onClick = onSpeakExample, contentDescription = "Озвучить пример")
         }
         HighlightedExampleQuoteCard(
             exampleEn = word.example,
@@ -151,29 +148,20 @@ internal fun WordDetailSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 onEdit?.let {
-                    val palette = TactileTheme.palette
-                    Chunky3DButton(
+                    TactileOutlineButton(
                         text = "Редактировать",
                         onClick = it,
                         leadingIcon = Icons.Rounded.Edit,
-                        containerColor = palette.surfaceElevated,
-                        lipColor = palette.borderSubtle,
-                        contentColor = palette.textPrimary,
-                        borderColor = palette.borderSubtle,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 onDelete?.let {
-                    TextButton(onClick = it, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Удалить", color = MaterialTheme.colorScheme.error)
-                    }
+                    TactileOutlineButton(
+                        text = "Удалить",
+                        onClick = it,
+                        leadingIcon = Icons.Rounded.Delete,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }

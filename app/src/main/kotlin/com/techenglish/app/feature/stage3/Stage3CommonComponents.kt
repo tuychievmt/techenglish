@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,8 +40,7 @@ import com.techenglish.app.core.designsystem.TechColors
 fun OfflineModeBanner(message: String) {
     val palette = TactileTheme.palette
     TactileCard(
-        containerColor = palette.surfaceElevated,
-        borderColor = palette.accentGold,
+        tone = TactileCardTone.Inset,
         contentPadding = PaddingValues(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

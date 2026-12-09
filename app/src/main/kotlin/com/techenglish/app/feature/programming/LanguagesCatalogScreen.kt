@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.programming
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -128,10 +129,7 @@ fun LanguagesCatalogScreen(
                     Chunky3DButton(
                         text = "Сравнить",
                         onClick = { onOpenCompare(1, 8) },
-                        leadingIcon = Icons.AutoMirrored.Rounded.CompareArrows,
-                        containerColor = palette.accentBlue,
-                        lipColor = palette.accentBlueLip,
-                        contentColor = palette.onAccentBlue
+                        leadingIcon = Icons.AutoMirrored.Rounded.CompareArrows
                     )
                 }
             }
@@ -193,7 +191,7 @@ private fun LanguageCatalogCard(lang: ProgrammingLanguage, onClick: () -> Unit) 
                     .size(48.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(palette.surfaceElevated)
-                    .border(2.dp, accent, RoundedCornerShape(14.dp)),
+                    .border(TactileContract.BorderWidth, accent, RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

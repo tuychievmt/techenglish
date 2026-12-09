@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -266,7 +267,7 @@ fun DeveloperProfileCardScreen(
                                 .size(42.dp)
                                 .clip(CircleShape)
                                 .background(if (badge.isUnlocked) palette.correctTileSurface else palette.surfaceElevated)
-                                .border(2.dp, if (badge.isUnlocked) palette.primaryGreen else palette.borderSubtle, CircleShape),
+                                .border(TactileContract.BorderWidth, if (badge.isUnlocked) palette.primaryGreen else palette.borderSubtle, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

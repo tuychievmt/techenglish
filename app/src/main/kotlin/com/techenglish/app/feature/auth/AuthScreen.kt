@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.auth
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,9 +88,7 @@ fun AuthContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", tint = palette.textPrimary)
-            }
+            TactileIconButton(icon = Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад", onClick = onBack)
         }
         Spacer(Modifier.weight(1f))
         TechMascotBadge(mood = MascotMood.Happy, size = 96.dp)
@@ -126,20 +125,13 @@ fun AuthContent(
             text = "Продолжить с Google",
             onClick = onGoogle,
             enabled = !busy,
-            containerColor = palette.accentBlue,
-            lipColor = palette.accentBlueLip,
-            contentColor = palette.onAccentBlue,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
-        Chunky3DButton(
+        TactileOutlineButton(
             text = "Продолжить с GitHub",
             onClick = onGitHub,
             enabled = !busy,
-            containerColor = palette.surfaceCard,
-            lipColor = palette.borderSubtle,
-            contentColor = palette.textPrimary,
-            borderColor = palette.borderSubtle,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(24.dp))

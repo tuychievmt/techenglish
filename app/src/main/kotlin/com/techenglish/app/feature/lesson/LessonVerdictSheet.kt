@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.lesson
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -124,9 +127,6 @@ fun LessonVerdictSheet(
                         Chunky3DButton(
                             text = "ДАЛЬШЕ",
                             onClick = onContinue,
-                            containerColor = palette.primaryGreen,
-                            lipColor = palette.primaryGreenLip,
-                            contentColor = palette.onPrimaryGreen,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag(LESSON_VERDICT_CONTINUE_TAG)
@@ -182,7 +182,7 @@ fun LessonVerdictSheet(
                                     .sizeIn(minWidth = 48.dp, minHeight = 40.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(palette.bgCanvas)
-                                    .border(2.dp, palette.accentPurple, RoundedCornerShape(12.dp))
+                                    .border(TactileContract.BorderWidth, palette.accentPurple, RoundedCornerShape(12.dp))
                                     .testTag(LESSON_VERDICT_WHY_AI_TAG)
                                     .clickable(role = Role.Button, onClick = onAskWhyAi)
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -220,12 +220,10 @@ fun LessonVerdictSheet(
                         Chunky3DButton(
                             text = "ПОНЯТНО",
                             onClick = onContinue,
-                            containerColor = palette.dangerRed,
-                            lipColor = palette.dangerRedLip,
-                            contentColor = palette.onDangerRed,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag(LESSON_VERDICT_CONTINUE_TAG)
+                                .testTag(LESSON_VERDICT_CONTINUE_TAG),
+                            tone = TactileActionTone.Danger
                         )
                     }
                 }
@@ -255,7 +253,7 @@ fun LessonExitConfirmDialog(
                 .testTag(LESSON_EXIT_DIALOG_TAG)
                 .clip(shape)
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -273,18 +271,13 @@ fun LessonExitConfirmDialog(
                 Chunky3DButton(
                     text = "ПРОДОЛЖИТЬ УРОК",
                     onClick = onStay,
-                    containerColor = palette.primaryGreen,
-                    lipColor = palette.primaryGreenLip,
-                    contentColor = palette.onPrimaryGreen,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Chunky3DButton(
                     text = "ВЫЙТИ",
                     onClick = onConfirmExit,
-                    containerColor = palette.dangerRed,
-                    lipColor = palette.dangerRedLip,
-                    contentColor = palette.onDangerRed,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    tone = TactileActionTone.Danger
                 )
             }
         }
@@ -311,7 +304,7 @@ fun AiMistakeExplainDialog(
                 .testTag(LESSON_AI_DIALOG_TAG)
                 .clip(shape)
                 .background(palette.surfaceCard)
-                .border(2.dp, palette.accentPurple, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -338,7 +331,7 @@ fun AiMistakeExplainDialog(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(palette.bgCanvas)
-                    .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -370,7 +363,7 @@ fun AiMistakeExplainDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.bgCanvas)
-                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp))
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -392,9 +385,9 @@ fun AiMistakeExplainDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(palette.bgCanvas)
-                            .border(2.dp, palette.accentPurple, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(TactileContract.CornerRadius))
+                            .background(palette.surfaceElevated)
+                            .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(TactileContract.CornerRadius))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -440,7 +433,7 @@ fun AiMistakeExplainDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.bgCanvas)
-                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -452,9 +445,6 @@ fun AiMistakeExplainDialog(
                         Chunky3DButton(
                             text = "ВОЙТИ В АККАУНТ",
                             onClick = onOpenSignIn,
-                            containerColor = palette.accentPurple,
-                            lipColor = palette.accentPurpleLip,
-                            contentColor = palette.onAccentPurple,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
@@ -466,7 +456,7 @@ fun AiMistakeExplainDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(palette.bgCanvas)
-                            .border(2.dp, palette.borderSubtle, RoundedCornerShape(12.dp))
+                            .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -490,13 +480,9 @@ fun AiMistakeExplainDialog(
                 }
             }
 
-            Chunky3DButton(
+            TactileOutlineButton(
                 text = "ПОНЯТНО",
                 onClick = onDismiss,
-                containerColor = palette.surfaceElevated,
-                lipColor = palette.borderSubtle,
-                contentColor = palette.textPrimary,
-                borderColor = palette.borderSubtle,
                 modifier = Modifier.fillMaxWidth()
             )
         }

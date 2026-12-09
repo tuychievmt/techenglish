@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -118,7 +119,7 @@ internal fun ReferenceSegmentSwitcher(
         modifier = modifier
             .clip(containerShape)
             .background(palette.surfaceCard)
-            .border(2.dp, palette.borderSubtle, containerShape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, containerShape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -132,7 +133,7 @@ internal fun ReferenceSegmentSwitcher(
                     .clip(pillShape)
                     .background(if (isActive) palette.accentBlueTint else palette.surfaceCard)
                     .then(
-                        if (isActive) Modifier.border(2.dp, palette.accentBlue, pillShape)
+                        if (isActive) Modifier.border(TactileContract.BorderWidth, palette.accentBlue, pillShape)
                         else Modifier
                     )
                     .testTag(referenceSegmentTestTag(segment))

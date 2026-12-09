@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage2
 
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -112,8 +114,6 @@ fun DeckImportExportScreen(
 
             state.statusMessage?.let { msg ->
                 TactileCard(
-                    containerColor = palette.selectedTileSurface,
-                    borderColor = palette.accentBlue,
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -143,24 +143,17 @@ fun DeckImportExportScreen(
                             text = "CSV",
                             onClick = { runCatching { exportCsvLauncher.launch("techenglish_deck.csv") } },
                             leadingIcon = Icons.Rounded.Download,
-                            containerColor = palette.accentBlue,
-                            lipColor = palette.accentBlueLip,
-                            contentColor = palette.onAccentBlue,
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Chunky3DButton(
+                    TactileOutlineButton(
                         text = "Предпросмотр JSON в приложении",
                         onClick = { viewModel.generateExport(DeckFormat.JSON) },
-                        containerColor = palette.surfaceElevated,
-                        lipColor = palette.borderSubtle,
-                        contentColor = palette.textPrimary,
-                        borderColor = palette.borderSubtle,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (state.exportedPreview.isNotBlank()) {
                         TactileCard(
-                            containerColor = palette.surfaceElevated,
+                            tone = TactileCardTone.Inset,
                             contentPadding = PaddingValues(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -220,9 +213,6 @@ fun DeckImportExportScreen(
                         },
                         leadingIcon = Icons.Rounded.CheckCircle,
                         enabled = !state.isBusy && state.pastedImportText.isNotBlank(),
-                        containerColor = palette.accentBlue,
-                        lipColor = palette.accentBlueLip,
-                        contentColor = palette.onAccentBlue,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

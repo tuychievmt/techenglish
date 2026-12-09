@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ private fun WeekStrip(week: List<StreakWeekDay>) {
         modifier = Modifier
             .fillMaxWidth()
             .background(palette.surfaceCard, shape)
-            .border(2.dp, palette.borderSubtle, shape)
+            .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
             .padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -142,7 +143,7 @@ private fun WeekStrip(week: List<StreakWeekDay>) {
                     modifier = Modifier
                         .size(28.dp)
                         .background(if (day.isDone) palette.accentGold else palette.bgCanvas, CircleShape)
-                        .border(2.dp, if (day.isDone) palette.accentGoldLip else palette.borderSubtle, CircleShape),
+                        .border(TactileContract.BorderWidth, if (day.isDone) palette.accentGoldLip else palette.borderSubtle, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (day.isDone) {

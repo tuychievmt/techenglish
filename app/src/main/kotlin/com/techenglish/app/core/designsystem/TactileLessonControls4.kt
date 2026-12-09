@@ -80,7 +80,7 @@ fun WordBankPill(
                 .padding(bottom = 3.dp)
                 .clip(shape)
                 .background(palette.borderSubtle.copy(alpha = 0.45f))
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -125,7 +125,7 @@ fun WordBankPill(
                 .graphicsLayer { translationY = pressTravel.toPx() }
                 .clip(shape)
                 .background(if (isCodeToken) palette.codeSurface else palette.surfaceCard)
-                .border(2.dp, palette.borderSubtle, shape)
+                .border(TactileContract.BorderWidth, palette.borderSubtle, shape)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {

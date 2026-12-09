@@ -1,5 +1,7 @@
 package com.techenglish.app.core.designsystem
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.getValue
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -232,6 +234,83 @@ fun navigationBarContentPadding(
 
 // ==================== TERMINAL SEARCH FIELD WITH BLINKING CURSOR '_' (УИ-3.3) ====================
 
+/**
+ * Contract search field: magnifier icon (never a terminal «>_» prompt), neutral surface,
+ * 1.5.dp border that turns blue while focused, 16.dp corners, >= 48.dp height.
+ */
+@Composable
+fun TactileSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholderText: String,
+    modifier: Modifier = Modifier,
+    onClear: (() -> Unit)? = null
+) {
+    val palette = TactileTheme.palette
+    var isFocused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
+
+    Row(
+        modifier = modifier
+            .heightIn(min = TactileContract.MinTouchTarget)
+            .clip(shape)
+            .background(palette.surfaceCard)
+            .border(TactileContract.BorderWidth, if (isFocused) palette.accentBlue else palette.borderSubtle, shape)
+            .padding(start = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = if (isFocused) palette.accentBlue else palette.textSecondary,
+            modifier = Modifier.size(18.dp)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholderText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused },
+                singleLine = true,
+                maxLines = 1,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.textPrimary),
+                cursorBrush = SolidColor(palette.accentBlue)
+            )
+        }
+        if (value.isNotEmpty()) {
+            IconButton(
+                onClick = { onClear?.invoke() ?: onValueChange("") },
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Clear,
+                    contentDescription = "Очистить поиск",
+                    modifier = Modifier.size(18.dp),
+                    tint = palette.textSecondary
+                )
+            }
+        }
+    }
+}
+
+/** Legacy name kept for callers; renders [TactileSearchField] (magnifier, no terminal prompt). */
 @Composable
 fun TerminalSearchField(
     value: String,
@@ -240,101 +319,6 @@ fun TerminalSearchField(
     modifier: Modifier = Modifier,
     onClear: (() -> Unit)? = null
 ) {
-    val interactionConfig = LocalTechInteractionConfig.current
-    var isFocused by remember { mutableStateOf(false) }
-    val cursorAlpha = if (interactionConfig.reduceMotionEnabled) {
-        1f
-    } else {
-        val transition = rememberInfiniteTransition(label = "terminal_cursor")
-        val animated by transition.animateFloat(
-            initialValue = 1f,
-            targetValue = 0.45f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 550),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "cursor_blink"
-        )
-        animated
-    }
-
-    val palette = TactileTheme.palette
-    val prefixColor = palette.accentBlue
-    val borderColor = if (isFocused) palette.accentBlue else palette.borderSubtle
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp, max = 52.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = palette.surfaceCard,
-        border = BorderStroke(2.dp, borderColor)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = ">",
-                    style = CodeTextStyle,
-                    fontWeight = FontWeight.Bold,
-                    color = prefixColor
-                )
-                Text(
-                    text = "_",
-                    style = CodeTextStyle,
-                    fontWeight = FontWeight.Bold,
-                    color = prefixColor.copy(alpha = cursorAlpha)
-                )
-            }
-
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholderText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { isFocused = it.isFocused },
-                    singleLine = true,
-                    maxLines = 1,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    cursorBrush = SolidColor(prefixColor)
-                )
-            }
-
-            if (value.isNotEmpty()) {
-                IconButton(
-                    onClick = { onClear?.invoke() ?: onValueChange("") },
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Clear,
-                        contentDescription = "Очистить поиск",
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
+    TactileSearchField(value, onValueChange, placeholderText, modifier.fillMaxWidth(), onClear)
 }
 

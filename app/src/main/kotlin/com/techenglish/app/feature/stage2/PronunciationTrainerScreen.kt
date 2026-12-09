@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.stage2
 
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,7 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Stop
@@ -108,8 +111,7 @@ fun PronunciationTrainerScreen(
         ) {
             state.availability.statusBannerRu?.let { banner ->
                 TactileCard(
-                    containerColor = palette.surfaceElevated,
-                    borderColor = palette.accentGold,
+                    tone = TactileCardTone.Inset,
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -143,14 +145,9 @@ fun PronunciationTrainerScreen(
                     Text(prompt.ipa, fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.bodyMedium, color = palette.accentPurple)
                     Text(prompt.translationRu, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                     Text("Совет: ${prompt.focusNoteRu}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
-                    Chunky3DButton(
-                        text = "Прослушать эталон",
+                    TactileSpeakButton(
                         onClick = { viewModel.audioController.speakQuick(prompt.targetEn) },
-                        leadingIcon = Icons.AutoMirrored.Rounded.VolumeUp,
-                        containerColor = palette.accentBlue,
-                        lipColor = palette.accentBlueLip,
-                        contentColor = palette.onAccentBlue,
-                        modifier = Modifier.fillMaxWidth()
+                        contentDescription = "Прослушать эталон"
                     )
                 }
             }
@@ -168,10 +165,8 @@ fun PronunciationTrainerScreen(
                     }
                 },
                 leadingIcon = if (state.isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
-                containerColor = if (state.isListening) palette.dangerRed else palette.primaryGreen,
-                lipColor = if (state.isListening) palette.dangerRedLip else palette.primaryGreenLip,
-                contentColor = if (state.isListening) palette.onDangerRed else palette.onPrimaryGreen,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                tone = if (state.isListening) TactileActionTone.Danger else TactileActionTone.Primary
             )
 
             state.errorMessage?.let { err ->
@@ -187,7 +182,7 @@ fun PronunciationTrainerScreen(
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
-            Chunky3DButton(
+            TactileOutlineButton(
                 text = "Проверить совпадение слов",
                 onClick = {
                     haptics.onWordTap()
@@ -195,10 +190,6 @@ fun PronunciationTrainerScreen(
                 },
                 leadingIcon = Icons.Rounded.GraphicEq,
                 enabled = state.manualTranscriptInput.isNotBlank(),
-                containerColor = palette.surfaceElevated,
-                lipColor = palette.borderSubtle,
-                contentColor = palette.textPrimary,
-                borderColor = palette.borderSubtle,
                 modifier = Modifier.fillMaxWidth()
             )
 

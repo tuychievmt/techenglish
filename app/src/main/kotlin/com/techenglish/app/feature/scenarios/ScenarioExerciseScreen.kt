@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.scenarios
 
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -172,9 +174,7 @@ fun ScenarioExerciseScreen(
                                 color = if (chameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalSuccessGreen else palette.textPrimary,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(onClick = { viewModel.speak(scenario.prompt) }) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить задание", tint = palette.accentBlue)
-                            }
+                            TactileSpeakButton(onClick = { viewModel.speak(scenario.prompt) }, contentDescription = "Озвучить задание")
                         }
                     }
                 }
@@ -182,7 +182,10 @@ fun ScenarioExerciseScreen(
 
             when (scenario.exerciseType) {
                 ExerciseType.SENTENCE_BUILD -> {
-                    TactileCard(containerColor = palette.surfaceElevated, modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(
+                        tone = TactileCardTone.Inset,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -274,9 +277,7 @@ fun ScenarioExerciseScreen(
                                 if (scenario.exerciseType == ExerciseType.PHRASE_CHOICE ||
                                     scenario.exerciseType == ExerciseType.INTERVIEW_ANSWER
                                 ) {
-                                    IconButton(onClick = { viewModel.speak(option) }) {
-                                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить вариант", tint = palette.accentBlue, modifier = Modifier.size(20.dp))
-                                    }
+                                    TactileSpeakButton(onClick = { viewModel.speak(option) }, contentDescription = "Озвучить вариант")
                                 }
                             }
                         }
@@ -297,8 +298,7 @@ fun ScenarioExerciseScreen(
                 )
             } else {
                 TactileCard(
-                    containerColor = if (result.isCorrect) palette.correctTileSurface else palette.wrongTileSurface,
-                    borderColor = if (result.isCorrect) palette.primaryGreen else palette.dangerRed,
+                    tone = if (result.isCorrect) TactileCardTone.Success else TactileCardTone.Error,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -319,9 +319,7 @@ fun ScenarioExerciseScreen(
                         Text("Эталонный ответ:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(result.expectedAnswer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = palette.textPrimary, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { viewModel.speak(result.expectedAnswer) }) {
-                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить эталон", tint = palette.accentBlue)
-                            }
+                            TactileSpeakButton(onClick = { viewModel.speak(result.expectedAnswer) }, contentDescription = "Озвучить эталон")
                         }
 
                         Text("Разбор:", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
@@ -341,9 +339,7 @@ fun ScenarioExerciseScreen(
                                         Text("${expr.ru} • ${expr.context}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                                     }
                                     Row {
-                                        IconButton(onClick = { viewModel.speak(expr.en) }) {
-                                            Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", tint = palette.accentBlue, modifier = Modifier.size(18.dp))
-                                        }
+                                        TactileSpeakButton(onClick = { viewModel.speak(expr.en) }, contentDescription = "Озвучить")
                                         IconButton(onClick = { viewModel.saveUsefulExpression(expr) }) {
                                             Icon(Icons.Rounded.BookmarkAdd, contentDescription = "В словарь", tint = palette.primaryGreen, modifier = Modifier.size(18.dp))
                                         }
@@ -353,14 +349,10 @@ fun ScenarioExerciseScreen(
                         }
 
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Повторить",
                                 onClick = viewModel::retry,
                                 leadingIcon = Icons.Rounded.Refresh,
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.weight(1f)
                             )
                             state.nextScenarioId?.let { nextId ->

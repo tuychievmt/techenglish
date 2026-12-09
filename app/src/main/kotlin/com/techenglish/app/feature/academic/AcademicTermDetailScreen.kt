@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.academic
 
+import com.techenglish.app.core.designsystem.TactileTextIconButton
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -23,7 +26,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -87,19 +89,16 @@ fun AcademicTermDetailScreen(
                 onBack = onBack,
                 actions = {
                     state.detail?.term?.let { t ->
-                        IconButton(onClick = { onOpenComments(t.id, t.term) }) {
-                            Icon(Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники", tint = palette.textPrimary)
-                        }
+                        TactileIconButton(icon = Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники", onClick = { onOpenComments(t.id, t.term) })
                     }
                     val currentLocale = playbackState.speechLocaleTag
-                    TactileChip(
-                        label = currentLocale,
-                        selected = true,
+                    TactileTextIconButton(
+                        text = if (currentLocale == "en-GB") "UK" else "US",
+                        contentDescription = "Акцент озвучки: $currentLocale",
                         onClick = {
                             val next = if (currentLocale == "en-US") "en-GB" else "en-US"
                             viewModel.switchAccent(next)
-                        },
-                        useMonoStyle = true
+                        }
                     )
                 }
             )
@@ -173,29 +172,23 @@ fun AcademicTermDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        TactileChip(
-                            label = "Слушать",
-                            selected = false,
+                        TactileSpeakButton(
                             onClick = { viewModel.speak(term.term) },
-                            leadingIcon = Icons.AutoMirrored.Rounded.VolumeUp
+                            contentDescription = "Озвучить термин"
                         )
-                        TactileChip(
-                            label = "Пример",
-                            selected = false,
+                        TactileSpeakButton(
                             onClick = { viewModel.speak(term.exampleEn) },
-                            leadingIcon = Icons.AutoMirrored.Rounded.VolumeUp
+                            contentDescription = "Озвучить пример"
                         )
                         TactileChip(
                             label = if (term.isFavorite) "В избранном" else "В избранное",
                             selected = term.isFavorite,
-                            accentColor = palette.accentGold,
                             onClick = viewModel::onToggleFavorite,
                             leadingIcon = if (term.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder
                         )
                         TactileChip(
                             label = if (term.isInSrs) "В очереди SRS" else "В очередь SRS",
                             selected = term.isInSrs,
-                            accentColor = palette.primaryGreen,
                             onClick = viewModel::onToggleInSrs,
                             leadingIcon = if (term.isInSrs) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder
                         )
@@ -242,9 +235,7 @@ fun AcademicTermDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Техническое определение (EN)", style = MaterialTheme.typography.titleSmall, color = palette.accentBlue)
-                                IconButton(onClick = { viewModel.speak(term.definitionEn) }) {
-                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить определение", tint = palette.textPrimary)
-                                }
+                                TactileSpeakButton(onClick = { viewModel.speak(term.definitionEn) }, contentDescription = "Озвучить определение")
                             }
                             Text(term.definitionEn, style = MaterialTheme.typography.bodyLarge, color = palette.textPrimary)
                             HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
@@ -275,7 +266,7 @@ fun AcademicTermDetailScreen(
                             } else {
                                 detail.senses.forEach { sense ->
                                     TactileCard(
-                                        containerColor = palette.surfaceElevated,
+                                        tone = TactileCardTone.Inset,
                                         contentPadding = PaddingValues(12.dp),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {

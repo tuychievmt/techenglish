@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -108,20 +109,13 @@ fun SaveProgressAuthContent(
             text = "Продолжить с Google",
             onClick = onGoogle,
             enabled = !busy,
-            containerColor = palette.accentBlue,
-            lipColor = palette.accentBlueLip,
-            contentColor = palette.onAccentBlue,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
-        Chunky3DButton(
+        TactileOutlineButton(
             text = "Продолжить с GitHub",
             onClick = onGitHub,
             enabled = !busy,
-            containerColor = palette.surfaceCard,
-            lipColor = palette.borderSubtle,
-            contentColor = palette.textPrimary,
-            borderColor = palette.borderSubtle,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(4.dp))

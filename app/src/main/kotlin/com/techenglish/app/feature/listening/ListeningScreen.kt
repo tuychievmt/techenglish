@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.listening
 
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -131,13 +133,9 @@ fun ListeningScreen(
                                 onClick = { viewModel.startNewSession() },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Chunky3DButton(
+                            TactileOutlineButton(
                                 text = "Назад",
                                 onClick = onBack,
-                                containerColor = palette.surfaceElevated,
-                                lipColor = palette.borderSubtle,
-                                contentColor = palette.textPrimary,
-                                borderColor = palette.borderSubtle,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -245,8 +243,7 @@ fun ListeningScreen(
                         )
                     } else {
                         TactileCard(
-                            containerColor = if (eval.isCorrect) palette.correctTileSurface else palette.wrongTileSurface,
-                            borderColor = if (eval.isCorrect) palette.primaryGreen else palette.dangerRed,
+                            tone = if (eval.isCorrect) TactileCardTone.Success else TactileCardTone.Error,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1,5 +1,6 @@
 package com.techenglish.app.feature.stage2
 
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,8 +91,6 @@ fun TimeAttackScreen(
                 }
 
                 TactileCard(
-                    containerColor = palette.selectedTileSurface,
-                    borderColor = palette.accentBlue,
                     contentPadding = PaddingValues(18.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -121,8 +120,7 @@ fun TimeAttackScreen(
 
                 state.lastSavedRecord?.let { rec ->
                     TactileCard(
-                        containerColor = palette.correctTileSurface,
-                        borderColor = palette.primaryGreen,
+                        tone = TactileCardTone.Success,
                         contentPadding = PaddingValues(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -177,8 +175,7 @@ fun TimeAttackScreen(
                 ) {
                     val urgent = state.secondsLeft <= 10
                     TactileCard(
-                        containerColor = if (urgent) palette.wrongTileSurface else palette.selectedTileSurface,
-                        borderColor = if (urgent) palette.dangerRed else palette.accentBlue,
+                        tone = if (urgent) TactileCardTone.Error else TactileCardTone.Neutral,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

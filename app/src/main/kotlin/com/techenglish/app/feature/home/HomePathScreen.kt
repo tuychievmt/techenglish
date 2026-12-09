@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.home
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -156,9 +158,6 @@ fun HomePathScreen(
                 Chunky3DButton(
                     text = "ОТЛИЧНО",
                     onClick = { chestReward = null },
-                    containerColor = palette.accentGold,
-                    lipColor = palette.accentGoldLip,
-                    contentColor = palette.onAccentGold,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -364,28 +363,17 @@ internal fun HomePathContent(
                             .align(Alignment.BottomEnd)
                             .padding(end = 16.dp, bottom = 16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(palette.surfaceCard)
-                                .border(2.dp, palette.accentBlue, CircleShape)
-                                .testTag(PATH_SCROLL_TO_ACTIVE_TAG)
-                                .semantics { contentDescription = "Перейти к текущему узлу" }
-                                .clickable(role = Role.Button) {
-                                    coroutineScope.launch {
-                                        listState.animateScrollToItem(activeRowIndex)
-                                    }
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (activeOffScreenDirection > 0) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
-                                contentDescription = null,
-                                tint = palette.accentBlue,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                        TactileIconButton(
+                            icon = if (activeOffScreenDirection > 0) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
+                            contentDescription = "Перейти к текущему узлу",
+                            onClick = {
+                                coroutineScope.launch {
+                                    listState.animateScrollToItem(activeRowIndex)
+                                }
+                            },
+                            selected = true,
+                            modifier = Modifier.testTag(PATH_SCROLL_TO_ACTIVE_TAG)
+                        )
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage4b
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -187,7 +189,7 @@ fun AiMentorContent(
                     isVoiceListening = false
                     onDismissError()
                     onSelectRole(state.role)
-                    showToast("Начат новый диалог", palette.accentPurple)
+                    showToast("Начат новый диалог", palette.primaryGreen)
                 },
                 modifier = Modifier.statusBarsPadding()
             )
@@ -280,11 +282,7 @@ fun AiMentorContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (showBackButton) {
-                        Text(
-                            text = aiChargesLabel(state),
-                            style = MonoTagTextStyle,
-                            color = palette.accentPurple
-                        )
+                        AiChargesBadge(state)
                     }
                     TactileSegmentedControl(
                         options = listOf("Mock Interview", "Code / PR Reviewer"),
@@ -312,7 +310,6 @@ fun AiMentorContent(
                 if (!state.isSignedIn) {
                     item {
                         TactileCard(
-                            borderColor = palette.accentPurple,
                             contentPadding = PaddingValues(16.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -329,9 +326,6 @@ fun AiMentorContent(
                                 Chunky3DButton(
                                     text = "ВОЙТИ В АККАУНТ",
                                     onClick = onOpenSignIn,
-                                    containerColor = palette.accentPurple,
-                                    lipColor = palette.accentPurpleLip,
-                                    contentColor = palette.onAccentPurple,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -343,7 +337,6 @@ fun AiMentorContent(
                 if (!state.consentAccepted) {
                     item {
                         TactileCard(
-                            borderColor = palette.accentPurple,
                             contentPadding = PaddingValues(16.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -354,7 +347,7 @@ fun AiMentorContent(
                                     Icon(
                                         imageVector = Icons.Rounded.PrivacyTip,
                                         contentDescription = null,
-                                        tint = palette.accentPurple
+                                        tint = palette.textSecondary
                                     )
                                     Text(
                                         text = "Согласие на обработку текста AI-прокси",
@@ -373,9 +366,6 @@ fun AiMentorContent(
                                 Chunky3DButton(
                                     text = "Принять условия и включить AI-ментора",
                                     onClick = onAcceptConsent,
-                                    containerColor = palette.accentPurple,
-                                    lipColor = palette.accentPurpleLip,
-                                    contentColor = palette.onAccentPurple,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -397,7 +387,6 @@ fun AiMentorContent(
                                         TactileChip(
                                             label = role.labelRu,
                                             selected = state.role == role,
-                                            accentColor = palette.accentPurple,
                                             onClick = { onSelectRole(role) }
                                         )
                                     }
@@ -423,7 +412,6 @@ fun AiMentorContent(
                     item(key = "question") {
                         TactileCard(
                             modifier = Modifier.fillMaxWidth(),
-                            borderColor = palette.accentPurple,
                             contentPadding = PaddingValues(16.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -431,7 +419,7 @@ fun AiMentorContent(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(palette.bgCanvas)
-                                        .border(2.dp, palette.accentPurple, RoundedCornerShape(8.dp))
+                                        .border(TactileContract.BorderWidth, palette.accentPurple, RoundedCornerShape(8.dp))
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(
@@ -463,9 +451,6 @@ fun AiMentorContent(
                             Chunky3DButton(
                                 text = "СЛЕДУЮЩИЙ ВОПРОС",
                                 onClick = onNextQuestion,
-                                containerColor = palette.accentPurple,
-                                lipColor = palette.accentPurpleLip,
-                                contentColor = palette.onAccentPurple,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -475,7 +460,7 @@ fun AiMentorContent(
                         item(key = "history_title") {
                             Text(
                                 text = "ПРЕДЫДУЩИЕ ОТВЕТЫ",
-                                style = MonoTagTextStyle,
+                                style = TactileCaptionTextStyle,
                                 color = palette.textSecondary,
                                 modifier = Modifier.padding(top = 4.dp)
                             )

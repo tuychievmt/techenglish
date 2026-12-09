@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.programming
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,13 +28,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -105,9 +107,7 @@ fun CodeBreakdownScreen(
                 onBack = onBack,
                 actions = {
                     state.snippet?.let { s ->
-                        IconButton(onClick = { onOpenComments(s.id, s.taskTitleEn) }) {
-                            Icon(Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники", tint = palette.textPrimary)
-                        }
+                        TactileIconButton(icon = Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники", onClick = { onOpenComments(s.id, s.taskTitleEn) })
                     }
                 }
             )
@@ -217,9 +217,8 @@ fun CodeBreakdownScreen(
             items(snippet.lineExplanations, key = { it.line }) { lineExpl ->
                 val isSelected = state.selectedLine == lineExpl.line
                 TactileCard(
+                    tone = if (isSelected) TactileCardTone.Selected else TactileCardTone.Neutral,
                     onClick = { viewModel.selectLine(lineExpl.line) },
-                    containerColor = if (isSelected) palette.selectedTileSurface else palette.surfaceCard,
-                    borderColor = if (isSelected) palette.accentBlue else palette.borderSubtle,
                     contentPadding = PaddingValues(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -281,16 +280,13 @@ fun CodeBreakdownScreen(
                         fontFamily = FontFamily.Monospace,
                         color = palette.accentBlue
                     )
-                    IconButton(onClick = { viewModel.speak(kw.keyword) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить", tint = palette.textPrimary)
-                    }
+                    TactileSpeakButton(onClick = { viewModel.speak(kw.keyword) }, contentDescription = "Озвучить")
                 }
                 Text(kw.ru, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = palette.textPrimary)
                 Text(kw.en, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
                 if (kw.example.isNotBlank()) {
                     TactileCard(
-                        containerColor = palette.codeSurface,
-                        borderColor = palette.borderSubtle,
+                        tone = TactileCardTone.Code,
                         contentPadding = PaddingValues(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -333,7 +329,7 @@ fun InteractiveCodeBlock(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(bgColor)
-            .border(2.dp, borderColor, RoundedCornerShape(16.dp))
+            .border(TactileContract.BorderWidth, borderColor, RoundedCornerShape(16.dp))
     ) {
         Row(
             modifier = Modifier

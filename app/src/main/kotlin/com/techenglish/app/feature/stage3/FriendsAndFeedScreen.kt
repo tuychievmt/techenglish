@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.stage3
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +31,6 @@ import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -93,9 +94,7 @@ fun FriendsAndFeedScreen(
                 title = "Друзья и лента",
                 onBack = onBack,
                 actions = {
-                    IconButton(onClick = { viewModel.refresh() }) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить", tint = palette.textPrimary)
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = { viewModel.refresh() })
                 }
             )
         },
@@ -152,9 +151,6 @@ fun FriendsAndFeedScreen(
                                 Chunky3DButton(
                                     text = "ВОЙТИ В АККАУНТ",
                                     onClick = onOpenSignIn,
-                                    containerColor = palette.accentBlue,
-                                    lipColor = palette.accentBlueLip,
-                                    contentColor = palette.onAccentBlue,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -185,9 +181,6 @@ fun FriendsAndFeedScreen(
                                             runCatching { context.startActivity(Intent.createChooser(intent, "Поделиться приглашением")) }
                                         },
                                         leadingIcon = Icons.Rounded.Share,
-                                        containerColor = palette.accentBlue,
-                                        lipColor = palette.accentBlueLip,
-                                        contentColor = palette.onAccentBlue,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
@@ -260,9 +253,7 @@ fun FriendsAndFeedScreen(
                                     onClick = { viewModel.pingFriend(friend) },
                                     leadingIcon = Icons.Rounded.NotificationsActive
                                 )
-                                IconButton(onClick = { moderationTarget = friend.userId to friend.username }) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться / заблокировать", tint = palette.textSecondary)
-                                }
+                                TactileIconButton(icon = Icons.Rounded.Flag, contentDescription = "Пожаловаться / заблокировать", onClick = { moderationTarget = friend.userId to friend.username })
                             }
                         }
                     }
@@ -344,9 +335,7 @@ fun FriendsAndFeedScreen(
                         moderationTarget = null
                     },
                     leadingIcon = Icons.Rounded.Block,
-                    containerColor = palette.dangerRed,
-                    lipColor = palette.dangerRedLip,
-                    contentColor = palette.onDangerRed
+                    tone = TactileActionTone.Danger
                 )
             },
             dismissButton = {
