@@ -1,8 +1,14 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -43,9 +48,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -54,6 +58,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +68,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,24 +76,26 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.audio.TtsVoiceStatus
-import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.ConfirmDialog
 import com.techenglish.app.core.designsystem.EmptyStateView
-import com.techenglish.app.core.designsystem.FrostedLargeTitleTopBar
-import com.techenglish.app.core.designsystem.GlassCard
 import com.techenglish.app.core.designsystem.IpaTextStyle
-import com.techenglish.app.core.designsystem.LargeTitleHeader
-import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
+import com.techenglish.app.core.designsystem.NumericCounterTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileSearchField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TermTitleTextStyle
 import com.techenglish.app.core.designsystem.TtsVoiceStatusBanner
 import com.techenglish.app.core.designsystem.categoryIconVector
 import com.techenglish.app.core.designsystem.formatCountSpaced
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.Word
+import kotlinx.coroutines.launch
 
 @Composable
 fun VocabularyScreen(
@@ -98,6 +104,7 @@ fun VocabularyScreen(
     onOpenLanguages: () -> Unit = {},
     onOpenDeckImportExport: () -> Unit = {},
     onOpenCommunityDecks: () -> Unit = {},
+    embeddedInReferenceHub: Boolean = false,
     viewModel: VocabularyViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,7 +132,8 @@ fun VocabularyScreen(
         onSaveCustomWord = viewModel::onSaveCustomWord,
         onDeleteCustomWord = viewModel::onDeleteCustomWord,
         installTtsIntentProvider = { viewModel.audioController.buildInstallTtsVoiceIntent() },
-        onRecheckTtsVoice = { viewModel.audioController.recheckVoiceStatus() }
+        onRecheckTtsVoice = { viewModel.audioController.recheckVoiceStatus() },
+        embeddedInReferenceHub = embeddedInReferenceHub
     )
 }
 
@@ -157,10 +165,11 @@ internal fun VocabularyContent(
     ) -> Unit,
     onDeleteCustomWord: (Word) -> Unit,
     installTtsIntentProvider: () -> android.content.Intent = { android.content.Intent() },
-    onRecheckTtsVoice: () -> Unit = {}
+    onRecheckTtsVoice: () -> Unit = {},
+    embeddedInReferenceHub: Boolean = false
 ) {
-    val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val palette = TactileTheme.palette
+    val coroutineScope = rememberCoroutineScope()
     val openProfileSheet = LocalOpenProfileSheet.current
 
     var selectedWord by remember { mutableStateOf<Word?>(null) }
@@ -170,278 +179,241 @@ internal fun VocabularyContent(
     var showToolsSheet by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
-    val isScrolled by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0
-        }
-    }
+    val isScrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     val fabExpanded by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 24
-        }
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 24 }
     }
 
-    AuroraScreenContainer {
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            topBar = {
-                FrostedLargeTitleTopBar(
+    Scaffold(
+        containerColor = palette.bgCanvas,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
+        topBar = {
+            if (!embeddedInReferenceHub) {
+                TactileTopBar(
                     compactTitle = "Словарь",
                     isScrolled = isScrolled,
                     leadingContent = {
-                        Box(
-                            modifier = Modifier
-                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .clip(RoundedCornerShape(50))
-                                .clickable(role = Role.Button) { onStartFlashcards(state.selectedCategoryId) }
-                                .semantics { contentDescription = "Повторить карточки SM-2 (${state.dueCount})" },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = glass.greenSoft,
-                                border = BorderStroke(1.dp, glass.green.copy(alpha = 0.35f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Style,
-                                        contentDescription = null,
-                                        tint = glass.green,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "SM-2 · ${state.dueCount}",
-                                        style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
-                                        color = glass.green,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
+                        Sm2PracticePill(
+                            dueCount = state.dueCount,
+                            onClick = { onStartFlashcards(state.selectedCategoryId) }
+                        )
                     },
                     trailingContent = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            IconButton(
-                                onClick = { showToolsSheet = true },
-                                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = glass.elevated,
-                                    border = BorderStroke(1.dp, glass.border),
-                                    modifier = Modifier.size(38.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.SwapVert,
-                                            contentDescription = "Импорт, экспорт и колоды сообщества",
-                                            tint = glass.textPrimary,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            ProfileAvatarButton(
-                                onClick = openProfileSheet,
-                                contentDescription = "Профиль и настройки"
+                            TactileIconButton(
+                                icon = Icons.Rounded.SwapVert,
+                                contentDescription = "Импорт, экспорт и колоды сообщества",
+                                onClick = { showToolsSheet = true }
                             )
+                            TactileAvatarBadge(onClick = openProfileSheet)
                         }
                     }
                 )
-            },
-            floatingActionButton = {
-                Surface(
-                    onClick = {
+            }
+        },
+        floatingActionButton = {
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(palette.primaryGreen)
+                    .border(TactileContract.BorderWidth, palette.primaryGreenLip, RoundedCornerShape(16.dp))
+                    .clickable(role = Role.Button) {
                         editingWord = null
                         showWordEditor = true
                     },
-                    shape = RoundedCornerShape(50),
-                    color = glass.green,
-                    contentColor = glass.greenInk,
-                    shadowElevation = 8.dp,
-                    modifier = Modifier
-                        .padding(bottom = 12.dp)
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                contentAlignment = Alignment.Center
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = if (fabExpanded) {
+                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    } else {
+                        Modifier.size(48.dp)
+                    }
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = if (fabExpanded) {
-                            Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                        } else {
-                            Modifier.size(48.dp)
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Добавить слово",
-                            modifier = Modifier.size(22.dp)
-                        )
-                        AnimatedVisibility(visible = fabExpanded) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = "Добавить слово",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Добавить слово",
+                        tint = palette.onPrimaryGreen,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    AnimatedVisibility(visible = fabExpanded) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Добавить слово",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = palette.onPrimaryGreen,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
             }
-        ) { padding ->
-            if (state.isLoading) {
-                SkeletonListPlaceholder(modifier = Modifier.padding(padding))
-                return@Scaffold
-            }
+        }
+    ) { padding ->
+        if (state.isLoading) {
+            SkeletonListPlaceholder(modifier = Modifier.padding(padding))
+            return@Scaffold
+        }
 
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 148.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // 1. Compact Large Title Header with term count pill
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.bgCanvas)
+                .padding(padding),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (!embeddedInReferenceHub) {
                 item(key = "vocab_header") {
-                    LargeTitleHeader(
+                    TactileHeader(
                         title = "Словарь",
                         modifier = Modifier.padding(horizontal = 16.dp),
                         trailing = {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = glass.cyanSoft,
-                                border = BorderStroke(1.dp, glass.cyan.copy(alpha = 0.28f))
+                            StatusBadge(text = "${formatCountSpaced(state.words.size)} слов")
+                        }
+                    )
+                }
+            }
+
+            // Search bar + compact SM-2 practice launcher
+            item(key = "vocab_search") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TactileSearchField(
+                        value = state.query,
+                        onValueChange = onQueryChange,
+                        placeholderText = "Поиск термина или перевода...",
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (embeddedInReferenceHub) {
+                        Sm2PracticePill(
+                            dueCount = state.dueCount,
+                            onClick = { onStartFlashcards(state.selectedCategoryId) }
+                        )
+                        IconButton(
+                            onClick = { showToolsSheet = true },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(palette.surfaceCard)
+                                    .border(TactileContract.BorderWidth, palette.borderSubtle, RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = "${formatCountSpaced(state.words.size)} слов",
-                                    style = MonoTagTextStyle.copy(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                                    color = glass.cyan,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                Icon(
+                                    imageVector = Icons.Rounded.SwapVert,
+                                    contentDescription = "Импорт, экспорт и колоды сообщества",
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
-                    )
-                }
-
-                // 2. Compact 3-segment mode switcher: Базовый / Академический / Языки
-                item(key = "vocab_mode_switcher") {
-                    DictionaryModeSwitcher(
-                        onOpenAcademicDictionary = onOpenAcademicDictionary,
-                        onOpenLanguages = onOpenLanguages,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                // 3. Compact Liquid Glass Search Field
-                item(key = "vocab_search") {
-                    LiquidGlassSearchField(
-                        value = state.query,
-                        onValueChange = onQueryChange,
-                        placeholderText = "Поиск термина, перевода или IPA...",
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
-                }
-
-                // 4. Single Horizontally Scrollable Filter Chips Row (Quick + Categories)
-                item(key = "vocab_filters") {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(VocabQuickFilter.entries, key = { "quick_${it.name}" }) { filter ->
-                            val selected = state.quickFilter == filter
-                            val label = if (filter == VocabQuickFilter.DUE) {
-                                "${filter.labelRu} (${state.dueCount})"
-                            } else {
-                                filter.labelRu
-                            }
-                            LiquidGlassFilterChip(
-                                label = label,
-                                selected = selected,
-                                accentColor = glass.cyan,
-                                accentSoft = glass.cyanSoft,
-                                onClick = { onQuickFilterSelect(filter) }
-                            )
-                        }
-                        items(state.categories, key = { "cat_${it.id}" }) { cat ->
-                            val selected = state.selectedCategoryId == cat.id
-                            LiquidGlassFilterChip(
-                                label = cat.name,
-                                selected = selected,
-                                accentColor = glass.violet,
-                                accentSoft = glass.violetSoft,
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = categoryIconVector(cat.icon),
-                                        contentDescription = null,
-                                        tint = if (selected) glass.violet else glass.textSecondary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                },
-                                onClick = { onCategorySelect(cat.id) }
-                            )
-                        }
                     }
                 }
+            }
 
-                // 5. TTS Voice Status Banner (only shown when voice data needs attention)
-                if (voiceStatus is TtsVoiceStatus.MissingVoiceData ||
-                    voiceStatus is TtsVoiceStatus.Error ||
-                    voiceStatus is TtsVoiceStatus.ReadyOnlineOnly
+            // Single Horizontally Scrollable Filter Chips Row (Quick + Categories)
+            item(key = "vocab_filters") {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item(key = "vocab_tts_banner") {
-                        TtsVoiceStatusBanner(
-                            voiceStatus = voiceStatus,
-                            installIntentProvider = installTtsIntentProvider,
-                            onRecheck = onRecheckTtsVoice,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                    items(VocabQuickFilter.entries, key = { "quick_${it.name}" }) { filter ->
+                        val selected = state.quickFilter == filter
+                        val label = if (filter == VocabQuickFilter.DUE) {
+                            "${filter.labelRu} (${state.dueCount})"
+                        } else {
+                            filter.labelRu
+                        }
+                        TactileFilterChip(
+                            label = label,
+                            selected = selected,
+                            onClick = { onQuickFilterSelect(filter) }
+                        )
+                    }
+                    items(state.categories, key = { "cat_${it.id}" }) { cat ->
+                        val selected = state.selectedCategoryId == cat.id
+                        TactileFilterChip(
+                            label = cat.name,
+                            selected = selected,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = categoryIconVector(cat.icon),
+                                    contentDescription = null,
+                                    tint = if (selected) palette.accentBlue else palette.textSecondary,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            },
+                            onClick = { onCategorySelect(cat.id) }
                         )
                     }
                 }
+            }
 
-                // 6. Term Cards (starts cleanly in upper half of first screen)
-                if (state.words.isEmpty()) {
-                    item(key = "vocab_empty") {
-                        EmptyStateView(
-                            title = "Слова не найдены",
-                            subtitle = "Попробуйте изменить запрос или добавьте собственный технический термин.",
-                            actionLabel = "Добавить свой термин",
-                            onAction = {
-                                editingWord = null
-                                showWordEditor = true
-                            },
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-                } else {
-                    items(state.words, key = { it.id }) { word ->
-                        WordListCard(
-                            word = word,
-                            onClick = { selectedWord = word },
-                            onSpeak = {
-                                onSpeak(word.term)
-                                showToast("Озвучка: ${word.term}", glass.cyan)
-                            },
-                            onToggleFavorite = { onToggleFavorite(word) },
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
+            if (voiceStatus is TtsVoiceStatus.MissingVoiceData ||
+                voiceStatus is TtsVoiceStatus.Error ||
+                voiceStatus is TtsVoiceStatus.ReadyOnlineOnly
+            ) {
+                item(key = "vocab_tts_banner") {
+                    TtsVoiceStatusBanner(
+                        voiceStatus = voiceStatus,
+                        installIntentProvider = installTtsIntentProvider,
+                        onRecheck = onRecheckTtsVoice,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            }
+
+            if (state.words.isEmpty()) {
+                item(key = "vocab_empty") {
+                    EmptyStateView(
+                        title = "Слова не найдены",
+                        subtitle = "Попробуйте изменить запрос или добавьте собственный технический термин.",
+                        actionLabel = "Добавить свой термин",
+                        onAction = {
+                            editingWord = null
+                            showWordEditor = true
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+            } else {
+                items(state.words, key = { it.id }) { word ->
+                    WordListCard(
+                        word = word,
+                        onClick = { selectedWord = word },
+                        onSpeak = {
+                            onSpeak(word.term)
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = "Озвучка: ${word.term}",
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        },
+                        onToggleFavorite = { onToggleFavorite(word) },
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
                 }
             }
         }
@@ -450,7 +422,7 @@ internal fun VocabularyContent(
     if (showToolsSheet) {
         ModalBottomSheet(
             onDismissRequest = { showToolsSheet = false },
-            containerColor = glass.cardSolid
+            containerColor = palette.bgCanvas
         ) {
             Column(
                 modifier = Modifier
@@ -461,10 +433,32 @@ internal fun VocabularyContent(
             ) {
                 Text(
                     text = "Инструменты словаря",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = glass.textPrimary
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = palette.textPrimary
                 )
-                GlassCard(
+                TactileCard(
+                    onClick = {
+                        showToolsSheet = false
+                        onOpenAcademicDictionary()
+                    },
+                    contentPadding = PaddingValues(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Rounded.Style, contentDescription = null, tint = palette.accentPurple)
+                            Text("Академический словарь", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = palette.textSecondary)
+                    }
+                }
+                TactileCard(
                     onClick = {
                         showToolsSheet = false
                         onOpenDeckImportExport()
@@ -480,13 +474,13 @@ internal fun VocabularyContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Rounded.ImportExport, contentDescription = null, tint = glass.green)
-                            Text("Импорт / экспорт колод", style = MaterialTheme.typography.titleSmall, color = glass.textPrimary)
+                            Icon(Icons.Rounded.ImportExport, contentDescription = null, tint = palette.primaryGreen)
+                            Text("Импорт / экспорт колод", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                         }
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = glass.textSecondary)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = palette.textSecondary)
                     }
                 }
-                GlassCard(
+                TactileCard(
                     onClick = {
                         showToolsSheet = false
                         onOpenCommunityDecks()
@@ -502,10 +496,10 @@ internal fun VocabularyContent(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = glass.cyan)
-                            Text("Колоды сообщества", style = MaterialTheme.typography.titleSmall, color = glass.textPrimary)
+                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = palette.accentBlue)
+                            Text("Колоды сообщества", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                         }
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = glass.textSecondary)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = palette.textSecondary)
                     }
                 }
             }
@@ -515,17 +509,29 @@ internal fun VocabularyContent(
     selectedWord?.let { word ->
         ModalBottomSheet(
             onDismissRequest = { selectedWord = null },
-            containerColor = glass.cardSolid
+            containerColor = palette.bgCanvas
         ) {
             WordDetailSheetContent(
                 word = word,
                 onSpeakTerm = {
                     onSpeak(word.term)
-                    showToast("Озвучка: ${word.term}", glass.cyan)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "Озвучка: ${word.term}",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
                 },
                 onSpeakExample = {
                     onSpeak(word.example)
-                    showToast("Озвучка примера", glass.cyan)
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "Озвучка примера",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
                 },
                 onToggleFavorite = {
                     onToggleFavorite(word)
@@ -574,195 +580,31 @@ internal fun VocabularyContent(
     }
 }
 
+/** Secondary launcher for the SM-2 session: contract outline button «SM-2 · N». */
 @Composable
-private fun DictionaryModeSwitcher(
-    onOpenAcademicDictionary: () -> Unit,
-    onOpenLanguages: () -> Unit,
-    modifier: Modifier = Modifier
+private fun Sm2PracticePill(
+    dueCount: Int,
+    onClick: () -> Unit
 ) {
-    val glass = LocalLiquidGlassPalette.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = glass.card,
-        border = BorderStroke(1.dp, glass.border)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ModeSegmentPill(
-                label = "Базовый",
-                isActive = true,
-                onClick = {},
-                modifier = Modifier.weight(1f)
-            )
-            ModeSegmentPill(
-                label = "Академический",
-                isActive = false,
-                onClick = onOpenAcademicDictionary,
-                modifier = Modifier.weight(1f)
-            )
-            ModeSegmentPill(
-                label = "Языки",
-                isActive = false,
-                onClick = onOpenLanguages,
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
+    TactileOutlineButton(
+        text = "SM-2 · $dueCount",
+        onClick = onClick,
+        leadingIcon = Icons.Rounded.Style,
+        contentDescription = "Повторить карточки SM-2 ($dueCount)"
+    )
 }
 
+/** Quick filter = the contract chip (selected state is always the blue «active» role). */
 @Composable
-private fun ModeSegmentPill(
-    label: String,
-    isActive: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-    val shape = RoundedCornerShape(12.dp)
-    Box(
-        modifier = modifier
-            .heightIn(min = 38.dp)
-            .clip(shape)
-            .background(if (isActive) glass.cyanSoft else Color.Transparent)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .semantics { selected = isActive },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-            color = if (isActive) glass.cyan else glass.textSecondary,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp)
-        )
-    }
-}
-
-@Composable
-private fun LiquidGlassSearchField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    placeholderText: String,
-    modifier: Modifier = Modifier
-) {
-    val glass = LocalLiquidGlassPalette.current
-    var isFocused by remember { mutableStateOf(false) }
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = glass.cardSolid,
-        border = BorderStroke(
-            width = if (isFocused) 1.5.dp else 1.dp,
-            color = if (isFocused) glass.cyan else glass.borderStrong
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                tint = if (isFocused) glass.cyan else glass.textMuted,
-                modifier = Modifier.size(18.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                if (value.isEmpty()) {
-                    Text(
-                        text = placeholderText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = glass.textMuted,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onFocusChanged { isFocused = it.isFocused },
-                    singleLine = true,
-                    maxLines = 1,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = glass.textPrimary),
-                    cursorBrush = SolidColor(glass.cyan)
-                )
-            }
-            if (value.isNotEmpty()) {
-                IconButton(
-                    onClick = { onValueChange("") },
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Очистить поиск",
-                        tint = glass.textMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LiquidGlassFilterChip(
+private fun TactileFilterChip(
     label: String,
     selected: Boolean,
-    accentColor: Color,
-    accentSoft: Color,
     onClick: () -> Unit,
     leadingIcon: (@Composable () -> Unit)? = null
 ) {
-    val glass = LocalLiquidGlassPalette.current
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (selected) accentSoft else glass.card,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) accentColor.copy(alpha = 0.65f) else glass.border
-        ),
-        modifier = Modifier.minimumInteractiveComponentSize()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (leadingIcon != null) leadingIcon()
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) accentColor else glass.textSecondary,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
+    TactileChip(label = label, selected = selected, onClick = onClick, leadingContent = leadingIcon)
 }
+
 
 @Composable
 private fun WordListCard(
@@ -772,14 +614,14 @@ private fun WordListCard(
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val glass = LocalLiquidGlassPalette.current
+    val palette = TactileTheme.palette
     val (masteryBg, masteryFg, masteryText) = when {
-        word.isMastered -> Triple(glass.greenSoft, glass.green, "SRS · ${word.intervalDays} дн.")
-        word.isLearned -> Triple(glass.cyanSoft, glass.cyan, "SRS · ${word.repetitions}")
-        else -> Triple(glass.amberSoft, glass.amber, "К повторению")
+        word.isMastered -> Triple(palette.correctTileSurface, palette.primaryGreen, "SRS · ${word.intervalDays} дн.")
+        word.isLearned -> Triple(palette.selectedTileSurface, palette.accentBlue, "SRS · ${word.repetitions}")
+        else -> Triple(palette.surfaceElevated, palette.accentGold, "К повторению")
     }
 
-    GlassCard(
+    TactileCard(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp)
@@ -800,22 +642,23 @@ private fun WordListCard(
                     Text(
                         text = word.term,
                         style = TermTitleTextStyle,
-                        color = glass.textPrimary,
+                        color = palette.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = glass.elevated
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(palette.surfaceElevated)
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = word.languageName ?: word.categoryName,
                             style = MonoTagTextStyle,
-                            color = glass.textSecondary,
+                            color = palette.textSecondary,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -823,29 +666,29 @@ private fun WordListCard(
                     Text(
                         text = word.transcription,
                         style = IpaTextStyle,
-                        color = glass.cyan,
+                        color = palette.accentBlue,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 Text(
                     text = word.translation,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = glass.textSecondary,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = palette.textSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = masteryBg
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(masteryBg)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = masteryText,
                         style = MonoTagTextStyle,
                         color = masteryFg,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        maxLines = 1
                     )
                 }
             }
@@ -854,37 +697,13 @@ private fun WordListCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                IconButton(
-                    onClick = onSpeak,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = glass.cyanSoft,
-                        border = BorderStroke(1.dp, glass.cyan.copy(alpha = 0.35f)),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Озвучить термин",
-                                tint = glass.cyan,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-                IconButton(
+                TactileSpeakButton(onClick = onSpeak, contentDescription = "Озвучить термин")
+                TactileIconButton(
+                    icon = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "Избранное",
                     onClick = onToggleFavorite,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = "Избранное",
-                        tint = if (word.isFavorite) glass.amber else glass.textMuted,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+                    tint = if (word.isFavorite) palette.accentGold else null
+                )
             }
         }
     }

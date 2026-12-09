@@ -1,25 +1,28 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileCardTone
+import com.techenglish.app.core.designsystem.TactileActionTone
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
@@ -27,24 +30,14 @@ import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,8 +52,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.PeerReviewSubmission
@@ -93,7 +92,6 @@ fun PeerReviewArenaScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeerReviewArenaContent(
     state: PeerReviewArenaUiState,
@@ -119,28 +117,25 @@ fun PeerReviewArenaContent(
     var feedbackTarget by remember { mutableStateOf<PeerReviewSubmission?>(null) }
     var moderationTarget by remember { mutableStateOf<PeerReviewSubmission?>(null) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Peer Review Arena") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = "Peer Review Arena",
+                onBack = onBack,
                 actions = {
-                    IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Обновить")
-                    }
+                    TactileIconButton(icon = Icons.Rounded.Refresh, contentDescription = "Обновить", onClick = onRefresh)
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
@@ -152,47 +147,42 @@ fun PeerReviewArenaContent(
 
             item {
                 val c = state.dailyCase
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Rounded.RateReview, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Ежедневный кейс (${c.dateIso})", style = MaterialTheme.typography.titleMedium)
+                            Icon(Icons.Rounded.RateReview, contentDescription = null, tint = palette.accentBlue)
+                            Text("Ежедневный кейс (${c.dateIso})", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
                         }
-                        Text(c.titleEn, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-                        Text(c.promptEn, style = MaterialTheme.typography.bodyMedium)
-                        Text(c.promptRu, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        HorizontalDivider()
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        Text(c.titleEn, style = MaterialTheme.typography.titleSmall, color = palette.accentBlue)
+                        Text(c.promptEn, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                        Text(c.promptRu, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
+                        HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                        TactileCard(
+                            tone = TactileCardTone.Inset,
+                            contentPadding = PaddingValues(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Mic, contentDescription = null, tint = palette.accentPurple, modifier = Modifier.size(18.dp))
                                 Text(
-                                    text = "Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более ${state.voiceTtlDays} дней (TTL, Errata E5) и удаляются вместе с аккаунтом.",
-                                    style = MaterialTheme.typography.bodySmall
+                                    text = "Голосовые ответы (≤ 20 с) хранятся не более ${state.voiceTtlDays} дней и удаляются вместе с аккаунтом.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
                                 )
                             }
                         }
-                        OutlinedTextField(
+                        val len = answerText.trim().length
+                        TactileTextField(
                             value = answerText,
                             onValueChange = { answerText = it },
-                            label = { Text("Ваш ответ на английском (минимум 15 символов)") },
-                            supportingText = {
-                                val len = answerText.trim().length
-                                if (state.recordedVoiceClip == null && len < 15) {
-                                    Text("Напишите ещё ${15 - len} симв. или запишите голос")
-                                }
-                            },
+                            label = "Ваш ответ на английском (минимум 15 символов)",
+                            supportingText = if (state.recordedVoiceClip == null && len < 15) {
+                                "Напишите ещё ${15 - len} симв. или запишите голос"
+                            } else null,
+                            singleLine = false,
                             minLines = 3,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -201,61 +191,63 @@ fun PeerReviewArenaContent(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            FilledTonalButton(
-                                onClick = {
-                                    if (state.isRecordingVoice) {
-                                        onStopRecording()
-                                    } else {
+                            if (state.isRecordingVoice) {
+                                // Stopping a live recording is the one urgent action -> red 3D button.
+                                Chunky3DButton(
+                                    text = "Стоп (${state.recordingSecondsElapsed}/20 с)",
+                                    onClick = onStopRecording,
+                                    leadingIcon = Icons.Rounded.Mic,
+                                    tone = TactileActionTone.Danger,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            } else {
+                                TactileOutlineButton(
+                                    text = "Записать голос (≤ 20 с)",
+                                    onClick = {
                                         val granted = ContextCompat.checkSelfPermission(
                                             context,
                                             Manifest.permission.RECORD_AUDIO
                                         ) == PackageManager.PERMISSION_GRANTED
                                         if (granted) onStartRecording()
                                         else recordAudioLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Rounded.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (state.isRecordingVoice) "Стоп (${state.recordingSecondsElapsed}/20 с)"
-                                    else "Записать голос (≤ 20 с)"
+                                    },
+                                    leadingIcon = Icons.Rounded.Mic,
+                                    modifier = Modifier.weight(1f)
                                 )
                             }
                             if (state.recordedVoiceClip != null) {
-                                OutlinedButton(onClick = onClearVoiceClip) {
-                                    Text("Убрать (${state.recordedVoiceClip.durationSeconds} с)")
-                                }
+                                TactileOutlineButton(
+                                    text = "Убрать (${state.recordedVoiceClip.durationSeconds} с)",
+                                    onClick = onClearVoiceClip
+                                )
                             }
                         }
                         state.micPermissionError?.let { err ->
-                            Text(text = err, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            Text(text = err, style = MaterialTheme.typography.bodySmall, color = palette.dangerRed)
                         }
-                        Button(
+                        Chunky3DButton(
+                            text = "Отправить ответ на Peer Review",
                             onClick = {
                                 onSubmitResponse(answerText, null, 0)
                                 answerText = ""
                             },
-                            enabled = (answerText.trim().length >= 15 || state.recordedVoiceClip != null) && !state.isBusy,
+                            enabled = (len >= 15 || state.recordedVoiceClip != null) && !state.isBusy,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Отправить ответ на Peer Review")
-                        }
+                        )
                     }
                 }
             }
 
             item {
-                Text("Ответы сообщества (${state.submissions.size})", style = MaterialTheme.typography.titleLarge)
+                Text("Ответы сообщества (${state.submissions.size})", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
             }
 
             items(state.submissions, key = { it.id }) { sub ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                TactileCard(
+                    contentPadding = PaddingValues(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -264,17 +256,17 @@ fun PeerReviewArenaContent(
                             Text(
                                 text = "@${sub.authorUsername} • ${sub.authorRankTitle}",
                                 style = MonoTagTextStyle,
-                                color = MaterialTheme.colorScheme.primary
+                                color = palette.accentBlue
                             )
                             IconButton(
                                 onClick = { moderationTarget = sub },
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
-                                Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на ответ", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на ответ", tint = palette.textSecondary, modifier = Modifier.size(16.dp))
                             }
                         }
                         if (sub.textResponse.isNotBlank()) {
-                            Text(sub.textResponse, style = MaterialTheme.typography.bodyMedium)
+                            Text(sub.textResponse, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                         }
                         if (sub.hasVoiceClip) {
                             Row(
@@ -283,16 +275,18 @@ fun PeerReviewArenaContent(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = TechColors.EmeraldDark)
+                                    Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = palette.primaryGreen)
                                     Text(
-                                        text = "Голос: ${sub.voiceDurationSeconds} с (TTL 30 дн.)",
-                                        style = MonoTagTextStyle,
-                                        color = TechColors.EmeraldDark
+                                        text = "Голос: ${sub.voiceDurationSeconds} с",
+                                        style = TactileCaptionTextStyle,
+                                        color = palette.primaryGreen
                                     )
                                 }
-                                TextButton(onClick = { onPlayVoiceClip(sub.id) }) {
-                                    Text(if (state.playingSubmissionId == sub.id) "Воспроизведение…" else "Прослушать")
-                                }
+                                TactileChip(
+                                    label = if (state.playingSubmissionId == sub.id) "Воспроизведение…" else "Прослушать",
+                                    selected = state.playingSubmissionId == sub.id,
+                                    onClick = { onPlayVoiceClip(sub.id) }
+                                )
                             }
                         }
                         sub.feedbackList.forEach { fb ->
@@ -300,23 +294,19 @@ fun PeerReviewArenaContent(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.Star,
-                                    contentDescription = null,
-                                    tint = TechColors.Amber,
-                                    modifier = Modifier.size(14.dp)
-                                )
+                                Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(14.dp))
                                 Text(
                                     text = "${fb.ratingStars} @${fb.reviewerUsername}: ${fb.commentText}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
                             }
                         }
-                        FilledTonalButton(
+                        Chunky3DButton(
+                            text = "Оставить Peer Review",
                             onClick = { feedbackTarget = sub },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Оставить Peer Review") }
+                        )
                     }
                 }
             }
@@ -328,46 +318,48 @@ fun PeerReviewArenaContent(
         var comment by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { feedbackTarget = null },
+            containerColor = palette.surfaceCard,
+            titleContentColor = palette.textPrimary,
+            textContentColor = palette.textSecondary,
             title = { Text("Peer Review для @${target.authorUsername}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         (1..5).forEach { s ->
-                            FilterChip(
+                            TactileChip(
+                                label = "$s",
                                 selected = stars == s,
                                 onClick = { stars = s },
-                                label = {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("$s", style = MonoTagTextStyle)
-                                        Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(13.dp))
-                                    }
-                                }
+                                trailingContent = {
+                                    Icon(Icons.Rounded.Star, contentDescription = null, tint = palette.accentGold, modifier = Modifier.size(13.dp))
+                                },
+                                useMonoStyle = true
                             )
                         }
                     }
-                    OutlinedTextField(
+                    val len = comment.trim().length
+                    TactileTextField(
                         value = comment,
                         onValueChange = { comment = it },
-                        label = { Text("Разбор формулировок и советы") },
-                        supportingText = {
-                            val len = comment.trim().length
-                            if (len in 0..4) Text("Минимум 5 символов ($len/5)")
-                        },
+                        label = "Разбор формулировок и советы",
+                        supportingText = if (len in 0..4) "Минимум 5 символов ($len/5)" else null,
+                        singleLine = false,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                Button(
+                Chunky3DButton(
+                    text = "Отправить",
                     onClick = {
                         onSubmitFeedback(target.id, stars, comment)
                         feedbackTarget = null
                     },
                     enabled = comment.trim().length >= 5
-                ) { Text("Отправить") }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { feedbackTarget = null }) { Text("Отмена") }
+                TextButton(onClick = { feedbackTarget = null }) { Text("Отмена", color = palette.textSecondary) }
             }
         )
     }

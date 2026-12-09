@@ -1,17 +1,13 @@
 package com.techenglish.app.feature.stage3
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Bolt
@@ -28,14 +24,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 
 // =========================================================================
@@ -44,22 +38,21 @@ import com.techenglish.app.core.designsystem.TechColors
 
 @Composable
 fun OfflineModeBanner(message: String) {
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = TechColors.Amber.copy(alpha = 0.16f),
-        border = BorderStroke(1.dp, TechColors.AmberDark.copy(alpha = 0.45f)),
+    val palette = TactileTheme.palette
+    TactileCard(
+        tone = TactileCardTone.Inset,
+        contentPadding = PaddingValues(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = TechColors.AmberDark)
+            Icon(Icons.Rounded.CloudOff, contentDescription = null, tint = palette.accentGold)
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface
+                color = palette.textPrimary
             )
         }
     }
@@ -98,36 +91,4 @@ internal fun badgeIconFor(iconKey: String): ImageVector = when (iconKey) {
     "code" -> Icons.Rounded.Code
     "terminal" -> Icons.Rounded.Terminal
     else -> Icons.Rounded.Star
-}
-
-@Composable
-internal fun DeterministicQrMatrix(seed: String, sizeDp: Int) {
-    val hash = remember(seed) {
-        seed.fold(0x811c9dc5.toInt()) { acc, ch -> (acc xor ch.code) * 0x01000193 }
-    }
-    val fgColor = MaterialTheme.colorScheme.onSurface
-    val bgColor = MaterialTheme.colorScheme.surface
-    Canvas(
-        modifier = Modifier
-            .size(sizeDp.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(bgColor)
-            .padding(4.dp)
-    ) {
-        val cells = 7
-        val cellSize = size.width / cells
-        for (r in 0 until cells) {
-            for (c in 0 until cells) {
-                val isFinder = (r < 2 && c < 2) || (r < 2 && c >= cells - 2) || (r >= cells - 2 && c < 2)
-                val bit = ((hash ushr ((r * cells + c) % 31)) and 1) == 1
-                if (isFinder || bit) {
-                    drawRect(
-                        color = fgColor,
-                        topLeft = Offset(c * cellSize, r * cellSize),
-                        size = Size(cellSize, cellSize)
-                    )
-                }
-            }
-        }
-    }
 }

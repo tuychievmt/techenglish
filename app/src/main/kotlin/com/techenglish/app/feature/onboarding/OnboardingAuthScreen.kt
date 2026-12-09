@@ -27,12 +27,11 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Policy
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +54,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
-import com.techenglish.app.core.designsystem.SegmentedPillToggle
+import com.techenglish.app.core.designsystem.Chunky3DButton
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
+import com.techenglish.app.core.designsystem.TactileTextField
 import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.feature.stage3.CloudAuthHeroSection
 import com.techenglish.app.feature.stage3.PrivacyPolicyDialog
@@ -249,43 +250,44 @@ fun OnboardingAuthContent(
 
                             AnimatedVisibility(visible = state.showEmailForm) {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    SegmentedPillToggle(
+                                    TactileSegmentedControl(
                                         options = listOf(stringResource(R.string.onboarding_login_tab), stringResource(R.string.onboarding_register_tab)),
                                         selectedIndex = if (state.isRegisterMode) 1 else 0,
                                         onSelect = { onSetRegisterMode(it == 1) }
                                     )
-                                    OutlinedTextField(
+                                    TactileTextField(
                                         value = email,
                                         onValueChange = { email = it },
-                                        label = { Text(stringResource(R.string.onboarding_email_label)) },
+                                        label = stringResource(R.string.onboarding_email_label),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    OutlinedTextField(
+                                    TactileTextField(
                                         value = password,
                                         onValueChange = { password = it },
-                                        label = { Text(stringResource(R.string.onboarding_password_label)) },
+                                        label = stringResource(R.string.onboarding_password_label),
                                         visualTransformation = PasswordVisualTransformation(),
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     if (state.isRegisterMode) {
-                                        OutlinedTextField(
+                                        TactileTextField(
                                             value = username,
                                             onValueChange = { username = it.replace(" ", "").removePrefix("@").lowercase() },
-                                            label = { Text("@username (3–20: a-z, 0-9, _)") },
+                                            label = "@username (3–20: a-z, 0-9, _)",
                                             singleLine = true,
                                             modifier = Modifier.fillMaxWidth()
                                         )
-                                        OutlinedTextField(
+                                        TactileTextField(
                                             value = displayName,
                                             onValueChange = { displayName = it },
-                                            label = { Text("Отображаемое имя") },
+                                            label = "Отображаемое имя",
                                             singleLine = true,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
-                                    Button(
+                                    Chunky3DButton(
+                                        text = if (state.isRegisterMode) stringResource(R.string.onboarding_create_account) else stringResource(R.string.onboarding_login_email),
                                         onClick = {
                                             if (state.isRegisterMode) {
                                                 onRegisterEmail(email, password, username, displayName)
@@ -294,11 +296,8 @@ fun OnboardingAuthContent(
                                             }
                                         },
                                         enabled = !state.isBusy && email.isNotBlank() && password.isNotBlank(),
-                                        shape = RoundedCornerShape(50),
-                                        modifier = Modifier.fillMaxWidth().height(48.dp)
-                                    ) {
-                                        Text(if (state.isRegisterMode) stringResource(R.string.onboarding_create_account) else stringResource(R.string.onboarding_login_email))
-                                    }
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
                                 }
                             }
                         }

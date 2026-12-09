@@ -248,11 +248,11 @@ class ThematicRoomsViewModel @Inject constructor(
                     )
                 }.onFailure {
                     cacheLocalMessage(room.slug, session.userId, session.username, clean, now)
-                    _events.emit("Сохранено в очереди отправки sync_queue — отправится при восстановлении сети.")
+                    _events.emit("Сообщение сохранено локально и отправится при восстановлении сети.")
                 }
             } else {
                 cacheLocalMessage(room.slug, session.userId, session.username, clean, now)
-                _events.emit("Офлайн: сообщение поставлено в очередь sync_queue и отправится при подключении.")
+                _events.emit("Офлайн: сообщение сохранено локально и отправится при подключении.")
             }
             isBusyFlow.value = false
         }

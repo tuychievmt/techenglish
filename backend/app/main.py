@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -61,7 +62,8 @@ def _register_error_handlers(application: FastAPI) -> None:
         return JSONResponse(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             content={
-                "detail": exc.errors(),
+                # jsonable_encoder: validator ValueErrors in `ctx` are not JSON-serializable as-is.
+                "detail": jsonable_encoder(exc.errors()),
                 "error": {
                     "code": "validation_error",
                     "status": status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -102,7 +104,7 @@ def create_app() -> FastAPI:
     )
     _register_error_handlers(application)
 
-    @application.get("/health", tags=["system"])
+    @application.api_route("/health", methods=["GET", "HEAD"], tags=["system"])
     def health():
         return {"status": "ok", "service": "techenglish-api", "version": APP_VERSION}
 

@@ -751,12 +751,12 @@ def test_streak_days_utc5_increment():
         assert row.last_active_day == utc5_day_str(now_ms)
 
 
-def test_app_version_reads_322_and_sha256():
+def test_app_version_reads_400_and_sha256():
     ota_json = json.loads((BACKEND_DIR.parent / "ota" / "latest.json").read_text(encoding="utf-8"))
     resp = client.get("/v1/app/version")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["latest_version_code"] == 322
-    assert body["latest_version_name"] == "3.2.2"
+    assert body["latest_version_code"] == 400
+    assert body["latest_version_name"] == "4.0.0"
     assert body["apk_sha256"] == ota_json["apk_sha256"].lower()
     assert len(body["apk_sha256"]) == 64

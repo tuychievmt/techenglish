@@ -148,67 +148,67 @@ val JetBrainsMonoFontFamily = FontFamily(
 // ==================== CERAMIC GLASS (LIGHT) & OBSIDIAN AURORA (DARK) PALETTES ====================
 
 val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF0369A1),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFE0F2FE),
-    onPrimaryContainer = Color(0xFF075985),
-    secondary = Color(0xFF7C3AED),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEDE9FE),
-    onSecondaryContainer = Color(0xFF4C1D95),
-    tertiary = Color(0xFF22C55E),
-    onTertiary = Color(0xFF032210),
-    tertiaryContainer = Color(0xFFDCFCE7),
-    onTertiaryContainer = Color(0xFF14532D),
-    error = Color(0xFFE11D48),
+    primary = TactileLightPalette.primaryGreen,
+    onPrimary = TactileLightPalette.onPrimaryGreen,
+    primaryContainer = TactileLightPalette.correctTileSurface,
+    onPrimaryContainer = Color(0xFF144000),
+    secondary = TactileLightPalette.accentBlue,
+    onSecondary = TactileLightPalette.onAccentBlue,
+    secondaryContainer = TactileLightPalette.selectedTileSurface,
+    onSecondaryContainer = Color(0xFF033B59),
+    tertiary = Color(0xFF7C3AED),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFEDE9FE),
+    onTertiaryContainer = Color(0xFF4C1D95),
+    error = Color(0xFFD92D20),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFE4E6),
-    onErrorContainer = Color(0xFF9F1239),
-    background = Color(0xFFF2F5F9),
-    onBackground = Color(0xFF0F172A),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFEBF0F7),
-    onSurfaceVariant = Color(0xFF475569),
+    errorContainer = TactileLightPalette.wrongTileSurface,
+    onErrorContainer = Color(0xFF7F1D1D),
+    background = TactileLightPalette.bgCanvas,
+    onBackground = TactileLightPalette.textPrimary,
+    surface = TactileLightPalette.surfaceCard,
+    onSurface = TactileLightPalette.textPrimary,
+    surfaceVariant = TactileLightPalette.surfaceElevated,
+    onSurfaceVariant = TactileLightPalette.textSecondary,
     surfaceContainerLowest = Color(0xFFFFFFFF),
     surfaceContainerLow = Color(0xFFF8FAFC),
-    surfaceContainer = Color(0xFFFFFFFF),
-    surfaceContainerHigh = Color(0xFFEBF0F7),
-    surfaceContainerHighest = Color(0xFFDCE3EE),
-    outline = Color(0xFFCBD5E1),
-    outlineVariant = Color(0xFFE2E8F0)
+    surfaceContainer = TactileLightPalette.surfaceCard,
+    surfaceContainerHigh = TactileLightPalette.surfaceElevated,
+    surfaceContainerHighest = TactileLightPalette.borderSubtle,
+    outline = TactileLightPalette.borderSubtle,
+    outlineVariant = TactileLightPalette.borderSubtle
 )
 
 val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF38BDF8),
-    onPrimary = Color(0xFF041F30),
-    primaryContainer = Color(0xFF0E293D),
-    onPrimaryContainer = Color(0xFFE0F2FE),
-    secondary = Color(0xFFA78BFA),
-    onSecondary = Color(0xFF160B2E),
-    secondaryContainer = Color(0xFF291D45),
-    onSecondaryContainer = Color(0xFFEDE9FE),
-    tertiary = Color(0xFF22C55E),
-    onTertiary = Color(0xFF032210),
-    tertiaryContainer = Color(0xFF0C3320),
-    onTertiaryContainer = Color(0xFFDCFCE7),
-    error = Color(0xFFFB7185),
-    onError = Color(0xFF2A0810),
-    errorContainer = Color(0xFF3B111E),
-    onErrorContainer = Color(0xFFFFE4E6),
-    background = Color(0xFF0A0F16),
-    onBackground = Color(0xFFF4F8FC),
-    surface = Color(0xFF16202D),
-    onSurface = Color(0xFFF4F8FC),
-    surfaceVariant = Color(0xFF1C2735),
-    onSurfaceVariant = Color(0xFF9BB0C6),
-    surfaceContainerLowest = Color(0xFF070B11),
-    surfaceContainerLow = Color(0xFF101722),
-    surfaceContainer = Color(0xFF16202D),
-    surfaceContainerHigh = Color(0xFF1E2B3B),
-    surfaceContainerHighest = Color(0xFF263547),
-    outline = Color(0xFF324256),
-    outlineVariant = Color(0xFF233042)
+    primary = TactileDarkTokens.PrimaryGreen,
+    onPrimary = TactileDarkTokens.OnPrimaryGreen,
+    primaryContainer = Color(0xFF1A3A0A),
+    onPrimaryContainer = Color(0xFFD7F8B8),
+    secondary = TactileDarkTokens.AccentBlue,
+    onSecondary = TactileDarkTokens.OnAccentBlue,
+    secondaryContainer = Color(0xFF103347),
+    onSecondaryContainer = Color(0xFFD6F2FF),
+    tertiary = TactileDarkTokens.AccentPurple,
+    onTertiary = TactileDarkTokens.OnAccentPurple,
+    tertiaryContainer = Color(0xFF341E4A),
+    onTertiaryContainer = Color(0xFFF3E2FF),
+    error = TactileDarkTokens.DangerRed,
+    onError = TactileDarkTokens.OnDangerRed,
+    errorContainer = Color(0xFF47161B),
+    onErrorContainer = Color(0xFFFFDADA),
+    background = TactileDarkTokens.BgCanvas,
+    onBackground = TactileDarkTokens.TextPrimary,
+    surface = TactileDarkTokens.SurfaceCard,
+    onSurface = TactileDarkTokens.TextPrimary,
+    surfaceVariant = Color(0xFF263842),
+    onSurfaceVariant = TactileDarkTokens.TextSecondary,
+    surfaceContainerLowest = Color(0xFF0D161A),
+    surfaceContainerLow = Color(0xFF18262D),
+    surfaceContainer = TactileDarkTokens.SurfaceCard,
+    surfaceContainerHigh = Color(0xFF263842),
+    surfaceContainerHighest = Color(0xFF2F434E),
+    outline = TactileDarkTokens.BorderSubtle,
+    outlineVariant = Color(0xFF2B3B44)
 )
 
 val TokyoNightColorScheme = darkColorScheme(
@@ -593,16 +593,18 @@ val TechTypography = Typography(
     )
 )
 
+/** Terms are titles: Inter (contract §4 keeps Mono for code, IPA and tags only). */
 val TermDisplayTextStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 24.sp,
     lineHeight = 30.sp,
     letterSpacing = (-0.3).sp
 )
 
+/** Terms are titles: Inter (contract §4 keeps Mono for code, IPA and tags only). */
 val TermTitleTextStyle = TextStyle(
-    fontFamily = JetBrainsMonoFontFamily,
+    fontFamily = InterFontFamily,
     fontWeight = FontWeight.Bold,
     fontSize = 17.sp,
     lineHeight = 24.sp
@@ -613,6 +615,15 @@ val IpaTextStyle = TextStyle(
     fontWeight = FontWeight.Normal,
     fontSize = 12.sp,
     lineHeight = 17.sp
+)
+
+/** Section captions / uppercase labels in Inter (Mono stays for code, IPA and technical tags). */
+val TactileCaptionTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 11.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 0.6.sp
 )
 
 val MonoTagTextStyle = TextStyle(
@@ -630,6 +641,23 @@ val MonoMetricTextStyle = TextStyle(
     fontSize = 18.sp,
     lineHeight = 22.sp,
     letterSpacing = (-0.3).sp,
+    fontFeatureSettings = "tnum"
+)
+
+val NumericMetricTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.Bold,
+    fontSize = 18.sp,
+    lineHeight = 22.sp,
+    letterSpacing = (-0.3).sp,
+    fontFeatureSettings = "tnum"
+)
+
+val NumericCounterTextStyle = TextStyle(
+    fontFamily = InterFontFamily,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
     fontFeatureSettings = "tnum"
 )
 
@@ -692,35 +720,35 @@ data class LiquidGlassPalette(
 )
 
 val DarkLiquidGlassPalette = LiquidGlassPalette(
-    canvas = Color(0xFF0A0F16), card = Color(0xCC18212E), cardSolid = Color(0xFF16202D),
-    elevated = Color(0xC7222E3E), glassDock = Color(0xDE141C28), glassBar = Color(0xD90A0F16),
-    border = Color(0x1AFFFFFF), borderStrong = Color(0x29FFFFFF), specular = Color(0x24FFFFFF),
-    textPrimary = Color(0xFFF4F8FC), textSecondary = Color(0xFF9BB0C6), textMuted = Color(0xFF6C8198),
-    green = Color(0xFF22C55E), greenLip = Color(0xFF15803D), greenSoft = Color(0x2622C55E), greenInk = Color(0xFF032210),
-    cyan = Color(0xFF38BDF8), cyanLip = Color(0xFF0284C7), cyanSoft = Color(0x2638BDF8), cyanInk = Color(0xFF041F30),
-    amber = Color(0xFFF59E0B), amberLip = Color(0xFFB45309), amberSoft = Color(0x29F59E0B), amberInk = Color(0xFF381802),
-    violet = Color(0xFFA78BFA), violetBtn = Color(0xFF8B5CF6), violetLip = Color(0xFF6D28D9),
-    violetSoft = Color(0x2E8B5CF6), violetInk = Color(0xFFFFFFFF),
-    rose = Color(0xFFFB7185), roseBtn = Color(0xFFF43F5E), roseLip = Color(0xFFBE123C),
-    roseSoft = Color(0x29F43F5E), roseInk = Color(0xFFFFFFFF),
-    keySurface = Color(0xDB1C2735), keyLip = Color(0xFF090E14), keyBorder = Color(0x21FFFFFF),
-    toastBg = Color(0xEB141D29), toastText = Color(0xFFF4F8FC), ambientOpacity = 0.24f
+    canvas = TactileDarkTokens.BgCanvas, card = TactileDarkTokens.SurfaceCard, cardSolid = TactileDarkTokens.SurfaceCard,
+    elevated = TactileDarkTokens.SurfaceElevated, glassDock = TactileDarkTokens.BgCanvas, glassBar = TactileDarkTokens.BgCanvas,
+    border = TactileDarkTokens.BorderSubtle, borderStrong = TactileDarkTokens.BorderSubtle, specular = Color.Transparent,
+    textPrimary = TactileDarkTokens.TextPrimary, textSecondary = TactileDarkTokens.TextSecondary, textMuted = TactileDarkTokens.DisabledText,
+    green = TactileDarkTokens.PrimaryGreen, greenLip = TactileDarkTokens.PrimaryGreenLip, greenSoft = TactileDarkTokens.CorrectTileSurface, greenInk = TactileDarkTokens.OnPrimaryGreen,
+    cyan = TactileDarkTokens.AccentBlue, cyanLip = TactileDarkTokens.AccentBlueLip, cyanSoft = TactileDarkTokens.SelectedTileSurface, cyanInk = TactileDarkTokens.OnAccentBlue,
+    amber = TactileDarkTokens.AccentGold, amberLip = TactileDarkTokens.AccentGoldLip, amberSoft = Color(0xFF33290A), amberInk = TactileDarkTokens.OnAccentGold,
+    violet = TactileDarkTokens.AccentPurple, violetBtn = TactileDarkTokens.AccentPurple, violetLip = TactileDarkTokens.AccentPurpleLip,
+    violetSoft = Color(0xFF2E1E3F), violetInk = TactileDarkTokens.OnAccentPurple,
+    rose = TactileDarkTokens.DangerRed, roseBtn = TactileDarkTokens.DangerRed, roseLip = TactileDarkTokens.DangerRedLip,
+    roseSoft = TactileDarkTokens.WrongTileSurface, roseInk = TactileDarkTokens.OnDangerRed,
+    keySurface = TactileDarkTokens.SurfaceCard, keyLip = TactileDarkTokens.BorderSubtle, keyBorder = TactileDarkTokens.BorderSubtle,
+    toastBg = TactileDarkTokens.SurfaceCard, toastText = TactileDarkTokens.TextPrimary, ambientOpacity = 0f
 )
 
 val LightLiquidGlassPalette = LiquidGlassPalette(
-    canvas = Color(0xFFF2F5F9), card = Color(0xDBFFFFFF), cardSolid = Color(0xFFFFFFFF),
-    elevated = Color(0xE0EBF0F7), glassDock = Color(0xE8FFFFFF), glassBar = Color(0xE6F2F5F9),
-    border = Color(0x140F172A), borderStrong = Color(0x240F172A), specular = Color(0xF2FFFFFF),
-    textPrimary = Color(0xFF0F172A), textSecondary = Color(0xFF475569), textMuted = Color(0xFF64748B),
-    green = Color(0xFF22C55E), greenLip = Color(0xFF15803D), greenSoft = Color(0x2122C55E), greenInk = Color(0xFF032210),
-    cyan = Color(0xFF0284C7), cyanLip = Color(0xFF0369A1), cyanSoft = Color(0x1C0284C7), cyanInk = Color(0xFFFFFFFF),
-    amber = Color(0xFFD97706), amberLip = Color(0xFF92400E), amberSoft = Color(0x21D97706), amberInk = Color(0xFFFFFFFF),
-    violet = Color(0xFF7C3AED), violetBtn = Color(0xFF7C3AED), violetLip = Color(0xFF5B21B6),
-    violetSoft = Color(0x1C7C3AED), violetInk = Color(0xFFFFFFFF),
-    rose = Color(0xFFE11D48), roseBtn = Color(0xFFE11D48), roseLip = Color(0xFF9F1239),
-    roseSoft = Color(0x1CE11D48), roseInk = Color(0xFFFFFFFF),
-    keySurface = Color(0xF2FFFFFF), keyLip = Color(0xFFCBD5E1), keyBorder = Color(0x1C0F172A),
-    toastBg = Color(0xEB0F172A), toastText = Color(0xFFFFFFFF), ambientOpacity = 0.14f
+    canvas = TactileLightPalette.bgCanvas, card = TactileLightPalette.surfaceCard, cardSolid = TactileLightPalette.surfaceCard,
+    elevated = TactileLightPalette.surfaceElevated, glassDock = TactileLightPalette.surfaceCard, glassBar = TactileLightPalette.bgCanvas,
+    border = TactileLightPalette.borderSubtle, borderStrong = TactileLightPalette.borderSubtle, specular = Color.Transparent,
+    textPrimary = TactileLightPalette.textPrimary, textSecondary = TactileLightPalette.textSecondary, textMuted = TactileLightPalette.disabledText,
+    green = TactileLightPalette.primaryGreen, greenLip = TactileLightPalette.primaryGreenLip, greenSoft = TactileLightPalette.correctTileSurface, greenInk = TactileLightPalette.onPrimaryGreen,
+    cyan = TactileLightPalette.accentBlue, cyanLip = TactileLightPalette.accentBlueLip, cyanSoft = TactileLightPalette.selectedTileSurface, cyanInk = TactileLightPalette.onAccentBlue,
+    amber = TactileLightPalette.accentGold, amberLip = TactileLightPalette.accentGoldLip, amberSoft = Color(0xFFFFF4CC), amberInk = TactileLightPalette.onAccentGold,
+    violet = TactileLightPalette.accentPurple, violetBtn = TactileLightPalette.accentPurple, violetLip = TactileLightPalette.accentPurpleLip,
+    violetSoft = Color(0xFFF2E6FF), violetInk = TactileLightPalette.onAccentPurple,
+    rose = TactileLightPalette.dangerRed, roseBtn = TactileLightPalette.dangerRed, roseLip = TactileLightPalette.dangerRedLip,
+    roseSoft = TactileLightPalette.wrongTileSurface, roseInk = TactileLightPalette.onDangerRed,
+    keySurface = TactileLightPalette.surfaceCard, keyLip = TactileLightPalette.borderSubtle, keyBorder = TactileLightPalette.borderSubtle,
+    toastBg = TactileLightPalette.textPrimary, toastText = TactileLightPalette.surfaceCard, ambientOpacity = 0f
 )
 
 val LocalLiquidGlassPalette = staticCompositionLocalOf { DarkLiquidGlassPalette }
@@ -766,9 +794,27 @@ fun TechEnglishTheme(
         else -> true
     }
 
+    val tactilePalette = remember(themeMode, systemDark) {
+        resolveTactilePalette(themeMode = themeMode, systemDark = systemDark)
+    }
+
     val colorScheme = when {
         !themeMode.isIdePreset && dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            val baseDynamic = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            baseDynamic.copy(
+                background = tactilePalette.bgCanvas,
+                onBackground = tactilePalette.textPrimary,
+                surface = tactilePalette.surfaceCard,
+                onSurface = tactilePalette.textPrimary,
+                surfaceContainerLowest = if (darkTheme) tactilePalette.codeSurface else tactilePalette.surfaceCard,
+                surfaceContainerLow = tactilePalette.surfaceCard,
+                surfaceContainer = tactilePalette.surfaceCard,
+                surfaceContainerHigh = tactilePalette.surfaceElevated,
+                outline = tactilePalette.borderSubtle,
+                outlineVariant = tactilePalette.borderSubtle,
+                inverseSurface = tactilePalette.surfaceElevated,
+                inverseOnSurface = tactilePalette.textPrimary
+            )
         }
         else -> resolveColorSchemeForMode(themeMode, systemDark)
     }
@@ -814,6 +860,7 @@ fun TechEnglishTheme(
 
     CompositionLocalProvider(
         LocalTechInteractionConfig provides interactionConfig,
+        LocalTactilePalette provides tactilePalette,
         LocalLiquidGlassPalette provides glassPalette
     ) {
         MaterialTheme(

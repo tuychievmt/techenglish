@@ -40,7 +40,10 @@ enum class SyncEventType(val canonicalXp: Int, val maxDurationMs: Long = 3_600_0
     CODE_BREAKDOWN(canonicalXp = 10),
     TIME_ATTACK_COMPLETE(canonicalXp = 25),
     CUSTOM_WORD_UPSERT(canonicalXp = 0),
-    FAVORITE_TOGGLE(canonicalXp = 0);
+    FAVORITE_TOGGLE(canonicalXp = 0),
+    LESSON_NODE_COMPLETED(canonicalXp = 20),
+    DAILY_QUEST_CLAIMED(canonicalXp = 0),
+    TRACK_CHANGED(canonicalXp = 0);
 
     companion object {
         fun fromRaw(raw: String): SyncEventType =
@@ -177,7 +180,7 @@ enum class LeaderboardTab(val labelRu: String, val apiKey: String) {
     WEEKLY("Неделя", "weekly"),
     LEAGUE("Лига", "league"),
     FRIENDS("Друзья", "friends"),
-    TECH_STACK("Стек", "tech_stack");
+    TECH_STACK("Стрик", "tech_stack");
 
     companion object {
         fun fromRaw(raw: String): LeaderboardTab =

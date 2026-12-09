@@ -1,8 +1,9 @@
 package com.techenglish.app.feature.programming
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.BorderStroke
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileCardTone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,32 +28,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Forum
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,17 +52,23 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.CodeSyntaxHighlighter
-import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.CodeTextStyle
 import com.techenglish.app.core.designsystem.EmptyStateView
+import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.ensureAccessibleAccent
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -91,32 +88,26 @@ fun CodeBreakdownScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = rememberTechHaptics()
+    val palette = TactileTheme.palette
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
     }
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    val title = state.snippet?.let {
-                        "${state.language?.name ?: ""} • ${it.taskTitleEn}"
-                    } ?: "Разбор кода"
-                    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            val title = state.snippet?.let {
+                "${state.language?.name ?: ""} • ${it.taskTitleEn}"
+            } ?: "Разбор кода"
+            TactileTopBar(
+                title = title,
+                onBack = onBack,
                 actions = {
                     state.snippet?.let { s ->
-                        IconButton(onClick = { onOpenComments(s.id, s.taskTitleEn) }) {
-                            Icon(Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники")
-                        }
+                        TactileIconButton(icon = Icons.Rounded.Forum, contentDescription = "Комментарии и мнемоники", onClick = { onOpenComments(s.id, s.taskTitleEn) })
                     }
                 }
             )
@@ -134,53 +125,48 @@ fun CodeBreakdownScreen(
         }
 
         val isDark = LocalTechInteractionConfig.current.isDarkTheme
-        val surfaceBg = MaterialTheme.colorScheme.surface
-        val langAccent = remember(language.accentColorHex, surfaceBg) {
-            ensureAccessibleAccent(parseHexColor(language.accentColorHex), surfaceBg)
+        val langAccent = remember(language.accentColorHex, palette.surfaceCard) {
+            ensureAccessibleAccent(parseHexColor(language.accentColorHex), palette.surfaceCard)
         }
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = state.showRussian,
-                        onClick = { viewModel.setShowRussian(true) },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Пояснения RU") }
-                    SegmentedButton(
-                        selected = !state.showRussian,
-                        onClick = { viewModel.setShowRussian(false) },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Explanations EN") }
-                }
+                TactileSegmentedControl(
+                    options = listOf("Пояснения RU", "Explanations EN"),
+                    selectedIndex = if (state.showRussian) 0 else 1,
+                    onSelect = { idx -> viewModel.setShowRussian(idx == 0) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatusBadge(
                         text = language.name,
-                        containerColor = langAccent.copy(alpha = 0.16f),
+                        containerColor = palette.surfaceElevated,
                         contentColor = langAccent
                     )
-                    StatusBadge(text = snippet.taskKey)
+                    StatusBadge(
+                        text = snippet.taskKey,
+                        containerColor = palette.surfaceElevated,
+                        contentColor = palette.textSecondary
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (state.showRussian) snippet.explanationRu else snippet.explanationEn,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textPrimary
                 )
             }
 
-            // Syntax-highlighted interactive code block with line numbers & horizontal scrolling
             item {
                 InteractiveCodeBlock(
                     code = snippet.code,
@@ -196,31 +182,27 @@ fun CodeBreakdownScreen(
                 )
             }
 
-            // Interactive Keywords Bar
             if (snippet.keywords.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "Интерактивные ключевые слова (нажмите для разбора и добавления в словарь):",
-                            style = MaterialTheme.typography.labelLarge
+                            "Интерактивные ключевые слова (нажмите для разбора):",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.textPrimary
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             snippet.keywords.forEach { kw ->
-                                AssistChip(
+                                TactileChip(
+                                    label = kw.keyword,
+                                    selected = false,
                                     onClick = {
                                         haptics.onWordTap()
                                         viewModel.openKeyword(kw.keyword)
                                     },
-                                    label = {
-                                        Text(
-                                            kw.keyword,
-                                            style = MonoTagTextStyle,
-                                            color = langAccent
-                                        )
-                                    }
+                                    useMonoStyle = true
                                 )
                             }
                         }
@@ -228,75 +210,58 @@ fun CodeBreakdownScreen(
                 }
             }
 
-            // Line-by-line bilingual breakdown
             item {
-                Text("Построчный разбор", style = MaterialTheme.typography.titleMedium)
+                Text("Построчный разбор", style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
             }
 
             items(snippet.lineExplanations, key = { it.line }) { lineExpl ->
                 val isSelected = state.selectedLine == lineExpl.line
-                OutlinedCard(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { viewModel.selectLine(lineExpl.line) },
-                    border = BorderStroke(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant
-                    )
+                TactileCard(
+                    tone = if (isSelected) TactileCardTone.Selected else TactileCardTone.Neutral,
+                    onClick = { viewModel.selectLine(lineExpl.line) },
+                    contentPadding = PaddingValues(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) palette.accentBlue else palette.surfaceElevated)
+                                .padding(horizontal = 6.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = "L${lineExpl.line}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                color = if (isSelected) palette.onAccentBlue else palette.textSecondary
                             )
                         }
                         Spacer(Modifier.width(10.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = lineExpl.en,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = lineExpl.ru,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Text(lineExpl.en, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = palette.textPrimary)
+                            Text(lineExpl.ru, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         }
                     }
                 }
             }
 
             item {
-                Button(
+                Chunky3DButton(
+                    text = if (state.isLoggedCompleted) "Разбор завершён (+10 XP)" else "Отметить разбор изученным (+10 XP)",
                     onClick = viewModel::markBreakdownStudied,
+                    leadingIcon = Icons.Rounded.CheckCircle,
                     enabled = !state.isLoggedCompleted,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.CheckCircle, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.isLoggedCompleted) "Разбор завершён (+10 XP)" else "Отметить разбор изученным (+10 XP)")
-                }
+                )
             }
         }
     }
 
-    // Keyword Popup BottomSheet
     state.selectedKeyword?.let { kw ->
-        ModalBottomSheet(onDismissRequest = viewModel::dismissKeyword) {
+        ModalBottomSheet(
+            onDismissRequest = viewModel::dismissKeyword,
+            containerColor = palette.bgCanvas
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -313,39 +278,30 @@ fun CodeBreakdownScreen(
                         text = kw.keyword,
                         style = MaterialTheme.typography.headlineSmall,
                         fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.primary
+                        color = palette.accentBlue
                     )
-                    IconButton(onClick = { viewModel.speak(kw.keyword) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить")
-                    }
+                    TactileSpeakButton(onClick = { viewModel.speak(kw.keyword) }, contentDescription = "Озвучить")
                 }
-                Text(kw.ru, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                Text(kw.en, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(kw.ru, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = palette.textPrimary)
+                Text(kw.en, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
                 if (kw.example.isNotBlank()) {
-                    Surface(
-                        shape = MaterialTheme.shapes.small,
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                    TactileCard(
+                        tone = TactileCardTone.Code,
+                        contentPadding = PaddingValues(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            text = kw.example,
-                            style = CodeTextStyle,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp)
-                        )
+                        Text(text = kw.example, style = CodeTextStyle, color = TechColors.TerminalBodyFg)
                     }
                 }
-                Button(
+                Chunky3DButton(
+                    text = "Добавить термин в словарь SRS",
                     onClick = {
                         viewModel.addKeywordToVocabulary(kw)
                         viewModel.dismissKeyword()
                     },
+                    leadingIcon = Icons.Rounded.BookmarkAdd,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.BookmarkAdd, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Добавить термин в словарь SRS")
-                }
+                )
             }
         }
     }
@@ -366,14 +322,14 @@ fun InteractiveCodeBlock(
     val bgColor = if (isDark) TechColors.CodeBgDark else TechColors.CodeBgLight
     val gutterColor = if (isDark) TechColors.CodeGutterDark else TechColors.CodeGutterLight
     val borderColor = if (isDark) TechColors.CodeBorderDark else TechColors.CodeBorderLight
-    val highlightRowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+    val highlightRowColor = TactileTheme.palette.accentBlue.copy(alpha = 0.14f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(16.dp))
             .background(bgColor)
-            .border(1.dp, borderColor, MaterialTheme.shapes.medium)
+            .border(TactileContract.BorderWidth, borderColor, RoundedCornerShape(16.dp))
     ) {
         Row(
             modifier = Modifier
@@ -407,7 +363,7 @@ fun InteractiveCodeBlock(
                             Text(
                                 text = lineNum.toString(),
                                 style = CodeTextStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                                color = TactileTheme.palette.textSecondary
                             )
                         }
                         Spacer(Modifier.width(10.dp))
@@ -424,11 +380,7 @@ fun InteractiveCodeBlock(
                                         start = pos,
                                         end = pos
                                     ).firstOrNull()
-                                    if (kwHit != null) {
-                                        latestOnKeywordClick(kwHit.item)
-                                    } else {
-                                        latestOnLineClick(lineNum)
-                                    }
+                                    if (kwHit != null) latestOnKeywordClick(kwHit.item) else latestOnLineClick(lineNum)
                                 }
                             }
                         )
@@ -438,4 +390,3 @@ fun InteractiveCodeBlock(
         }
     }
 }
-

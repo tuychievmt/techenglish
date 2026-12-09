@@ -36,8 +36,10 @@ import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.PartOfSpeechBadge
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileChip
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermTitleTextStyle
+import com.techenglish.app.core.designsystem.localizeDifficultyRu
 import com.techenglish.domain.model.AcademicDomainSummary
 import com.techenglish.domain.model.AcademicSearchFilter
 import com.techenglish.domain.model.AcademicStudyFilter
@@ -87,7 +89,7 @@ internal fun AcademicTermRowCard(
                     Text(
                         text = term.term,
                         style = TermTitleTextStyle,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
@@ -183,7 +185,7 @@ internal fun AcademicDetailSourcesCard(detail: AcademicTermDetail) {
                 )
             }
             Text(
-                "Статус проверки: ${term.verificationStatus} • SM-2 повторений: ${term.repetitions} (EF ${"%.2f".format(term.easeFactor)})",
+                "Статус проверки: ${verificationStatusRu(term.verificationStatus)} • SM-2 повторений: ${term.repetitions} (EF ${"%.2f".format(term.easeFactor)})",
                 style = MonoTagTextStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -230,10 +232,10 @@ internal fun AcademicAdvancedFiltersCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(difficulties, key = { it }) { diff ->
-                    FilterChip(
+                    TactileChip(
+                        label = localizeDifficultyRu(diff),
                         selected = filter.difficulty == diff,
-                        onClick = { onSelectDifficulty(diff) },
-                        label = { Text(diff, maxLines = 1, softWrap = false) }
+                        onClick = { onSelectDifficulty(diff) }
                     )
                 }
             }
@@ -245,17 +247,19 @@ internal fun AcademicAdvancedFiltersCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(cefrLevels, key = { it }) { cefr ->
-                    FilterChip(
+                    TactileChip(
+                        label = cefr,
                         selected = filter.cefr == cefr,
                         onClick = { onSelectCefr(cefr) },
-                        label = { Text(cefr, style = MonoTagTextStyle, maxLines = 1, softWrap = false) }
+                        useMonoStyle = true
                     )
                 }
                 items(partsOfSpeech, key = { it }) { pos ->
-                    FilterChip(
+                    TactileChip(
+                        label = pos,
                         selected = filter.partOfSpeech == pos,
                         onClick = { onSelectPartOfSpeech(pos) },
-                        label = { Text(pos, style = MonoTagTextStyle, maxLines = 1, softWrap = false) }
+                        useMonoStyle = true
                     )
                 }
             }
@@ -264,13 +268,13 @@ internal fun AcademicAdvancedFiltersCard(
             FlowRow(
                 modifier = Modifier.padding(horizontal = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 AcademicStudyFilter.entries.forEach { sf ->
-                    FilterChip(
+                    TactileChip(
+                        label = sf.labelRu,
                         selected = filter.studyFilter == sf,
-                        onClick = { onSelectStudyFilter(sf) },
-                        label = { Text(sf.labelRu, maxLines = 1, softWrap = false) }
+                        onClick = { onSelectStudyFilter(sf) }
                     )
                 }
             }
@@ -283,14 +287,21 @@ internal fun AcademicAdvancedFiltersCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(domains, key = { it.domain }) { dom ->
-                        FilterChip(
+                        TactileChip(
+                            label = "${dom.domain} (${dom.termCount})",
                             selected = filter.domain == dom.domain,
-                            onClick = { onSelectDomain(dom.domain) },
-                            label = { Text("${dom.domain} (${dom.termCount})", maxLines = 1, softWrap = false) }
+                            onClick = { onSelectDomain(dom.domain) }
                         )
                     }
                 }
             }
         }
     }
+}
+
+internal fun verificationStatusRu(status: String): String = when (status.trim().lowercase()) {
+    "verified" -> "подтверждён"
+    "pending", "unverified" -> "на проверке"
+    "rejected" -> "отклонён"
+    else -> status
 }

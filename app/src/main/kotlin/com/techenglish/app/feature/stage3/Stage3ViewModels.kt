@@ -17,8 +17,6 @@ import com.techenglish.app.core.database.entity.LeaderboardCacheEntity
 import com.techenglish.app.core.database.entity.LocalAccountLinkEntity
 import com.techenglish.app.core.database.entity.OtaContentMetaEntity
 import com.techenglish.app.core.database.entity.UserProfileCacheEntity
-import com.techenglish.app.core.network.LoginBodyDto
-import com.techenglish.app.core.network.RegisterBodyDto
 import com.techenglish.app.core.network.SyncBatchBodyDto
 import com.techenglish.app.core.network.SyncEventBodyDto
 import com.techenglish.app.core.network.TechEnglishApiClient
@@ -62,7 +60,7 @@ import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
- * Single profile state behind [com.techenglish.app.core.designsystem.ProfileAvatarButton] on all 5 tabs:
+ * Single profile state behind [com.techenglish.app.core.designsystem.TactileAvatarBadge] on all 5 tabs:
  * displayName from settings, then the cloud username, then the guest letter.
  */
 @HiltViewModel
@@ -81,6 +79,69 @@ class ProfileAvatarViewModel @Inject constructor(
     }
         .catch { emit(GUEST_AVATAR_INITIAL) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, GUEST_AVATAR_INITIAL)
+}
+
+// =========================================================================
+// 0. Guest → cloud account progress transfer (ФТ-9.1, TechEnglish 4.0 deferred OAuth)
+// =========================================================================
+
+/** [queuedForBackgroundSync]: the link could not run now, the events stay PENDING in `sync_queue`. */
+data class GuestProgressTransferResult(
+    val transferredEvents: Int,
+    val awardedXp: Int,
+    val queuedForBackgroundSync: Boolean,
+    val messageRu: String
+)
+
+/**
+ * Moves everything a guest earned offline (the lesson-first onboarding lesson, XP, streak, SM-2) into the
+ * freshly signed-in cloud account: sends the pending `sync_queue` outbox to `/v1/auth/guest/link`, retrying
+ * while Render + Neon wake up (502/503/504, «Пробуждаем сервер…»). When the link cannot run now, nothing is
+ * lost: the events stay PENDING and the background sync delivers them.
+ */
+class GuestProgressTransfer @Inject constructor(
+    private val tokenStore: AndroidKeystoreTokenStore,
+    private val syncQueueDao: SyncQueueDao,
+    private val socialCacheDao: SocialCacheDao,
+    private val apiClient: TechEnglishApiClient,
+    private val cloudSyncEngine: CloudSyncEngine
+) {
+
+    suspend fun transfer(nowMillis: Long = System.currentTimeMillis()): GuestProgressTransferResult {
+        val session = tokenStore.sessionFlow.first()
+        if (session.isGuest) {
+            return GuestProgressTransferResult(0, 0, true, "Сначала войдите в аккаунт, чтобы перенести прогресс.")
+        }
+        if (!apiClient.isNetworkAvailable()) {
+            cloudSyncEngine.scheduleBackgroundSync()
+            return GuestProgressTransferResult(0, 0, true, "Офлайн-режим: прогресс перенесётся при появлении сети.")
+        }
+        return try {
+            val pending = syncQueueDao.getPendingSyncEventsBatch(limit = LINK_BATCH_LIMIT)
+            val batch = SyncBatchBodyDto(
+                events = pending.map { row ->
+                    val type = SyncEventType.fromRaw(row.eventType)
+                    SyncEventBodyDto(row.eventId, type.name, type.canonicalXp, row.createdAt, payloadJson = row.payloadJson)
+                }
+            )
+            val res = apiClient.withServerWakeRetry { apiClient.linkGuestProgress(batch) }
+            val doneIds = (res.acceptedEventIds + res.duplicateEventIds).distinct()
+            if (doneIds.isNotEmpty()) syncQueueDao.markSynced(doneIds)
+            socialCacheDao.upsertAccountLink(LocalAccountLinkEntity("guest_local", session.userId, session.provider.name, nowMillis))
+            cloudSyncEngine.scheduleBackgroundSync()
+            GuestProgressTransferResult(doneIds.size, res.awardedXp, false, "Гостевой прогресс объединён (+${res.awardedXp} XP на сервере).")
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
+        } catch (err: Exception) {
+            cloudSyncEngine.scheduleBackgroundSync()
+            val reason = err.toUserMessageRu()
+            GuestProgressTransferResult(0, 0, true, "Не удалось объединить гостевой прогресс: $reason. Он сохранён и синхронизируется позже.")
+        }
+    }
+
+    companion object {
+        const val LINK_BATCH_LIMIT: Int = 100
+    }
 }
 
 // =========================================================================
@@ -111,7 +172,6 @@ class CloudAccountSyncViewModel @Inject constructor(
     private val cloudSyncEngine: CloudSyncEngine,
     private val settingsRepository: SettingsRepository,
     private val updateSettings: UpdateSettingsUseCase,
-    private val validateSocialActions: ValidateSocialActionsUseCase,
     private val oauthCallbackHandler: OAuthCallbackHandler
 ) : ViewModel() {
 
@@ -176,86 +236,6 @@ class CloudAccountSyncViewModel @Inject constructor(
         val failedCount: Int
     )
 
-    fun registerWithEmail(email: String, password: String, username: String, displayName: String) {
-        viewModelScope.launch {
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Нет подключения к сети. Продолжайте в гостевом офлайн-режиме.")
-                return@launch
-            }
-            val cleanUsername = validateSocialActions.validateUsername(username).getOrElse {
-                _events.emit(it.message ?: "Некорректный @username")
-                return@launch
-            }
-            if (password.length < 8) {
-                _events.emit("Пароль должен содержать минимум 8 символов.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            runCatching {
-                val res = apiClient.register(
-                    RegisterBodyDto(
-                        email = email.trim(),
-                        password = password,
-                        username = cleanUsername,
-                        displayName = displayName.trim().ifEmpty { cleanUsername },
-                        ageConfirmed16Plus = true
-                    )
-                )
-                tokenStore.saveTokensAndSession(
-                    accessToken = res.accessToken,
-                    refreshToken = res.refreshToken,
-                    userId = res.userId,
-                    username = res.username,
-                    email = email.trim(),
-                    provider = AuthProvider.EMAIL
-                )
-                socialCacheDao.upsertProfile(
-                    UserProfileCacheEntity(
-                        userId = res.userId,
-                        username = res.username,
-                        displayName = displayName.trim().ifEmpty { res.username },
-                        updatedAt = System.currentTimeMillis()
-                    )
-                )
-                cloudSyncEngine.scheduleBackgroundSync()
-                val summary = cloudSyncEngine.runFullSyncNow()
-                failedSyncEventsFlow.value = summary.failedEventsCount
-                _events.emit("Аккаунт @${res.username} создан. ${summary.messageRu}")
-            }.onFailure { err ->
-                _events.emit("Ошибка регистрации: ${err.toUserMessageRu()}")
-            }
-            isBusyFlow.value = false
-        }
-    }
-
-    fun loginWithEmail(email: String, password: String) {
-        viewModelScope.launch {
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: вход недоступен без сети.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            runCatching {
-                val res = apiClient.login(LoginBodyDto(email = email.trim(), password = password))
-                tokenStore.saveTokensAndSession(
-                    accessToken = res.accessToken,
-                    refreshToken = res.refreshToken,
-                    userId = res.userId,
-                    username = res.username,
-                    email = email.trim(),
-                    provider = AuthProvider.fromRaw(res.provider)
-                )
-                cloudSyncEngine.scheduleBackgroundSync()
-                val summary = cloudSyncEngine.runFullSyncNow()
-                failedSyncEventsFlow.value = summary.failedEventsCount
-                _events.emit("Выполнен вход как @${res.username}. ${summary.messageRu}")
-            }.onFailure { err ->
-                _events.emit("Ошибка входа: ${err.toUserMessageRu()}")
-            }
-            isBusyFlow.value = false
-        }
-    }
-
     /**
      * Prepares a server-side OAuth 2.0 Custom Tabs flow (SP1-03b / BUG-04):
      * persists random `client_state` in DataStore and launches Custom Tabs to `/v1/auth/oauth/{provider}/authorize`.
@@ -268,53 +248,6 @@ class CloudAccountSyncViewModel @Inject constructor(
             }
             val uri = oauthCallbackHandler.prepareAuthorizeUrl(provider)
             oauthCallbackHandler.launchCustomTab(context, uri)
-        }
-    }
-
-    fun linkGuestAccount() {
-        viewModelScope.launch {
-            val session = uiState.value.session
-            if (session.isGuest) {
-                _events.emit("Сначала войдите или зарегистрируйтесь, чтобы привязать гостевой прогресс.")
-                return@launch
-            }
-            if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: привязка выполнится при появлении сети.")
-                return@launch
-            }
-            isBusyFlow.value = true
-            runCatching {
-                val pending = syncQueueDao.getPendingSyncEventsBatch(limit = 100)
-                val batch = SyncBatchBodyDto(
-                    events = pending.map { row ->
-                        val type = SyncEventType.fromRaw(row.eventType)
-                        SyncEventBodyDto(
-                            eventId = row.eventId,
-                            eventType = type.name,
-                            clientReportedXp = type.canonicalXp,
-                            clientTimestampMs = row.createdAt,
-                            payloadJson = row.payloadJson
-                        )
-                    }
-                )
-                val res = apiClient.linkGuestProgress(batch)
-                val doneIds = (res.acceptedEventIds + res.duplicateEventIds).distinct()
-                if (doneIds.isNotEmpty()) {
-                    syncQueueDao.markSynced(doneIds)
-                }
-                socialCacheDao.upsertAccountLink(
-                    LocalAccountLinkEntity(
-                        localUserId = "guest_local",
-                        remoteUserId = session.userId,
-                        provider = session.provider.name,
-                        linkedAt = System.currentTimeMillis()
-                    )
-                )
-                _events.emit("Гостевой прогресс объединён (+${res.awardedXp} XP на сервере).")
-            }.onFailure { err ->
-                _events.emit("Не удалось объединить гостевой прогресс: ${err.toUserMessageRu()}")
-            }
-            isBusyFlow.value = false
         }
     }
 
@@ -339,33 +272,22 @@ class CloudAccountSyncViewModel @Inject constructor(
     fun checkOtaPacks() {
         viewModelScope.launch {
             if (!apiClient.isNetworkAvailable()) {
-                _events.emit("Офлайн-режим: проверка OTA-пакетов требует интернет.")
+                _events.emit("Нет подключения к сети. Проверьте обновления позже.")
                 return@launch
             }
             isBusyFlow.value = true
             try {
                 val applied = cloudSyncEngine.syncOtaContentPacks()
                 _events.emit(
-                    if (applied > 0) "Установлено новых OTA-пакетов: $applied (SHA-256 подтверждён)."
-                    else "База контента актуальна, новых OTA-пакетов нет."
+                    if (applied > 0) "Загружено обновлений контента: $applied."
+                    else "Словарь и статьи актуальны."
                 )
             } catch (ce: kotlinx.coroutines.CancellationException) {
                 throw ce
             } catch (err: Exception) {
-                _events.emit("Ошибка загрузки OTA: ${err.toUserMessageRu()}")
+                _events.emit("Не удалось загрузить обновления: ${err.toUserMessageRu()}")
             } finally {
                 isBusyFlow.value = false
-            }
-        }
-    }
-
-    fun updateApiBaseUrl(url: String) {
-        viewModelScope.launch {
-            val updated = tokenStore.setApiBaseUrl(url)
-            if (updated) {
-                _events.emit("Адрес сервера синхронизации обновлён.")
-            } else {
-                _events.emit("Не удалось обновить адрес: требуется корректный HTTPS (или локальный адрес в debug).")
             }
         }
     }
@@ -558,7 +480,7 @@ class DeveloperCardViewModel @Inject constructor(
                 return@launch
             }
             if (!validateSocialActions.isAvatarAllowed(avatarKey)) {
-                _events.emit("Errata E2: разрешены только встроенные пресеты или верифицированный OAuth-аватар.")
+                _events.emit("Разрешены только встроенные пресеты или верифицированный OAuth-аватар.")
                 return@launch
             }
             val current = uiState.value
@@ -710,7 +632,8 @@ data class FriendsAndFeedUiState(
     val friends: ImmutableList<FriendsCacheEntity> = persistentListOf(),
     val feed: ImmutableList<ActivityFeedCacheEntity> = persistentListOf(),
     val allowFriendPings: Boolean = true,
-    val currentUsername: String = "guest_dev",
+    val currentUsername: String = "",
+    val isGuest: Boolean = true,
     val isOffline: Boolean = false,
     val isBusy: Boolean = false
 )
@@ -737,11 +660,13 @@ class FriendsAndFeedViewModel @Inject constructor(
         tokenStore.sessionFlow,
         isBusyFlow
     ) { friends, feed, settings, session, busy ->
+        val guest = session.isGuest || session.username.isBlank() || session.username == "guest_dev"
         FriendsAndFeedUiState(
             friends = friends.toImmutableList(),
             feed = feed.toImmutableList(),
             allowFriendPings = settings.allowFriendPings,
-            currentUsername = session.username,
+            currentUsername = if (guest) "" else session.username,
+            isGuest = guest,
             isOffline = !apiClient.isNetworkAvailable(),
             isBusy = busy
         )
@@ -780,7 +705,7 @@ class FriendsAndFeedViewModel @Inject constructor(
                 val msg = if (!friend.acceptsPings) {
                     "@${friend.username} отключил напоминания от друзей."
                 } else {
-                    "Лимит ФТ-12.3: пнуть @${friend.username} можно не чаще 1 раза в 24 часа."
+                    "Напомнить @${friend.username} можно не чаще 1 раза в 24 часа."
                 }
                 _events.emit(msg)
                 return@launch

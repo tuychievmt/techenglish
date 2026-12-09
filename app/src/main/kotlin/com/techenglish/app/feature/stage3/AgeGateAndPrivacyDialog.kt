@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
@@ -134,16 +134,12 @@ fun AgeGate16PlusScreen(
             }
 
             Spacer(Modifier.height(14.dp))
-            Button(
+            Chunky3DButton(
+                text = "Продолжить в гостевом режиме (16+)",
                 onClick = onConfirm16Plus,
                 enabled = checked16Plus,
-                shape = RoundedCornerShape(50),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                Text("Продолжить в гостевом режиме (16+)")
-            }
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 
@@ -172,7 +168,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "4. Голосовые записи (Errata E5 / DEC-13): диктовка произношения и AI-интервью обрабатывается локально (0 дней хранения). Голосовые ответы в Peer Review Arena (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL) и полностью удаляются при удалении аккаунта.",
+                    text = "4. Голосовые записи: диктовка произношения и AI-интервью обрабатываются локально (не сохраняются на сервере). Голосовые ответы в Peer Review Arena (≤ 20 с) хранятся не более 30 дней и полностью удаляются при удалении аккаунта.",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
@@ -182,7 +178,10 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Понятно") }
+            Chunky3DButton(
+                text = "Понятно",
+                onClick = onDismiss
+            )
         }
     )
 }

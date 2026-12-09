@@ -107,6 +107,45 @@ class StatisticsAndSettingsUseCasesTest {
     }
 
     @Test
+    fun `v4 lesson step logs drive accuracy, review count, and daily goal while quest rewards are excluded from accuracy`() = runTest {
+        val now = millisFor(0, 15)
+        val logs = (1..8).map { idx ->
+            StudyLog(
+                id = idx,
+                wordId = if (idx <= 4) idx else null,
+                actionType = StudyActionType.LESSON,
+                isCorrect = idx <= 6, // 6/8 = 75%
+                xpEarned = if (idx == 1) 30 else 0,
+                timestamp = millisFor(0, 12)
+            )
+        } + listOf(
+            StudyLog(
+                id = 99,
+                actionType = StudyActionType.QUEST_REWARD,
+                isCorrect = true,
+                xpEarned = 20,
+                timestamp = millisFor(0, 13)
+            )
+        )
+        val vocabRepo = FakeVocabularyRepository(emptyList())
+        val docRepo = FakeDocumentationRepository(emptyList())
+        val logRepo = FakeStudyLogRepository(logs)
+        val settingsRepo = FakeSettingsRepository(UserSettings(dailyGoal = 10))
+        val streakUseCase = CalculateStreakUseCase()
+        val xpUseCase = CalculateXpLevelUseCase()
+
+        val daily = GetDailyProgressUseCase(logRepo, vocabRepo, settingsRepo, streakUseCase, xpUseCase)(now, zone).first()
+        assertEquals(8, daily.reviewedCardsToday)
+        assertEquals(0.8f, daily.goalProgressFraction, 0.001f)
+        assertEquals(50, daily.levelProgress.totalXp)
+
+        val stats = GetStatisticsUseCase(logRepo, vocabRepo, docRepo, settingsRepo, streakUseCase, xpUseCase)(now, zone).first()
+        assertEquals(75, stats.accuracyPercent)
+        assertEquals(8, stats.reviewedTotal)
+        assertEquals(8, stats.dailyProgress.reviewedCardsToday)
+    }
+
+    @Test
     fun `updateSettings persists all user preferences including IDE themes haptic and reduceMotion`() = runTest {
         val settingsRepo = FakeSettingsRepository()
         val useCase = UpdateSettingsUseCase(settingsRepo)

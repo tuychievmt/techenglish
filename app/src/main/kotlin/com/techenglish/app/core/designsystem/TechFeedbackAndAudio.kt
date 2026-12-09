@@ -1,5 +1,6 @@
 package com.techenglish.app.core.designsystem
 
+import com.techenglish.app.core.designsystem.TactileActionTone
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
@@ -104,9 +105,11 @@ fun EmptyStateView(
         )
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.height(16.dp))
-            FilledTonalButton(onClick = onAction) {
-                Text(actionLabel)
-            }
+            val palette = TactileTheme.palette
+            Chunky3DButton(
+                text = actionLabel,
+                onClick = onAction
+            )
         }
     }
 }
@@ -144,9 +147,7 @@ fun ErrorStateView(
         )
         if (onRetry != null) {
             Spacer(Modifier.height(16.dp))
-            Button(onClick = onRetry) {
-                Text("Повторить")
-            }
+            Chunky3DButton(text = "Повторить", onClick = onRetry)
         }
     }
 }
@@ -161,25 +162,24 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = confirmLabel,
                 onClick = onConfirm,
-                colors = if (isDestructive) {
-                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                } else {
-                    ButtonDefaults.buttonColors()
-                }
-            ) {
-                Text(confirmLabel)
-            }
+                tone = if (isDestructive) TactileActionTone.Danger else TactileActionTone.Primary
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(dismissLabel)
+                Text(dismissLabel, color = palette.textSecondary)
             }
         }
     )
@@ -227,45 +227,45 @@ fun TtsVoiceStatusBanner(
                     "Офлайн-пакет английского голоса (en-US) не обнаружен. Установите голосовой пакет для работы озвучки без интернета."
                 else -> ""
             }
-            Card(
-                modifier = modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
-                )
+            val palette = TactileTheme.palette
+            TactileCard(
+                tone = TactileCardTone.Error,
+                modifier = modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
-                            contentDescription = "Офлайн-голос отсутствует",
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Офлайн-голос TTS",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
+                        contentDescription = "Офлайн-голос отсутствует",
+                        tint = palette.dangerRed,
+                        modifier = Modifier.size(20.dp)
                     )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(
-                            onClick = { launchInstallIntentSafely(context, installIntentProvider()) }
-                        ) {
-                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Установить голос")
-                        }
-                        TextButton(onClick = onRecheck) {
-                            Text("Проверить снова")
-                        }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Офлайн-голос TTS",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = palette.textPrimary
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textPrimary
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Chunky3DButton(
+                        text = "Установить голос",
+                        onClick = { launchInstallIntentSafely(context, installIntentProvider()) },
+                        leadingIcon = Icons.Rounded.Download,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onRecheck) {
+                        Text("Проверить снова", color = palette.textPrimary)
                     }
                 }
             }
@@ -288,95 +288,69 @@ fun AudioControlBar(
     onSpeedChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    val palette = TactileTheme.palette
+    TactileCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp)
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                FilledTonalIconButton(
+                    onClick = if (playbackState.isPlaying) onPause else onPlay,
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    FilledTonalIconButton(
-                        onClick = if (playbackState.isPlaying) onPause else onPlay,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (playbackState.isPlaying) "Пауза" else "Воспроизвести",
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    IconButton(onClick = onReplay, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.Replay, contentDescription = "Повторить", modifier = Modifier.size(18.dp))
-                    }
-                    IconButton(onClick = onStop, modifier = Modifier.size(34.dp)) {
-                        Icon(Icons.Rounded.Stop, contentDescription = "Стоп", modifier = Modifier.size(18.dp))
-                    }
+                    Icon(
+                        imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (playbackState.isPlaying) "Пауза" else "Воспроизвести",
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf(0.75f to "0.75x", 1.0f to "1x", 1.25f to "1.25x").forEach { (speed, label) ->
-                        val selected = kotlin.math.abs(playbackState.playbackSpeed - speed) < 0.05f
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = if (selected) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                else MaterialTheme.colorScheme.outlineVariant
-                            ),
-                            modifier = Modifier
-                                .widthIn(min = 52.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onSpeedChange(speed) }
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = MonoTagTextStyle,
-                                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-                    }
+                IconButton(onClick = onReplay, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Replay, contentDescription = "Повторить", modifier = Modifier.size(18.dp))
+                }
+                IconButton(onClick = onStop, modifier = Modifier.size(38.dp)) {
+                    Icon(Icons.Rounded.Stop, contentDescription = "Стоп", modifier = Modifier.size(18.dp))
                 }
             }
 
-            if (playbackState.isPlaying || playbackState.progress > 0f) {
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { playbackState.progress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(CircleShape)
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(0.75f to "0.75x", 1.0f to "1x", 1.25f to "1.25x").forEach { (speed, label) ->
+                    val selected = kotlin.math.abs(playbackState.playbackSpeed - speed) < 0.05f
+                    TactileChip(
+                        label = label,
+                        selected = selected,
+                        onClick = { onSpeedChange(speed) },
+                        useMonoStyle = true
+                    )
+                }
             }
+        }
 
-            if (playbackState.errorMessage != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = playbackState.errorMessage,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
+        if (playbackState.isPlaying || playbackState.progress > 0f) {
+            Spacer(Modifier.height(8.dp))
+            LinearProgressIndicator(
+                progress = { playbackState.progress.coerceIn(0f, 1f) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+            )
+        }
+
+        if (playbackState.errorMessage != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = playbackState.errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.dangerRed
+            )
         }
     }
 }

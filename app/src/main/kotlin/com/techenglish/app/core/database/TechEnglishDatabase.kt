@@ -11,6 +11,7 @@ import com.techenglish.app.core.database.dao.CommentsCacheDao
 import com.techenglish.app.core.database.dao.CommunityDecksDao
 import com.techenglish.app.core.database.dao.CustomImportedDocDao
 import com.techenglish.app.core.database.dao.DocArticleDao
+import com.techenglish.app.core.database.dao.LearningPathDao
 import com.techenglish.app.core.database.dao.OtaContentMetaDao
 import com.techenglish.app.core.database.dao.ProgrammingLanguageDao
 import com.techenglish.app.core.database.dao.RoomMessagesCacheDao
@@ -34,10 +35,12 @@ import com.techenglish.app.core.database.entity.CommentCacheEntity
 import com.techenglish.app.core.database.entity.CommunityDeckEntity
 import com.techenglish.app.core.database.entity.CommunityDeckTermEntity
 import com.techenglish.app.core.database.entity.CustomImportedDocEntity
+import com.techenglish.app.core.database.entity.DailyQuestStateEntity
 import com.techenglish.app.core.database.entity.DocArticleEntity
 import com.techenglish.app.core.database.entity.FriendsCacheEntity
 import com.techenglish.app.core.database.entity.LeaderboardCacheEntity
 import com.techenglish.app.core.database.entity.LocalAccountLinkEntity
+import com.techenglish.app.core.database.entity.OnboardingDraftEntity
 import com.techenglish.app.core.database.entity.OtaContentMetaEntity
 import com.techenglish.app.core.database.entity.ProgrammingLanguageEntity
 import com.techenglish.app.core.database.entity.RoomMessageCacheEntity
@@ -48,6 +51,7 @@ import com.techenglish.app.core.database.entity.SubcategoryEntity
 import com.techenglish.app.core.database.entity.SyncQueueEntity
 import com.techenglish.app.core.database.entity.TimeAttackRecordEntity
 import com.techenglish.app.core.database.entity.UserProfileCacheEntity
+import com.techenglish.app.core.database.entity.UserTrackProgressEntity
 import com.techenglish.app.core.database.entity.WordEntity
 import com.techenglish.app.core.database.entity.WordRelationEntity
 import com.techenglish.app.core.database.entity.WordSenseEntity
@@ -84,9 +88,12 @@ import com.techenglish.app.core.database.entity.WorkPhraseEntity
         CommunityDeckEntity::class,
         CommunityDeckTermEntity::class,
         RoomMessageCacheEntity::class,
-        SquadCacheEntity::class
+        SquadCacheEntity::class,
+        UserTrackProgressEntity::class,
+        DailyQuestStateEntity::class,
+        OnboardingDraftEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 abstract class TechEnglishDatabase : RoomDatabase() {
@@ -108,6 +115,7 @@ abstract class TechEnglishDatabase : RoomDatabase() {
     abstract fun communityDecksDao(): CommunityDecksDao
     abstract fun roomMessagesCacheDao(): RoomMessagesCacheDao
     abstract fun squadCacheDao(): SquadCacheDao
+    abstract fun learningPathDao(): LearningPathDao
 
     companion object {
         const val DATABASE_NAME = "tech_english.db"
@@ -625,13 +633,71 @@ abstract class TechEnglishDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Lossless forward migration from v7 to v8 (TechEnglish 4.0.0, Фаза 2):
+         * only CREATEs the three learning-path tables. Existing tables (`words` SM-2 state,
+         * `study_logs`, `sync_queue`, `ota_content_meta`, caches) are not touched.
+         */
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `user_track_progress` (
+                        `track_id` TEXT NOT NULL,
+                        `is_active` INTEGER NOT NULL DEFAULT 0,
+                        `current_node_id` TEXT,
+                        `completed_node_ids` TEXT NOT NULL DEFAULT '',
+                        `best_accuracy_percent` INTEGER NOT NULL DEFAULT 0,
+                        `lessons_completed` INTEGER NOT NULL DEFAULT 0,
+                        `total_xp_earned` INTEGER NOT NULL DEFAULT 0,
+                        `completed_at` INTEGER NOT NULL DEFAULT 0,
+                        `updated_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`track_id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `idx_track_progress_active` ON `user_track_progress` (`is_active`)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `daily_quests_state` (
+                        `quest_date` TEXT NOT NULL,
+                        `quest_type` TEXT NOT NULL,
+                        `progress` INTEGER NOT NULL DEFAULT 0,
+                        `target` INTEGER NOT NULL,
+                        `reward_xp` INTEGER NOT NULL,
+                        `claimed` INTEGER NOT NULL DEFAULT 0,
+                        `updated_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`quest_date`, `quest_type`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `onboarding_draft_state` (
+                        `id` INTEGER NOT NULL,
+                        `track_id` TEXT,
+                        `level` TEXT NOT NULL DEFAULT '',
+                        `goal` TEXT NOT NULL DEFAULT '',
+                        `referral_source` TEXT NOT NULL DEFAULT '',
+                        `pace` TEXT NOT NULL DEFAULT '',
+                        `first_lesson_completed` INTEGER NOT NULL DEFAULT 0,
+                        `first_lesson_node_id` TEXT,
+                        `updated_at` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_1_2,
             MIGRATION_2_3,
             MIGRATION_3_4,
             MIGRATION_4_5,
             MIGRATION_5_6,
-            MIGRATION_6_7
+            MIGRATION_6_7,
+            MIGRATION_7_8
         )
     }
 }

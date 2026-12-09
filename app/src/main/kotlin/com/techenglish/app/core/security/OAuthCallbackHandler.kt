@@ -185,7 +185,7 @@ class OAuthCallbackHandler internal constructor(
                 provider = AuthProvider.fromRaw(auth.provider)
             )
             onTokensSaved()
-            _events.tryEmit("Вход через ${auth.provider} выполнен (@${auth.username}).")
+            _events.tryEmit(signInSuccessMessageRu(auth.provider, auth.username))
             _callbackResults.tryEmit(OAuthCallbackEvent.Success(auth))
             Result.success(auth)
         } catch (ce: CancellationException) {
@@ -207,5 +207,17 @@ class OAuthCallbackHandler internal constructor(
         const val CALLBACK_REDIRECT_URI = "techenglish://auth/callback"
         const val APP_LINK_CALLBACK_HOST = "techenglish-trwk.onrender.com"
         const val APP_LINK_CALLBACK_PATH = "/auth/callback"
+
+        /** Human brand name for the raw server provider (`GOOGLE` → «Google»), never the enum constant. */
+        fun providerBrandName(rawProvider: String): String = when (AuthProvider.fromRaw(rawProvider)) {
+            AuthProvider.GOOGLE -> "Google"
+            AuthProvider.GITHUB -> "GitHub"
+            AuthProvider.EMAIL -> "Email"
+            AuthProvider.GUEST -> rawProvider.lowercase().replaceFirstChar { it.uppercase() }.ifBlank { "OAuth" }
+        }
+
+        /** «Вход через Google выполнен (@nick)». */
+        fun signInSuccessMessageRu(rawProvider: String, username: String): String =
+            "Вход через ${providerBrandName(rawProvider)} выполнен (@$username)"
     }
 }

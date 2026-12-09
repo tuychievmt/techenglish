@@ -19,17 +19,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.techenglish.app.core.designsystem.AmbientTabAccent
-import com.techenglish.app.core.designsystem.CapsuleDockItem
-import com.techenglish.app.core.designsystem.FloatingCapsuleNavDock
 import com.techenglish.app.core.designsystem.GUEST_AVATAR_INITIAL
 import com.techenglish.app.core.designsystem.LocalProfileAvatarInitial
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
-import com.techenglish.app.core.designsystem.dockItemTestTag
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
+import com.techenglish.app.core.designsystem.TechBottomBar
+import com.techenglish.app.core.designsystem.TechBottomBarItem
+import com.techenglish.app.core.designsystem.defaultTechBottomBarItems
+import com.techenglish.app.core.designsystem.techBottomBarItemTestTag as dockItemTestTag
 import com.techenglish.app.core.designsystem.resolveProfileAvatarInitial
 import com.techenglish.app.core.navigation.NAV_DESTINATION_SURFACE_TAG
 import com.techenglish.app.core.navigation.OpaqueDestinationSurface
-import com.techenglish.app.core.navigation.resolveAmbientAccent
 import com.techenglish.app.core.network.ApiHttpException
 import com.techenglish.app.core.network.TechEnglishApiClient
 import com.techenglish.app.core.network.isServerWakeRetryable
@@ -160,7 +159,8 @@ class TechEnglishUiTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Compiling vocabulary...").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Загрузка словаря…").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Загрузка словаря…").assertCountEquals(1)
     }
 
     @Test
@@ -221,19 +221,15 @@ class TechEnglishUiTest {
     fun `navigation bottom bar defines 5 mandatory tabs and languages route with academic route builders`() {
         val context: Context = ApplicationProvider.getApplicationContext()
         assertEquals(
-            listOf("Путь", "Словарь", "Практика", "Арена", "Ментор"),
+            listOf("Путь", "Справочник", "Арена", "Ментор", "Профиль"),
             BottomNavTab.entries.map { it.labelRu }
         )
         assertEquals(
-            listOf(
-                Routes.HOME,
-                Routes.VOCABULARY,
-                Routes.PRACTICE,
-                Routes.COMMUNITY_ARENA_HUB,
-                Routes.AI_MENTOR
-            ),
+            listOf("path", "reference", "arena", "mentor", "profile"),
             BottomNavTab.entries.map { it.route }
         )
+        // The flat TechBottomBar of the design system and the nav graph agree on the 5 routes.
+        assertEquals(defaultTechBottomBarItems().map { it.route }, BottomNavTab.entries.map { it.route })
         assertEquals("Путь", context.getString(com.techenglish.app.R.string.nav_home))
         assertEquals("Арена", context.getString(com.techenglish.app.R.string.nav_arena))
         assertEquals("Ментор", context.getString(com.techenglish.app.R.string.nav_mentor))
@@ -707,9 +703,9 @@ class TechEnglishUiTest {
             }
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Скачать в Room (1 тап)"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Скачать офлайн"))
         composeRule.onNodeWithText("Backend Middle Interview Pack").assertIsDisplayed()
-        composeRule.onNodeWithText("Скачать в Room (1 тап)").performClick()
+        composeRule.onNodeWithText("Скачать офлайн").performClick()
         assertEquals("deck-ui-1", downloadedDeckId)
 
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasContentDescription("Пожаловаться на колоду"))
@@ -735,7 +731,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Согласие на обработку текста AI-прокси (ФТ-8.3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Согласие на обработку текста AI-прокси").assertIsDisplayed()
         composeRule.onNodeWithText("Принять условия и включить AI-ментора").performClick()
         assertTrue(accepted)
     }
@@ -763,7 +759,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Минимум 3 символа (0/3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Минимум 5 символов (0/5)").assertIsDisplayed()
         composeRule.onNodeWithText("Ваш ответ на английском...").performTextInput("Use Redis idempotency key")
         composeRule.onNodeWithText("Отправить →").performClick()
         // Error banner is displayed AND user input is NOT wiped on failure
@@ -774,7 +770,60 @@ class TechEnglishUiTest {
 
         // Switch to Code / PR Reviewer and verify identical min-length hint
         composeRule.onNodeWithText("Code / PR Reviewer").performClick()
-        composeRule.onNodeWithText("Минимум 3 символа (0/3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Минимум 5 символов (0/5)").assertIsDisplayed()
+    }
+
+    @Test
+    fun `AI Mentor keeps answered question with review until explicit next question button`() {
+        val turn = com.techenglish.domain.model.AiInterviewTurn(
+            id = "turn-1",
+            questionEn = "How do you ensure idempotency?",
+            userAnswerEn = "I store idempotency keys in the same transaction.",
+            englishScore = 80,
+            technicalScore = 75,
+            feedbackRu = "Добавьте метрики.",
+            improvedAnswerEn = "I persist idempotency keys atomically with the payment.",
+            nextQuestionEn = "When would you choose optimistic locking?",
+            isFallback = true,
+            fallbackReason = "gemini_http_error"
+        )
+        var nextClicks = 0
+        composeRule.setContent {
+            TechEnglishTheme {
+                AiMentorContent(
+                    state = AiMentorUiState(
+                        consentAccepted = true,
+                        currentQuestionEn = turn.questionEn,
+                        interviewTurns = kotlinx.collections.immutable.persistentListOf(turn),
+                        activeTurn = turn,
+                        remainingDailyQuota = 14,
+                        dailyLimit = 15
+                    ),
+                    onBack = {},
+                    onAcceptConsent = {},
+                    onSelectTab = {},
+                    onSelectRole = {},
+                    onSelectLevel = {},
+                    onSubmitInterview = {},
+                    onSubmitPrReview = {},
+                    onNextQuestion = { nextClicks++ }
+                )
+            }
+        }
+        composeRule.onNodeWithText("AI-заряды: 14/15").assertIsDisplayed()
+        composeRule.onNodeWithText("Mock Interview").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("How do you ensure idempotency?"))
+        composeRule.onNodeWithText("How do you ensure idempotency?").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("I store idempotency keys in the same transaction."))
+        composeRule.onNodeWithText("I store idempotency keys in the same transaction.").assertIsDisplayed()
+        composeRule.onAllNodesWithText("gemini_http_error", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("PII", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithText("Разберите ответ и нажмите «Следующий вопрос»").assertIsDisplayed()
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("СЛЕДУЮЩИЙ ВОПРОС"))
+        composeRule.onNodeWithText("СЛЕДУЮЩИЙ ВОПРОС").performClick()
+        assertEquals(1, nextClicks)
     }
 
     @Test
@@ -830,7 +879,7 @@ class TechEnglishUiTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Условия допуска Contributor (ФТ-14.3)").assertIsDisplayed()
+        composeRule.onNodeWithText("Условия допуска Contributor").assertIsDisplayed()
         composeRule.onNodeWithText("Ранг Middle Developer и выше (≥ 600 XP)").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Отправить PR в словарь"))
         composeRule.onNodeWithText("Отправить PR в словарь").assertIsNotEnabled()
@@ -919,30 +968,27 @@ class TechEnglishUiTest {
         }
         composeRule.onNodeWithText("Incident Communication: Production Deployment Rollback").assertIsDisplayed()
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL, Errata E5) и удаляются вместе с аккаунтом.")
+            hasText("Голосовые ответы (≤ 20 с) хранятся не более 30 дней и удаляются вместе с аккаунтом.")
         )
-        composeRule.onNodeWithText("Голосовые ответы (≤ 20 с) хранятся в S3/MinIO не более 30 дней (TTL, Errata E5) и удаляются вместе с аккаунтом.")
+        composeRule.onNodeWithText("Голосовые ответы (≤ 20 с) хранятся не более 30 дней и удаляются вместе с аккаунтом.")
             .assertIsDisplayed()
     }
 
     // ---------------------------------------------------------------------
-    // v3.2.1 video-test fixes: dock tabs, opaque nav surfaces, avatar, OAuth 502
+    // v3.2.1 video-test fixes, 4.0 flat TechBottomBar: tabs, opaque nav surfaces, avatar, OAuth 502
     // ---------------------------------------------------------------------
 
-    private fun dockItemsForTest(): List<CapsuleDockItem> =
-        BottomNavTab.entries.map { tab ->
-            CapsuleDockItem(route = tab.route, label = tab.labelRu, icon = tab.icon)
-        }
+    private fun dockItemsForTest(): List<TechBottomBarItem> = BottomNavTab.entries.map { it.toBarItem() }
 
     @Test
-    fun `dock exposes 5 tappable tabs with at least 48dp hit boxes including the rightmost Mentor`() {
+    fun `bottom bar exposes 5 tappable tabs with at least 48dp hit boxes including the rightmost Profile`() {
         val selected = mutableListOf<String>()
         composeRule.setContent {
             TechEnglishTheme {
                 Box(Modifier.fillMaxSize()) {
-                    FloatingCapsuleNavDock(
+                    TechBottomBar(
                         items = dockItemsForTest(),
-                        selectedRoute = Routes.HOME,
+                        selectedRoute = Routes.PATH,
                         onSelect = { selected += it.route },
                         modifier = Modifier.align(Alignment.BottomCenter)
                     )
@@ -961,15 +1007,15 @@ class TechEnglishUiTest {
             assertEquals(BottomNavTab.entries.map { it.route }, selected)
         }
 
-        // Tapping near the right edge of the Mentor slot (not just its centre) must still hit it.
+        // Tapping near the right edge of the Profile slot (not just its centre) must still hit it.
         selected.clear()
-        composeRule.onNodeWithTag(dockItemTestTag(Routes.AI_MENTOR))
+        composeRule.onNodeWithTag(dockItemTestTag(Routes.PROFILE))
             .performTouchInput { click(Offset(width * 0.85f, centerY)) }
-        composeRule.runOnIdle { assertEquals(listOf(Routes.AI_MENTOR), selected) }
+        composeRule.runOnIdle { assertEquals(listOf(Routes.PROFILE), selected) }
     }
 
     @Test
-    fun `switching all 5 dock tabs navigates to each destination including Mentor on opaque surfaces`() {
+    fun `switching all 5 bottom bar tabs navigates to each destination including Mentor on opaque surfaces`() {
         composeRule.setContent {
             TechEnglishTheme {
                 val navController = rememberNavController()
@@ -977,23 +1023,23 @@ class TechEnglishUiTest {
                 Column(Modifier.fillMaxSize()) {
                     NavHost(
                         navController = navController,
-                        startDestination = Routes.HOME,
+                        startDestination = Routes.PATH,
                         modifier = Modifier.weight(1f)
                     ) {
                         BottomNavTab.entries.forEach { tab ->
                             composable(tab.route) {
-                                OpaqueDestinationSurface(accent = resolveAmbientAccent(tab.route)) {
+                                OpaqueDestinationSurface {
                                     Text("screen:${tab.route}")
                                 }
                             }
                         }
                     }
-                    FloatingCapsuleNavDock(
+                    TechBottomBar(
                         items = dockItemsForTest(),
                         selectedRoute = entry?.destination?.route,
                         onSelect = { item ->
                             navController.navigate(item.route) {
-                                popUpTo(Routes.HOME) { saveState = true }
+                                popUpTo(Routes.PATH) { saveState = true }
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -1004,8 +1050,8 @@ class TechEnglishUiTest {
         }
 
         val order = listOf(
-            BottomNavTab.VOCABULARY, BottomNavTab.PRACTICE, BottomNavTab.ARENA,
-            BottomNavTab.MENTOR, BottomNavTab.HOME, BottomNavTab.MENTOR
+            BottomNavTab.REFERENCE, BottomNavTab.ARENA, BottomNavTab.MENTOR,
+            BottomNavTab.PROFILE, BottomNavTab.PATH, BottomNavTab.MENTOR
         )
         order.forEach { tab ->
             composeRule.onNodeWithTag(dockItemTestTag(tab.route)).performClick()
@@ -1015,7 +1061,6 @@ class TechEnglishUiTest {
         }
         // Only the destination on screen is composed: no ghost of the previous tab remains.
         composeRule.onAllNodesWithTag(NAV_DESTINATION_SURFACE_TAG).assertCountEquals(1)
-        assertEquals(AmbientTabAccent.MENTOR, resolveAmbientAccent(Routes.AI_MENTOR))
     }
 
     @Test
@@ -1030,8 +1075,8 @@ class TechEnglishUiTest {
             TechEnglishTheme {
                 CompositionLocalProvider(LocalProfileAvatarInitial provides "A") {
                     Column {
-                        ProfileAvatarButton(initial = "D", onClick = {}, contentDescription = "avatar_vocabulary")
-                        ProfileAvatarButton(onClick = {}, contentDescription = "avatar_home")
+                        TactileAvatarBadge(initial = "D", onClick = {}, contentDescription = "avatar_vocabulary")
+                        TactileAvatarBadge(onClick = {}, contentDescription = "avatar_home")
                     }
                 }
             }

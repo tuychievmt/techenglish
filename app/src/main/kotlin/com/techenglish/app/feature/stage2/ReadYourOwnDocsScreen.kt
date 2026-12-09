@@ -1,6 +1,6 @@
 package com.techenglish.app.feature.stage2
 
-import androidx.compose.runtime.getValue
+import com.techenglish.app.core.designsystem.TactileSpeakButton
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,62 +10,54 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.FileOpen
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
-import com.techenglish.app.core.designsystem.formatCountSpaced
-import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
+import com.techenglish.app.core.designsystem.DEFAULT_ACADEMIC_TERMS_COUNT
 import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TranslationContainerCard
+import com.techenglish.app.core.designsystem.formatCountSpaced
+import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.core.designsystem.rememberTechHaptics
 
 // =========================================================================
@@ -81,6 +73,7 @@ fun ReadYourOwnDocsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptics = rememberTechHaptics()
+    val palette = TactileTheme.palette
 
     BackHandler(enabled = state.activeDoc != null) {
         viewModel.closeActiveDoc()
@@ -96,24 +89,13 @@ fun ReadYourOwnDocsScreen(
     }
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = state.activeDoc?.title ?: "Read Your Own Docs",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = {
-                            if (state.activeDoc != null) viewModel.closeActiveDoc() else onBack()
-                        }
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
+            TactileTopBar(
+                title = state.activeDoc?.title ?: "Свои документы",
+                onBack = {
+                    if (state.activeDoc != null) viewModel.closeActiveDoc() else onBack()
                 }
             )
         }
@@ -121,33 +103,34 @@ fun ReadYourOwnDocsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding()
                 .padding(horizontal = 16.dp)
         ) {
             state.statusMessage?.let { msg ->
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
+                TactileCard(
+                    contentPadding = PaddingValues(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 6.dp)
                 ) {
-                    Text(
-                        text = msg,
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                    Text(text = msg, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                 }
             }
 
             if (state.isScanning) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                LinearProgressIndicator(
+                    color = palette.primaryGreen,
+                    trackColor = palette.surfaceElevated,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                )
                 Text(
                     text = "Сканируем n-граммы по словарю ${formatCountSpaced(DEFAULT_ACADEMIC_TERMS_COUNT)} терминов...",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = palette.textSecondary
                 )
             }
 
@@ -157,30 +140,22 @@ fun ReadYourOwnDocsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(navigationBarContentPadding(horizontal = 0.dp, top = 0.dp)),
+                        .padding(navigationBarContentPadding(horizontal = 0.dp, top = 8.dp)),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
+                    TactileCard(
+                        contentPadding = PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "Найдено терминов: ${activeDoc.detectedTermsCount} (нажмите на выделенный термин)",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
+                        Text(
+                            text = "Найдено терминов: ${activeDoc.detectedTermsCount} (нажмите на выделенный термин)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.textPrimary
+                        )
                     }
 
-                    val highlightBg = MaterialTheme.colorScheme.primaryContainer
-                    val highlightFg = MaterialTheme.colorScheme.primary
+                    val highlightBg = palette.selectedTileSurface
+                    val highlightFg = palette.accentBlue
                     val annotated = remember(activeDoc.content, activeDoc.detectedTerms, highlightBg, highlightFg) {
                         buildAnnotatedString {
                             append(activeDoc.content)
@@ -191,44 +166,28 @@ fun ReadYourOwnDocsScreen(
                                     addStyle(
                                         style = SpanStyle(
                                             color = highlightFg,
-                                            background = highlightBg.copy(alpha = 0.55f),
+                                            background = highlightBg,
                                             fontWeight = FontWeight.SemiBold,
                                             textDecoration = TextDecoration.Underline
                                         ),
                                         start = term.startOffset,
                                         end = term.endOffset
                                     )
-                                    addStringAnnotation(
-                                        tag = "TERM_IDX",
-                                        annotation = idx.toString(),
-                                        start = term.startOffset,
-                                        end = term.endOffset
-                                    )
+                                    addStringAnnotation("TERM_IDX", idx.toString(), term.startOffset, term.endOffset)
                                 }
                             }
                         }
                     }
 
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
+                    TactileCard(contentPadding = PaddingValues(16.dp), modifier = Modifier.fillMaxWidth()) {
                         @Suppress("DEPRECATION")
                         ClickableText(
                             text = annotated,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                lineHeight = 26.sp
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
+                            style = MaterialTheme.typography.bodyLarge.copy(color = palette.textPrimary, lineHeight = 26.sp),
+                            modifier = Modifier.fillMaxWidth(),
                             onClick = { offset ->
                                 annotated.getStringAnnotations("TERM_IDX", offset, offset)
-                                    .firstOrNull()
-                                    ?.item
-                                    ?.toIntOrNull()
-                                    ?.let { idx ->
+                                    .firstOrNull()?.item?.toIntOrNull()?.let { idx ->
                                         activeDoc.detectedTerms.getOrNull(idx)?.let {
                                             haptics.onWordTap()
                                             viewModel.selectTerm(it)
@@ -245,62 +204,52 @@ fun ReadYourOwnDocsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                        TactileCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = "Импортируйте README, .md или .txt файл",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = palette.textPrimary
                                 )
                                 Text(
                                     text = "Приложение офлайн найдёт и подсветит сложные IT-термины, покажет перевод и добавит их в SRS.",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = palette.textSecondary
                                 )
-                                FilledTonalButton(
-                                    onClick = {
-                                        runCatching { openDocLauncher.launch(arrayOf("text/*", "application/octet-stream")) }
-                                    },
+                                Chunky3DButton(
+                                    text = "Открыть .md / .txt файл",
+                                    onClick = { runCatching { openDocLauncher.launch(arrayOf("text/*", "application/octet-stream")) } },
+                                    leadingIcon = Icons.Rounded.FileOpen,
                                     modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Rounded.FileOpen, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Открыть .md / .txt файл с устройства")
-                                }
-                                HorizontalDivider()
-                                OutlinedTextField(
+                                )
+                                HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                                TactileTextField(
                                     value = state.draftTitle,
                                     onValueChange = viewModel::updateDraftTitle,
-                                    label = { Text("Название документа") },
+                                    label = "Название документа",
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                OutlinedTextField(
+                                TactileTextField(
                                     value = state.draftText,
                                     onValueChange = viewModel::updateDraftText,
-                                    label = { Text("Или вставьте английский текст / README") },
+                                    label = "Или вставьте английский текст / README",
+                                    singleLine = false,
                                     minLines = 4,
                                     maxLines = 8,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Button(
+                                Chunky3DButton(
+                                    text = "Просканировать термины офлайн",
                                     onClick = {
                                         haptics.onWordTap()
                                         viewModel.scanAndSaveDraft()
                                     },
+                                    leadingIcon = Icons.Rounded.Description,
                                     enabled = !state.isScanning && state.draftText.isNotBlank(),
                                     modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Rounded.Description, contentDescription = null)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Просканировать термины офлайн")
-                                }
+                                )
                             }
                         }
                     }
@@ -311,35 +260,23 @@ fun ReadYourOwnDocsScreen(
                                 text = "Сохранённые документы (${state.savedDocs.size})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
+                                color = palette.textPrimary,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
                         items(state.savedDocs, key = { it.id }) { doc ->
-                            Card(
+                            TactileCard(
                                 onClick = { viewModel.openSavedDoc(doc) },
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                                contentPadding = PaddingValues(14.dp),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = doc.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                        Text(
-                                            text = "${doc.sourceFileName} · Найдено терминов: ${doc.detectedTermsCount}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Text(doc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = palette.textPrimary)
+                                        Text("${doc.sourceFileName} · Найдено терминов: ${doc.detectedTermsCount}", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                                     }
                                     IconButton(onClick = { viewModel.deleteDoc(doc.id) }) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Удалить документ")
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Удалить документ", tint = palette.textSecondary)
                                     }
                                 }
                             }
@@ -352,7 +289,7 @@ fun ReadYourOwnDocsScreen(
 
     val selectedTerm = state.selectedTerm
     if (selectedTerm != null) {
-        ModalBottomSheet(onDismissRequest = { viewModel.selectTerm(null) }) {
+        ModalBottomSheet(onDismissRequest = { viewModel.selectTerm(null) }, containerColor = palette.bgCanvas) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -366,50 +303,30 @@ fun ReadYourOwnDocsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = selectedTerm.headword,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text(selectedTerm.headword, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = palette.textPrimary)
                         if (selectedTerm.transcription.isNotBlank()) {
-                            Text(
-                                text = selectedTerm.transcription,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Text(selectedTerm.transcription, fontFamily = JetBrainsMonoFontFamily, style = MaterialTheme.typography.bodyMedium, color = palette.accentBlue)
                         }
                     }
-                    IconButton(onClick = { viewModel.audioController.speakQuick(selectedTerm.headword) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить термин")
-                    }
+                    TactileSpeakButton(onClick = { viewModel.audioController.speakQuick(selectedTerm.headword) }, contentDescription = "Озвучить термин")
                 }
-
                 TranslationContainerCard(
                     translationText = selectedTerm.displayTranslation(state.translationLanguage),
                     secondaryTranslationText = "${selectedTerm.domain} · Язык: ${state.translationLanguage.shortLabel}"
                 )
-
                 if (selectedTerm.explanationRu.isNotBlank()) {
-                    Text(
-                        text = selectedTerm.explanationRu,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Text(selectedTerm.explanationRu, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                 }
-
-                Button(
+                Chunky3DButton(
+                    text = "Добавить в SRS-повторение",
                     onClick = {
                         haptics.onCorrectAnswer()
                         viewModel.addSelectedTermToSrs()
                     },
+                    leadingIcon = Icons.Rounded.Add,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Добавить в SRS-повторение")
-                }
+                )
             }
         }
     }
 }
-

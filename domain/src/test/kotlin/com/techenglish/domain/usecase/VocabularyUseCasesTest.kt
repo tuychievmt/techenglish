@@ -42,10 +42,10 @@ class VocabularyUseCasesTest {
         val result = reviewWord(word, ReviewQuality.GOOD, nowMillis = now)
 
         assertEquals(1, result.repetitions)
-        assertEquals(1, result.intervalDays)
+        assertEquals(3, result.intervalDays)
         val stored = vocabRepo.getWordById(1)!!
         assertEquals(1, stored.repetitions)
-        assertEquals(now + Sm2Engine.MILLIS_PER_DAY, stored.nextReviewAt)
+        assertEquals(now + 3L * Sm2Engine.MILLIS_PER_DAY, stored.nextReviewAt)
         assertEquals(1, logRepo.currentLogs.size)
         assertEquals(StudyActionType.FLASHCARD, logRepo.currentLogs.first().actionType)
         assertTrue(logRepo.currentLogs.first().isCorrect)

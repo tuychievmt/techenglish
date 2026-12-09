@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Flip
@@ -73,11 +75,11 @@ import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.ComboStreakBanner
 import com.techenglish.app.core.designsystem.EmptyStateView
-import com.techenglish.app.core.designsystem.GlassCard
+import com.techenglish.app.core.designsystem.TactileCard
 import com.techenglish.app.core.designsystem.HighlightedExampleQuoteCard
 import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
@@ -104,7 +106,7 @@ fun FlashcardsScreen(
     val voiceStatus by viewModel.voiceStatus.collectAsStateWithLifecycle()
     val haptics = rememberTechHaptics()
     val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val showToast = LocalShowTactileToast.current
 
     val hasActiveSession = !state.isLoading && !state.isSessionFinished && state.currentWord != null
     var showExitSheet by remember { mutableStateOf(false) }
@@ -182,16 +184,12 @@ fun FlashcardsScreen(
                                 .fillMaxWidth(animatedProgress)
                                 .fillMaxHeight()
                                 .clip(CircleShape)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(glass.green, glass.cyan)
-                                    )
-                                )
+                                .background(TactileTheme.palette.primaryGreen)
                         )
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(8.dp),
                         color = if (state.comboState.currentStreak > 0) glass.amberSoft else glass.elevated,
                         border = BorderStroke(
                             width = 1.dp,
@@ -529,7 +527,7 @@ private fun SwipeableFlipFlashcard(
                     )
                     if (word.transcription.isNotBlank()) {
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(8.dp),
                             color = glass.elevated,
                             border = BorderStroke(1.dp, glass.border)
                         ) {
@@ -664,67 +662,32 @@ private fun FlashcardTopRow(
         ) {
             TtsLocaleChip(label = "US", onClick = onSpeakUs)
             TtsLocaleChip(label = "UK", onClick = onSpeakUk)
-            IconButton(
+            TactileIconButton(
+                icon = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                contentDescription = stringResource(R.string.flashcards_favorite_cd),
                 onClick = onToggleFavorite,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            ) {
-                Icon(
-                    imageVector = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                    contentDescription = stringResource(R.string.flashcards_favorite_cd),
-                    tint = if (word.isFavorite) glass.amber else glass.textMuted,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+                tint = if (word.isFavorite) TactileTheme.palette.accentGold else null
+            )
             if (showFlipBack) {
-                IconButton(
-                    onClick = onFlipBack,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Flip,
-                        contentDescription = "Перевернуть карточку",
-                        tint = glass.textSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                TactileIconButton(
+                    icon = Icons.Rounded.Flip,
+                    contentDescription = "Перевернуть карточку",
+                    onClick = onFlipBack
+                )
             }
         }
     }
 }
 
+/** Accent-specific TTS: the contract speak button with a small US / UK caption underneath. */
 @Composable
 private fun TtsLocaleChip(
     label: String,
     onClick: () -> Unit
 ) {
-    val glass = LocalLiquidGlassPalette.current
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = glass.cyanSoft,
-        border = BorderStroke(1.dp, glass.cyan.copy(alpha = 0.40f)),
-        modifier = Modifier.minimumInteractiveComponentSize()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = "Озвучить ($label)",
-                tint = glass.cyan,
-                modifier = Modifier.size(15.dp)
-            )
-            Text(
-                text = label,
-                style = MonoTagTextStyle,
-                fontWeight = FontWeight.Bold,
-                color = glass.cyan,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        TactileSpeakButton(onClick = onClick, contentDescription = "Озвучить ($label)")
+        Text(text = label, style = MonoTagTextStyle, color = TactileTheme.palette.textSecondary)
     }
 }
 
@@ -738,9 +701,8 @@ private fun SessionCompletedCard(
 ) {
     val glass = LocalLiquidGlassPalette.current
     val accuracy = if (reviewed == 0) 0 else (correct * 100) / reviewed
-    GlassCard(
+    TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        borderColor = glass.green.copy(alpha = 0.45f),
         contentPadding = PaddingValues(24.dp)
     ) {
         Column(

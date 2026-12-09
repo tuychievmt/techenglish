@@ -1,5 +1,8 @@
 package com.techenglish.app.feature.scenarios
 
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -22,7 +25,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BugReport
@@ -30,14 +32,9 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -62,19 +59,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.techenglish.app.core.designsystem.BentoTile
 import com.techenglish.app.core.designsystem.EmptyStateView
-import com.techenglish.app.core.designsystem.FrostedLargeTitleTopBar
-import com.techenglish.app.core.designsystem.GlassCard
-import com.techenglish.app.core.designsystem.LargeTitleHeader
 import com.techenglish.app.core.designsystem.LocalLiquidGlassPalette
-import com.techenglish.app.core.designsystem.LocalShowGlassToast
+import com.techenglish.app.core.designsystem.LocalShowTactileToast
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.ProfileAvatarButton
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
 import com.techenglish.app.core.designsystem.Tactile3DButton
+import com.techenglish.app.core.designsystem.TactileActionTile
+import com.techenglish.app.core.designsystem.TactileAvatarBadge
 import com.techenglish.app.core.designsystem.TactileButtonTone
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileHeader
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.navigation.LocalOpenProfileSheet
 import com.techenglish.domain.model.ScenarioType
@@ -96,7 +95,7 @@ fun PracticeHubScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val glass = LocalLiquidGlassPalette.current
-    val showToast = LocalShowGlassToast.current
+    val showToast = LocalShowTactileToast.current
     val openProfileSheet = LocalOpenProfileSheet.current
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -122,11 +121,11 @@ fun PracticeHubScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            FrostedLargeTitleTopBar(
+            TactileTopBar(
                 compactTitle = "Практика",
                 isScrolled = isScrolled,
                 trailingContent = {
-                    ProfileAvatarButton(onClick = openProfileSheet)
+                    TactileAvatarBadge(onClick = openProfileSheet)
                 }
             )
 
@@ -145,7 +144,7 @@ fun PracticeHubScreen(
             ) {
                 // 0. Large Title Header
                 item(key = "practice_header") {
-                    LargeTitleHeader(
+                    TactileHeader(
                         title = "Практика",
                         subtitle = "Инженерные тренажёры",
                         modifier = Modifier.padding(horizontal = 16.dp)
@@ -170,7 +169,7 @@ fun PracticeHubScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Debug Log",
                                 subtitle = "Deadlock & OOM",
                                 icon = Icons.Rounded.BugReport,
@@ -179,7 +178,7 @@ fun PracticeHubScreen(
                                 onClick = onOpenDebugTheLog,
                                 modifier = Modifier.weight(1f)
                             )
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Документация",
                                 subtitle = "166 статей · глоссарий",
                                 icon = Icons.AutoMirrored.Rounded.MenuBook,
@@ -193,7 +192,7 @@ fun PracticeHubScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Блиц 60 сек",
                                 subtitle = "Таймер и комбо",
                                 icon = Icons.Rounded.Bolt,
@@ -202,7 +201,7 @@ fun PracticeHubScreen(
                                 onClick = onOpenTimeAttack,
                                 modifier = Modifier.weight(1f)
                             )
-                            BentoTile(
+                            TactileActionTile(
                                 title = "Сценарии",
                                 subtitle = "PR Review & Standup",
                                 icon = Icons.Rounded.Forum,
@@ -256,34 +255,17 @@ fun PracticeHubScreen(
 
                 // 4. Segmented Tab Selector: Сценарии / Фразы
                 item(key = "practice_tabs") {
-                    SingleChoiceSegmentedButtonRow(
+                    TactileSegmentedControl(
+                        options = listOf(
+                            "Сценарии (${state.scenarios.size})",
+                            "Фразы (${state.phrases.size})"
+                        ),
+                        selectedIndex = state.selectedTab,
+                        onSelect = { viewModel.selectTab(it) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                    ) {
-                        SegmentedButton(
-                            selected = state.selectedTab == 0,
-                            onClick = { viewModel.selectTab(0) },
-                            shape = SegmentedButtonDefaults.itemShape(0, 2)
-                        ) {
-                            Text(
-                                text = "Сценарии (${state.scenarios.size})",
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                        SegmentedButton(
-                            selected = state.selectedTab == 1,
-                            onClick = { viewModel.selectTab(1) },
-                            shape = SegmentedButtonDefaults.itemShape(1, 2)
-                        ) {
-                            Text(
-                                text = "Фразы (${state.phrases.size})",
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    }
+                    )
                 }
 
                 // 5. Scenario Type Filter Chips
@@ -294,11 +276,10 @@ fun PracticeHubScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         items(ScenarioType.entries, key = { it.name }) { type ->
-                            FilterChip(
+                            TactileChip(
+                                label = type.labelRu,
                                 selected = state.selectedScenarioType == type,
-                                onClick = { viewModel.toggleType(type) },
-                                modifier = Modifier.minimumInteractiveComponentSize(),
-                                label = { Text(type.labelRu, maxLines = 1, softWrap = false) }
+                                onClick = { viewModel.toggleType(type) }
                             )
                         }
                     }
@@ -412,10 +393,10 @@ private fun CodeBreakdownHeroCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(shape = RoundedCornerShape(50), color = glass.cyanSoft) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = glass.cyanSoft) {
                         Text(
                             text = "РЕКОМЕНДУЕМ",
-                            style = MonoTagTextStyle,
+                            style = TactileCaptionTextStyle,
                             color = glass.cyan,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
@@ -467,9 +448,8 @@ private fun CompactTrainerCard(
     modifier: Modifier = Modifier
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = modifier.sizeIn(minWidth = 48.dp, minHeight = 56.dp),
-        cornerRadius = 18.dp,
         onClick = onClick,
         contentPadding = PaddingValues(12.dp)
     ) {
@@ -519,11 +499,10 @@ private fun ScenarioCard(
     onClick: () -> Unit
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = Modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 56.dp),
-        cornerRadius = 20.dp,
         onClick = onClick,
         contentPadding = PaddingValues(14.dp)
     ) {
@@ -574,9 +553,8 @@ private fun WorkPhraseCard(
     onSave: () -> Unit
 ) {
     val glass = LocalLiquidGlassPalette.current
-    GlassCard(
+    TactileCard(
         modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 20.dp,
         contentPadding = PaddingValues(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -590,26 +568,12 @@ private fun WorkPhraseCard(
                     StatusBadge(text = phrase.difficulty)
                 }
                 Row {
-                    IconButton(
-                        onClick = onSpeak,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                            contentDescription = "Озвучить фразу",
-                            tint = glass.cyan
-                        )
-                    }
-                    IconButton(
-                        onClick = onSave,
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BookmarkAdd,
-                            contentDescription = "Добавить в словарь",
-                            tint = glass.violet
-                        )
-                    }
+                    TactileSpeakButton(onClick = onSpeak, contentDescription = "Озвучить фразу")
+                    TactileIconButton(
+                        icon = Icons.Rounded.BookmarkAdd,
+                        contentDescription = "Добавить в словарь",
+                        onClick = onSave
+                    )
                 }
             }
             Text(

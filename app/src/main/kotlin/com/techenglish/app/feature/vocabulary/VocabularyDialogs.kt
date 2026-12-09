@@ -1,5 +1,9 @@
 package com.techenglish.app.feature.vocabulary
 
+import com.techenglish.app.core.designsystem.TactileSectionLabel
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,24 +16,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,11 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.techenglish.app.core.designsystem.AudioEqualizerButton
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.HighlightedExampleQuoteCard
 import com.techenglish.app.core.designsystem.IpaTextStyle
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
 import com.techenglish.app.core.designsystem.TranslationContainerCard
@@ -89,14 +93,13 @@ internal fun WordDetailSheetContent(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AudioEqualizerButton(onClick = onSpeakTerm, contentDescription = "Произнести", size = 40.dp)
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                        contentDescription = "В избранное",
-                        tint = if (word.isFavorite) TechColors.Amber else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                TactileSpeakButton(onClick = onSpeakTerm, contentDescription = "Произнести")
+                TactileIconButton(
+                    icon = if (word.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = "В избранное",
+                    onClick = onToggleFavorite,
+                    tint = if (word.isFavorite) TactileTheme.palette.accentGold else null
+                )
             }
         }
 
@@ -118,12 +121,8 @@ internal fun WordDetailSheetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Пример в контексте", style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = onSpeakExample) {
-                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Озвучить")
-            }
+            TactileSectionLabel(text = "Пример в контексте")
+            TactileSpeakButton(onClick = onSpeakExample, contentDescription = "Озвучить пример")
         }
         HighlightedExampleQuoteCard(
             exampleEn = word.example,
@@ -149,23 +148,20 @@ internal fun WordDetailSheetContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 onEdit?.let {
-                    FilledTonalButton(onClick = it, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Редактировать")
-                    }
+                    TactileOutlineButton(
+                        text = "Редактировать",
+                        onClick = it,
+                        leadingIcon = Icons.Rounded.Edit,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 onDelete?.let {
-                    TextButton(onClick = it, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            Icons.Rounded.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Удалить", color = MaterialTheme.colorScheme.error)
-                    }
+                    TactileOutlineButton(
+                        text = "Удалить",
+                        onClick = it,
+                        leadingIcon = Icons.Rounded.Delete,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -203,41 +199,41 @@ internal fun CustomWordEditorDialog(
                     .imePadding(),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedTextField(
+                TactileTextField(
                     value = term,
                     onValueChange = { term = it },
-                    label = { Text("English Term *") },
+                    label = "English Term *",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                TactileTextField(
                     value = transcription,
                     onValueChange = { transcription = it },
-                    label = { Text("Транскрипция (IPA)") },
-                    placeholder = { Text("/ˈɪn.deks/") },
+                    label = "Транскрипция (IPA)",
+                    placeholder = "/ˈɪn.deks/",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                TactileTextField(
                     value = translation,
                     onValueChange = { translation = it },
-                    label = { Text("Перевод на русский *") },
+                    label = "Перевод на русский *",
                     singleLine = true,
                     supportingText = if (term.isBlank() || translation.isBlank()) {
-                        { Text("Заполните термин и перевод") }
+                        "Заполните термин и перевод"
                     } else null,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                TactileTextField(
                     value = example,
                     onValueChange = { example = it },
-                    label = { Text("Пример употребления (EN)") },
+                    label = "Пример употребления (EN)",
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                TactileTextField(
                     value = explanationRu,
                     onValueChange = { explanationRu = it },
-                    label = { Text("Пояснение (RU)") },
+                    label = "Пояснение (RU)",
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -310,7 +306,8 @@ internal fun CustomWordEditorDialog(
             }
         },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = "Сохранить",
                 onClick = {
                     onSave(
                         term,
@@ -323,9 +320,7 @@ internal fun CustomWordEditorDialog(
                     )
                 },
                 enabled = term.isNotBlank() && translation.isNotBlank()
-            ) {
-                Text("Сохранить")
-            }
+            )
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Отмена") }

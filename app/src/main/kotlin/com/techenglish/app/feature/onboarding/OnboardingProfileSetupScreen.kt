@@ -1,5 +1,7 @@
 package com.techenglish.app.feature.onboarding
 
+import com.techenglish.app.core.designsystem.TactileContract
+import com.techenglish.app.core.designsystem.TactileChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,11 +31,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,9 +52,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.R
 import com.techenglish.app.core.designsystem.AuroraScreenContainer
 import com.techenglish.app.core.designsystem.BentoGlassCard
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.LocalTechInteractionConfig
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.SegmentedPillToggle
+import com.techenglish.app.core.designsystem.TactileSegmentedControl
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.resolveColorSchemeForMode
 import com.techenglish.domain.model.ThemeMode
@@ -152,7 +154,7 @@ fun OnboardingProfileSetupContent(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(50),
+                            shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                         ) {
@@ -195,38 +197,32 @@ fun OnboardingProfileSetupContent(
                         ) {
                             Text(stringResource(R.string.onboarding_profile_dev_section), style = MaterialTheme.typography.titleMedium)
 
-                            OutlinedTextField(
+                            TactileTextField(
                                 value = state.username,
                                 onValueChange = onUsernameChanged,
-                                label = { Text("@username") },
-                                placeholder = { Text("kotlin_dev") },
-                                prefix = { Text("@", style = MonoTagTextStyle, fontWeight = FontWeight.Bold) },
-                                leadingIcon = { Icon(Icons.Rounded.AlternateEmail, contentDescription = null) },
+                                label = "@username",
+                                placeholder = "kotlin_dev",
+                                leadingIcon = Icons.Rounded.AlternateEmail,
                                 isError = state.usernameError != null,
-                                supportingText = {
-                                    Text(
-                                        text = state.usernameError ?: "3–20 символов: латиница (a-z), цифры или _",
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
+                                supportingText = state.usernameError ?: "3–20 символов: латиница (a-z), цифры или _",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
 
-                            OutlinedTextField(
+                            TactileTextField(
                                 value = state.displayName,
                                 onValueChange = onDisplayNameChanged,
-                                label = { Text("Имя разработчика") },
-                                placeholder = { Text("Алексей") },
-                                leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                                label = "Имя разработчика",
+                                placeholder = "Алексей",
+                                leadingIcon = Icons.Rounded.Person,
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
 
                             Text("Уровень / Роль", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            SegmentedPillToggle(
+                            TactileSegmentedControl(
                                 options = DeveloperRoleLevel.entries.map { it.labelRu },
-                                selectedIndex = DeveloperRoleLevel.entries.indexOf(state.selectedRole),
+                                selectedIndex = DeveloperRoleLevel.entries.indexOf(state.selectedRole).coerceAtLeast(0),
                                 onSelect = { idx -> onRoleSelected(DeveloperRoleLevel.entries[idx]) }
                             )
                         }
@@ -283,25 +279,11 @@ fun OnboardingProfileSetupContent(
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     TranslationLanguage.entries.forEach { lang ->
                                         val selected = state.translationLanguage == lang
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                            border = BorderStroke(
-                                                1.dp,
-                                                if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.50f)
-                                                else MaterialTheme.colorScheme.outlineVariant
-                                            ),
-                                            modifier = Modifier.clickable { onTranslationLanguageSelected(lang) }
-                                        ) {
-                                            Text(
-                                                text = lang.labelRu,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                            )
-                                        }
+                                        TactileChip(
+                                            label = lang.labelRu,
+                                            selected = selected,
+                                            onClick = { onTranslationLanguageSelected(lang) }
+                                        )
                                     }
                                 }
                             }
@@ -319,8 +301,8 @@ fun OnboardingProfileSetupContent(
                             Text(stringResource(R.string.onboarding_theme_section), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
 
                             val baseModes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-                            val baseSelectedIdx = baseModes.indexOf(state.themeMode).coerceAtLeast(-1)
-                            SegmentedPillToggle(
+                            val baseSelectedIdx = baseModes.indexOf(state.themeMode).coerceAtLeast(0)
+                            TactileSegmentedControl(
                                 options = baseModes.map { it.labelRu },
                                 selectedIndex = baseSelectedIdx,
                                 onSelect = { idx -> onThemeModeSelected(baseModes[idx]) },
@@ -345,12 +327,12 @@ fun OnboardingProfileSetupContent(
                                     val preview = resolveColorSchemeForMode(ideMode, systemDark = true)
                                     val selected = state.themeMode == ideMode
                                     Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = RoundedCornerShape(TactileContract.CornerRadius),
+                                        color = if (selected) TactileTheme.palette.selectedTileSurface
+                                        else TactileTheme.palette.surfaceCard,
                                         border = BorderStroke(
-                                            1.dp,
-                                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                            TactileContract.BorderWidth,
+                                            if (selected) TactileTheme.palette.accentBlue else TactileTheme.palette.borderSubtle
                                         ),
                                         modifier = Modifier.clickable { onThemeModeSelected(ideMode) }
                                     ) {
@@ -386,24 +368,12 @@ fun OnboardingProfileSetupContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Button(
+                        Chunky3DButton(
+                            text = if (state.isSaving) stringResource(R.string.onboarding_saving) else stringResource(R.string.onboarding_finish_cta),
                             onClick = onCompleteClick,
                             enabled = !state.isSaving && state.username.length >= 3 && state.usernameError == null,
-                            shape = RoundedCornerShape(50),
-                            modifier = Modifier.fillMaxWidth().height(52.dp)
-                        ) {
-                            if (state.isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.onboarding_saving))
-                            } else {
-                                Text(stringResource(R.string.onboarding_finish_cta))
-                            }
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
 
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),

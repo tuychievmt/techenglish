@@ -34,7 +34,7 @@ class Sp206NavigationAndHubTest {
     fun `ProfileScreen is slimmed to 5 sections and PracticeHubScreen removes 3 duplicate routes`() {
         val root = findAppKotlinRoot()
         val profileSrc = File(root, "feature/profile/ProfileScreen.kt").readText()
-        assertTrue("ProfileScreen must expose single hub entry onOpenCommunityArenaHub", profileSrc.contains("onOpenCommunityArenaHub"))
+        assertFalse("ProfileScreen must not duplicate Community & Arena tab button", profileSrc.contains("settings_community_arena"))
         assertFalse("ProfileScreen must not directly host onOpenPvpDuel", profileSrc.contains("onOpenPvpDuel"))
         assertFalse("ProfileScreen must not directly host onOpenPeerReview", profileSrc.contains("onOpenPeerReview"))
         assertFalse("ProfileScreen must not directly host onOpenAiMentor", profileSrc.contains("onOpenAiMentor"))

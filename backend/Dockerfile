@@ -12,6 +12,11 @@ COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
 
+# Render builds from `backend/` (Root Directory), so the repo-root ota/latest.json is not in the
+# image. /v1/app/version then falls back to APP_APK_SHA256 in app/version.py: fail the build
+# if that fallback is not a valid SHA-256, instead of shipping an empty apk_sha256.
+RUN python -c "from app.version import SHA256_HEX_RE, resolve_apk_sha256; sha, src = resolve_apk_sha256(); assert SHA256_HEX_RE.match(sha), f'invalid apk_sha256 from {src}'; print(f'apk_sha256 ({src}): {sha}')"
+
 RUN useradd --create-home --uid 10001 appuser && chown -R 10001:10001 /app
 USER 10001
 

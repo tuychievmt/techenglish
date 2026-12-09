@@ -81,8 +81,9 @@ private fun resolveTactileToneColors(
 }
 
 /**
- * 3D mechanical tactile CTA button with 4.dp bottom lip, 1.dp top specular highlight,
- * and 3.dp press travel (minHeight = 48.dp, minSdk 26 safe).
+ * Legacy tone-based entry point, kept for source compatibility. Delegates to the contract components:
+ * [TactileButtonTone.KEY] -> [TactileOutlineButton]; every other tone -> [Chunky3DButton]
+ * (ROSE = Danger, AMBER = Warning, CYAN = Info for SM-2 ratings, GREEN/VIOLET = Primary CTA).
  */
 @Composable
 fun Tactile3DButton(
@@ -94,81 +95,33 @@ fun Tactile3DButton(
     leadingIcon: ImageVector? = null,
     trailingText: String? = null
 ) {
-    val palette = LocalLiquidGlassPalette.current
-    val config = LocalTechInteractionConfig.current
-    val view = LocalView.current
-    val colors = resolveTactileToneColors(tone, palette)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressTravel by animateDpAsState(
-        targetValue = if (isPressed && enabled) 3.dp else 0.dp,
-        animationSpec = tween(if (config.reduceMotionEnabled) 0 else 80),
-        label = "tactile_3d_press"
-    )
-    val cornerRadius = 16.dp
-    val shape = RoundedCornerShape(cornerRadius)
-
-    Box(
-        modifier = modifier
-            .alpha(if (enabled) 1f else 0.48f)
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                enabled = enabled,
-                role = Role.Button
-            ) {
-                if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                onClick()
-            }
-            .tactile3DLip(colors.lipColor, cornerRadius)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .graphicsLayer { translationY = pressTravel.toPx() }
-                .clip(shape)
-                .background(Brush.verticalGradient(listOf(colors.topColor, colors.bottomColor)))
-                .then(if (colors.borderColor != null) Modifier.border(1.5.dp, colors.borderColor, shape) else Modifier)
-                .topSpecularEdge(colors.specularColor, horizontalInset = cornerRadius * 0.45f)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = colors.contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = (-0.15).sp),
-                color = colors.contentColor,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!trailingText.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(colors.contentColor.copy(alpha = 0.14f))
-                        .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = trailingText,
-                        style = MonoTagTextStyle,
-                        color = colors.contentColor,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
+    if (tone == TactileButtonTone.KEY) {
+        TactileOutlineButton(
+            text = text,
+            onClick = onClick,
+            modifier = modifier,
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            trailingText = trailingText
+        )
+    } else {
+        Chunky3DButton(
+            text = text,
+            onClick = onClick,
+            modifier = modifier,
+            tone = tone.toActionTone(),
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            trailingText = trailingText
+        )
     }
+}
+
+internal fun TactileButtonTone.toActionTone(): TactileActionTone = when (this) {
+    TactileButtonTone.ROSE -> TactileActionTone.Danger
+    TactileButtonTone.AMBER -> TactileActionTone.Warning
+    TactileButtonTone.CYAN -> TactileActionTone.Info
+    TactileButtonTone.GREEN, TactileButtonTone.VIOLET, TactileButtonTone.KEY -> TactileActionTone.Primary
 }
 
 /**
@@ -241,7 +194,7 @@ fun TactileOptionKey(
                 if (config.hapticFeedbackEnabled) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 onClick()
             }
-            .tactile3DLip(lipColor, cornerRadius)
+            .flatTactileLip(lipColor, cornerRadius)
     ) {
         Row(
             modifier = Modifier
@@ -251,7 +204,6 @@ fun TactileOptionKey(
                 .clip(shape)
                 .background(surfaceColor)
                 .border(1.5.dp, borderColor, shape)
-                .topSpecularEdge(palette.specular, horizontalInset = cornerRadius * 0.45f)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)

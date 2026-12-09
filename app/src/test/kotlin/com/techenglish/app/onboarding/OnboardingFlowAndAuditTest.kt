@@ -152,9 +152,9 @@ class OnboardingFlowAndAuditTest {
     }
 
     @Test
-    fun `start destination routes to ONBOARDING_AUTH before setup and directly to HOME after setup`() {
-        assertEquals(Routes.ONBOARDING_AUTH, resolveStartDestination(isInitialSetupCompleted = false))
-        assertEquals(Routes.HOME, resolveStartDestination(isInitialSetupCompleted = true))
+    fun `start destination opens the lesson-first onboarding before setup and directly the Path after setup`() {
+        assertEquals(Routes.ONBOARDING, resolveStartDestination(isInitialSetupCompleted = false))
+        assertEquals(Routes.PATH, resolveStartDestination(isInitialSetupCompleted = true))
     }
 
     @Test

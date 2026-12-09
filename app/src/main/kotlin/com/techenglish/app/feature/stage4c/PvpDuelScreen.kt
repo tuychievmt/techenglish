@@ -1,51 +1,51 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileCaptionTextStyle
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import com.techenglish.app.core.designsystem.TactileActionTone
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileOptionTile
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.PvpMatchState
@@ -81,7 +81,6 @@ fun PvpDuelScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PvpDuelContent(
     state: PvpDuelUiState,
@@ -92,23 +91,22 @@ fun PvpDuelContent(
     onSelectAnswer: (Int) -> Unit,
     onDisconnect: () -> Unit
 ) {
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("1v1 PvP-дуэль (WebSockets)") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+            TactileTopBar(
+                title = "1v1 PvP-дуэль",
+                onBack = onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -120,27 +118,36 @@ fun PvpDuelContent(
             when (state.matchState) {
                 PvpMatchState.IDLE -> {
                     item {
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = TechColors.AmberDark)
-                                    Text("60-секундная дуэль разработчиков", style = MaterialTheme.typography.titleMedium)
+                        TactileCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = palette.accentGold)
+                                    Text(
+                                        text = "60-секундная дуэль разработчиков",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = palette.textPrimary
+                                    )
                                 }
                                 Text(
-                                    text = "• 8 вопросов с сервера: перевод терминов, диагностика логов и фразы для Pull Request.\n" +
-                                        "• Ожидание соперника — 15 секунд; если соперник не найден, предлагается тренировочный раунд без рейтинговых очков.\n" +
-                                        "• При разрыве связи матч корректно завершается без зависания.",
-                                    style = MaterialTheme.typography.bodySmall
+                                    text = "• 8 вопросов: перевод терминов, диагностика логов и фразы для Pull Request.\n" +
+                                        "• Ожидание соперника — 15 секунд; если соперник не найден, доступен тренировочный раунд.\n" +
+                                        "• При потере связи матч завершается корректно.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = palette.textSecondary
                                 )
-                                Button(onClick = onStartRanked, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Найти соперника (Рейтинговая 1v1)")
-                                }
-                                OutlinedButton(onClick = onStartTraining, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Тренировочный раунд (0 рейтинговых очков)")
-                                }
+                                Chunky3DButton(
+                                    text = "Найти соперника (1v1)",
+                                    onClick = onStartRanked,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                TactileOutlineButton(
+                                    text = "Тренировочный раунд",
+                                    onClick = onStartTraining,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }
@@ -148,26 +155,40 @@ fun PvpDuelContent(
 
                 PvpMatchState.SEARCHING -> {
                     item {
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                        TactileCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("Поиск соперника близкого ранга…", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "Поиск соперника близкого ранга…",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = palette.textPrimary
+                                )
                                 Text(
                                     text = "Осталось ${state.matchmakingSecondsLeft} с до тренировочного режима",
-                                    style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = TactileCaptionTextStyle,
+                                    color = palette.accentBlue
                                 )
-                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FilledTonalButton(onClick = onStartTraining) {
-                                        Text("Перейти к тренировке сейчас")
-                                    }
-                                    OutlinedButton(onClick = onDisconnect) {
-                                        Text("Отмена")
-                                    }
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = palette.accentBlue,
+                                    trackColor = palette.surfaceElevated
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Chunky3DButton(
+                                        text = "К тренировке",
+                                        onClick = onStartTraining,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    TactileOutlineButton(
+                                        text = "Отмена",
+                                        onClick = onDisconnect,
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
                         }
@@ -177,55 +198,70 @@ fun PvpDuelContent(
                 PvpMatchState.IN_PROGRESS -> {
                     val q = state.questions.getOrNull(state.currentQuestionIndex)
                     item {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                        TactileCard(
+                            contentPadding = PaddingValues(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "${state.mode.labelRu} • Вопрос ${state.currentQuestionIndex + 1}/${state.questions.size} • Вы ${state.playerScore}:${state.opponentScore} Соперник",
                                     style = MaterialTheme.typography.labelLarge,
+                                    color = palette.textPrimary,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Icon(Icons.Rounded.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Text("${state.roundSecondsLeft}s", style = MonoTagTextStyle, fontWeight = FontWeight.Bold)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = palette.accentBlue, modifier = Modifier.size(16.dp))
+                                    Text(
+                                        text = "${state.roundSecondsLeft}s",
+                                        style = MonoTagTextStyle,
+                                        fontWeight = FontWeight.Bold,
+                                        color = palette.accentBlue
+                                    )
                                 }
                             }
                         }
                     }
                     if (q != null) {
                         item {
-                            ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                                Column(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text("[${q.categoryTag}]", style = MonoTagTextStyle, color = MaterialTheme.colorScheme.primary)
-                                    Text(q.promptEn, style = MaterialTheme.typography.titleMedium)
+                            TactileCard(modifier = Modifier.fillMaxWidth()) {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = q.categoryTag,
+                                        style = MonoTagTextStyle,
+                                        color = palette.accentBlue,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(palette.selectedTileSurface)
+                                            .border(1.5.dp, palette.accentBlue, RoundedCornerShape(8.dp))
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                    Text(
+                                        text = q.promptEn,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = palette.textPrimary
+                                    )
                                     q.options.forEachIndexed { idx, opt ->
-                                        FilledTonalButton(
-                                            onClick = { onSelectAnswer(idx) },
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Text(opt)
-                                        }
+                                        TactileOptionTile(
+                                            text = opt,
+                                            indexLabel = ('A' + idx).toString(),
+                                            onClick = { onSelectAnswer(idx) }
+                                        )
                                     }
-                                    HorizontalDivider()
-                                    OutlinedButton(
+                                    HorizontalDivider(thickness = 2.dp, color = palette.borderSubtle)
+                                    Chunky3DButton(
+                                        text = "Завершить дуэль",
                                         onClick = onDisconnect,
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Завершить / Сдаться (Disconnect)")
-                                    }
+                                        leadingIcon = Icons.Rounded.Close,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        tone = TactileActionTone.Danger
+                                    )
                                 }
                             }
                         }
@@ -237,24 +273,28 @@ fun PvpDuelContent(
                 PvpMatchState.DISCONNECTED_OPPONENT_LEFT -> {
                     item {
                         val out = state.outcome
-                        ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                        TactileCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(
                                     text = if (state.matchState == PvpMatchState.COMPLETED) "Матч завершён" else "Матч прерван (разрыв связи)",
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = palette.textPrimary
                                 )
-                                Text(out?.summaryRu ?: "Счёт: ${state.playerScore}", style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = out?.summaryRu ?: "Счёт: ${state.playerScore}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.textSecondary
+                                )
                                 Text(
                                     text = "Рейтинговый XP: +${out?.rankedXpAwarded ?: 0} • Дельта рейтинга: ${out?.ratingDelta ?: 0}",
-                                    style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.primary
+                                    style = TactileCaptionTextStyle,
+                                    color = palette.accentBlue
                                 )
-                                Button(onClick = onStartRanked, modifier = Modifier.fillMaxWidth()) {
-                                    Text("Сыграть ещё раз")
-                                }
+                                Chunky3DButton(
+                                    text = "Сыграть ещё раз",
+                                    onClick = onStartRanked,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
                     }

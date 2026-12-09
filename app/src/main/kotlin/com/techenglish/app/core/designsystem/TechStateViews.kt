@@ -139,9 +139,10 @@ fun TechErrorView(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(TechSpacing.lg))
-        Button(onClick = onRetry) {
-            Text(stringResource(R.string.action_retry))
-        }
+        Chunky3DButton(
+            text = stringResource(R.string.action_retry),
+            onClick = onRetry
+        )
     }
 }
 

@@ -39,93 +39,44 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Root atmospheric canvas supporting both Obsidian Aurora (Dark / IDE themes)
- * and Ceramic Glass (Light theme) without infinite animations.
+ * Root Flat Tactile 4.0 screen canvas using strictly opaque matte background.
  */
 @Composable
 fun AuroraScreenContainer(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val bg = MaterialTheme.colorScheme.background
-    val primaryGlow = if (isDark) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-    val cyanGlow = if (isDark) TechColors.Cyan.copy(alpha = 0.15f)
-    else TechColors.Cyan.copy(alpha = 0.12f)
-
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(bg)
+            .background(TactileTheme.palette.bgCanvas)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(primaryGlow, Color.Transparent),
-                    center = Offset(size.width * 0.22f, size.height * 0.04f),
-                    radius = size.width * 0.85f
-                ),
-                radius = size.width * 0.85f,
-                center = Offset(size.width * 0.22f, size.height * 0.04f)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(cyanGlow, Color.Transparent),
-                    center = Offset(size.width * 0.85f, size.height * 0.08f),
-                    radius = size.width * 0.72f
-                ),
-                radius = size.width * 0.72f,
-                center = Offset(size.width * 0.85f, size.height * 0.08f)
-            )
-        }
         content()
     }
 }
 
 /**
- * Tonal Bento glass surface with crisp hairline border and subtle top highlight.
+ * Legacy name for the contract card surface: neutral `surfaceCard`, 1.5.dp `borderSubtle`, 16.dp corners.
+ * Colour / shape overrides were removed on purpose (contract §1).
  */
 @Composable
 fun BentoGlassCard(
     modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(22.dp),
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
-    accentWashColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val cardModifier = if (onClick != null) {
-        modifier.clip(shape).clickable(onClick = onClick)
-    } else {
-        modifier
-    }
+    val palette = TactileTheme.palette
+    val shape = RoundedCornerShape(TactileContract.CornerRadius)
+    val cardModifier = if (onClick != null) modifier.clip(shape).clickable(onClick = onClick) else modifier
     Surface(
         modifier = cardModifier,
         shape = shape,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-        tonalElevation = if (isDark) 0.dp else 1.dp,
-        shadowElevation = if (isDark) 0.dp else 2.dp
+        color = palette.surfaceCard,
+        border = BorderStroke(TactileContract.BorderWidth, palette.borderSubtle),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp
     ) {
-        Box {
-            if (accentWashColor != null) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(accentWashColor.copy(alpha = if (isDark) 0.14f else 0.10f), Color.Transparent),
-                            center = Offset(size.width * 0.92f, size.height * 0.08f),
-                            radius = size.width * 0.65f
-                        ),
-                        radius = size.width * 0.65f,
-                        center = Offset(size.width * 0.92f, size.height * 0.08f)
-                    )
-                }
-            }
-            Column(content = content)
-        }
+        Column(content = content)
     }
 }
 
@@ -262,63 +213,14 @@ fun SparklineWaveCanvas(
 }
 
 /**
- * Circular audio pronunciation trigger with custom Canvas 5-bar equalizer.
+ * Legacy name for the TTS trigger: now the single contract [TactileSpeakButton] (VolumeUp, 40.dp, 12.dp).
  */
 @Composable
 fun AudioEqualizerButton(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    size: Dp = 44.dp
+    @Suppress("UNUSED_PARAMETER") size: Dp = TactileContract.IconButtonVisualSize
 ) {
-    val isDark = LocalTechInteractionConfig.current.isDarkTheme
-    val bgBrush = if (isDark) {
-        Brush.linearGradient(
-            listOf(TechColors.Indigo.copy(alpha = 0.24f), TechColors.Cyan.copy(alpha = 0.18f))
-        )
-    } else {
-        Brush.linearGradient(
-            listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primaryContainer)
-        )
-    }
-    val borderColor = if (isDark) TechColors.Cyan.copy(alpha = 0.42f)
-    else MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-    val barColors = if (isDark) {
-        listOf(TechColors.Cyan, TechColors.Indigo, TechColors.Violet, TechColors.Cyan, TechColors.Indigo)
-    } else {
-        listOf(
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-            MaterialTheme.colorScheme.primary,
-            MaterialTheme.colorScheme.onPrimaryContainer,
-            MaterialTheme.colorScheme.primary
-        )
-    }
-
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(bgBrush)
-            .border(1.dp, borderColor, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.size(width = 20.dp, height = 14.dp)) {
-            val heights = listOf(0.40f, 0.80f, 0.55f, 0.95f, 0.42f)
-            val barW = 2.4.dp.toPx()
-            val gap = (this.size.width - barW * heights.size) / (heights.size - 1)
-            heights.forEachIndexed { idx, frac ->
-                val bh = this.size.height * frac
-                val top = (this.size.height - bh) / 2f
-                drawRoundRect(
-                    color = barColors[idx],
-                    topLeft = Offset(idx * (barW + gap), top),
-                    size = Size(barW, bh),
-                    cornerRadius = CornerRadius(barW / 2f, barW / 2f)
-                )
-            }
-        }
-    }
+    TactileSpeakButton(onClick = onClick, contentDescription = contentDescription, modifier = modifier)
 }

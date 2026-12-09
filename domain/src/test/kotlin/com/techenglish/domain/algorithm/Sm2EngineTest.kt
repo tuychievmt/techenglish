@@ -11,7 +11,7 @@ class Sm2EngineTest {
     private val baseTime = 1_700_000_000_000L
 
     @Test
-    fun `first successful review with GOOD sets interval 1 day and keeps EF 2_5`() {
+    fun `first successful review with GOOD sets interval 3 days and keeps EF 2_5`() {
         val result = engine.calculate(
             currentRepetitions = 0,
             currentEaseFactor = 2.5f,
@@ -20,9 +20,9 @@ class Sm2EngineTest {
             nowMillis = baseTime
         )
         assertEquals(1, result.repetitions)
-        assertEquals(1, result.intervalDays)
+        assertEquals(3, result.intervalDays)
         assertEquals(2.5f, result.easeFactor, 0.0001f)
-        assertEquals(baseTime + Sm2Engine.MILLIS_PER_DAY, result.nextReviewAt)
+        assertEquals(baseTime + 3L * Sm2Engine.MILLIS_PER_DAY, result.nextReviewAt)
     }
 
     @Test
@@ -109,7 +109,7 @@ class Sm2EngineTest {
             nowMillis = baseTime
         )
         assertEquals(1, result.repetitions)
-        assertEquals(1, result.intervalDays)
+        assertEquals(6, result.intervalDays)
         assertEquals(2.6f, result.easeFactor, 0.0001f)
     }
 
@@ -142,6 +142,31 @@ class Sm2EngineTest {
         assertEquals(14, preview[ReviewQuality.HARD])
         assertEquals(15, preview[ReviewQuality.GOOD])
         assertEquals(16, preview[ReviewQuality.EASY]) // round(6 * 2.6) = 16
+    }
+
+    @Test
+    fun `previewIntervals for a new card are distinct and match calculate`() {
+        val preview = engine.previewIntervals(
+            currentRepetitions = 0,
+            currentEaseFactor = 2.5f,
+            currentIntervalDays = 0,
+            nowMillis = baseTime
+        )
+        assertEquals(0, preview[ReviewQuality.FORGOT])
+        assertEquals(1, preview[ReviewQuality.HARD])
+        assertEquals(3, preview[ReviewQuality.GOOD])
+        assertEquals(6, preview[ReviewQuality.EASY])
+        ReviewQuality.entries.forEach { q ->
+            assertEquals(preview[q], engine.calculate(0, 2.5f, 0, q, baseTime).intervalDays)
+        }
+    }
+
+    @Test
+    fun `second success after a graded first step grows from the previous interval`() {
+        val afterGood = engine.calculate(1, 2.5f, 3, ReviewQuality.GOOD, baseTime)
+        assertEquals(8, afterGood.intervalDays) // round(3 * 2.5) = 8
+        val afterHardStep = engine.calculate(1, 2.36f, 1, ReviewQuality.GOOD, baseTime)
+        assertEquals(6, afterHardStep.intervalDays) // floor of 6 days
     }
 
     @Test(expected = IllegalArgumentException::class)

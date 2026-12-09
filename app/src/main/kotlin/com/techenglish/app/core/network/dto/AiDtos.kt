@@ -51,3 +51,27 @@ data class AiCodeReviewResponseDto(
     @SerialName("key_suggestions_ru") val keySuggestionsRu: List<String> = emptyList(),
     @SerialName("remaining_daily_quota") val remainingDailyQuota: Int = 14
 )
+
+/** 4.0.0 «Почему? (AI)»: `POST /v1/ai/explain-mistake`. `stepType` is a LessonStep name, e.g. `SelectMeaning`. */
+@Serializable
+data class ExplainMistakeRequestDto(
+    @SerialName("track_id") val trackId: String,
+    @SerialName("step_type") val stepType: String,
+    val prompt: String,
+    @SerialName("user_answer") val userAnswer: String,
+    @SerialName("correct_answer") val correctAnswer: String,
+    val locale: String = "ru"
+)
+
+@Serializable
+data class ExplainMistakeResponseDto(
+    val provider: String? = null,
+    @SerialName("is_fallback") val isFallback: Boolean? = null,
+    @SerialName("fallback_reason") val fallbackReason: String? = null,
+    val explanation: String = "",
+    @SerialName("why_wrong") val whyWrong: String = "",
+    val rule: String = "",
+    val example: String = "",
+    val locale: String = "ru",
+    @SerialName("remaining_daily_quota") val remainingDailyQuota: Int = 0
+)

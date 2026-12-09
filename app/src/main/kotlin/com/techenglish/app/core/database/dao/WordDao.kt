@@ -157,6 +157,18 @@ interface WordDao {
     )
     suspend fun getByIdWithDetails(wordId: Int): WordWithDetails?
 
+    @Query(
+        """
+        SELECT w.*, c.name AS category_name, pl.name AS language_name
+        FROM words w
+        INNER JOIN categories c ON c.id = w.category_id
+        LEFT JOIN programming_languages pl ON pl.id = w.language_id
+        WHERE c.name IN (:categoryNames)
+        ORDER BY w.id ASC
+        """
+    )
+    suspend fun getWordsByCategoryNames(categoryNames: List<String>): List<WordWithDetails>
+
     @Query("SELECT * FROM words ORDER BY RANDOM() LIMIT :limit")
     suspend fun getRandomWords(limit: Int): List<WordEntity>
 

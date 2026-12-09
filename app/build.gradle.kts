@@ -49,8 +49,8 @@ android {
         applicationId = "com.techenglish.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 322
-        versionName = "3.2.2"
+        versionCode = 400
+        versionName = "4.0.0"
 
         val crashReportingEnabled = (System.getenv("CRASH_REPORTING_ENABLED") ?: "false").toBoolean()
         val sentryDsn = (System.getenv("SENTRY_DSN") ?: "").replace("\"", "\\\"")

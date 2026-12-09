@@ -1,6 +1,9 @@
 package com.techenglish.app.feature.documentation
 
-import androidx.compose.foundation.clickable
+import com.techenglish.app.core.designsystem.TactileIconButton
+import com.techenglish.app.core.designsystem.TactileSpeakButton
+import com.techenglish.app.core.designsystem.TactileOutlineButton
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,34 +26,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TextDecrease
 import androidx.compose.material.icons.rounded.TextIncrease
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +54,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +63,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.techenglish.app.core.designsystem.AudioControlBar
 import com.techenglish.app.core.designsystem.ChameleonScenarioContainer
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.EmptyStateView
 import com.techenglish.app.core.designsystem.HighlightedExampleQuoteCard
 import com.techenglish.app.core.designsystem.IpaTextStyle
@@ -83,9 +71,14 @@ import com.techenglish.app.core.designsystem.JetBrainsMonoFontFamily
 import com.techenglish.app.core.designsystem.PracticalExplanationCard
 import com.techenglish.app.core.designsystem.SkeletonListPlaceholder
 import com.techenglish.app.core.designsystem.StatusBadge
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.TechColors
 import com.techenglish.app.core.designsystem.TermDisplayTextStyle
-import com.techenglish.app.core.designsystem.TerminalSearchField
 import com.techenglish.app.core.designsystem.TranslationContainerCard
 import com.techenglish.app.core.designsystem.TtsVoiceStatusBanner
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
@@ -95,26 +88,26 @@ import com.techenglish.domain.model.DocArticle
 import com.techenglish.domain.model.ScenarioChameleonRegistry
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DocumentationListScreen(
     onBack: () -> Unit,
     onOpenArticle: (Int) -> Unit,
+    embeddedInReferenceHub: Boolean = false,
     viewModel: DocListViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val palette = TactileTheme.palette
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Техническая документация") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
-            )
+            if (!embeddedInReferenceHub) {
+                TactileTopBar(
+                    title = "Техническая документация",
+                    onBack = onBack
+                )
+            }
         }
     ) { padding ->
         if (state.isLoading) {
@@ -125,16 +118,21 @@ fun DocumentationListScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding),
             contentPadding = navigationBarContentPadding(horizontal = 0.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                TerminalSearchField(
+                TactileTextField(
                     value = state.query,
                     onValueChange = viewModel::onQueryChange,
-                    placeholderText = "Поиск по статьям и логам ошибок...",
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    placeholder = "Поиск по статьям и логам ошибок...",
+                    leadingIcon = Icons.Rounded.Search,
+                    showClearButton = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
                 )
             }
 
@@ -145,10 +143,10 @@ fun DocumentationListScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(viewModel.techTags, key = { it }) { tag ->
-                        FilterChip(
+                        TactileChip(
+                            label = tag,
                             selected = state.selectedTag == tag,
-                            onClick = { viewModel.onTagToggle(tag) },
-                            label = { Text(tag, maxLines = 1, softWrap = false) }
+                            onClick = { viewModel.onTagToggle(tag) }
                         )
                     }
                 }
@@ -175,49 +173,52 @@ fun DocumentationListScreen(
 
 @Composable
 private fun DocArticleCard(article: DocArticle, onClick: () -> Unit) {
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.medium
+    val palette = TactileTheme.palette
+    TactileCard(
+        onClick = onClick,
+        contentPadding = PaddingValues(14.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusBadge(text = article.techTag)
+                    StatusBadge(
+                        text = article.techTag,
+                        containerColor = palette.surfaceElevated,
+                        contentColor = palette.accentBlue
+                    )
                     StatusBadge(
                         text = article.level,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        containerColor = palette.surfaceElevated,
+                        contentColor = palette.textSecondary
                     )
                 }
                 if (article.isCompleted) {
                     Icon(
                         imageVector = Icons.Rounded.CheckCircle,
                         contentDescription = "Прочитано",
-                        tint = TechColors.Emerald,
+                        tint = palette.primaryGreen,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
-            Text(article.title, style = MaterialTheme.typography.titleMedium)
+            Text(article.title, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
             Text(
                 text = article.explanationRu,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             if (article.readingProgress > 0f) {
                 LinearProgressIndicator(
                     progress = { article.readingProgress.coerceIn(0f, 1f) },
+                    color = palette.primaryGreen,
+                    trackColor = palette.surfaceElevated,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(4.dp)
@@ -243,12 +244,12 @@ fun DocReaderScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollState = rememberScrollState()
     val haptics = rememberTechHaptics()
+    val palette = TactileTheme.palette
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { snackbarHostState.showSnackbar(it) }
     }
 
-    // Track scroll reading progress persistently in Room only once loaded
     LaunchedEffect(scrollState, state.isLoading, state.article?.id) {
         if (state.isLoading || state.article == null) return@LaunchedEffect
         var lastSavedProgress = 0f
@@ -266,37 +267,17 @@ fun DocReaderScreen(
     }
 
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        state.article?.techTag ?: "Чтение",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                },
+            TactileTopBar(
+                title = state.article?.techTag ?: "Чтение",
+                onBack = onBack,
                 actions = {
-                    IconButton(onClick = { viewModel.adjustFontSize(-1f) }) {
-                        Icon(Icons.Rounded.TextDecrease, contentDescription = "Уменьшить шрифт")
-                    }
-                    IconButton(onClick = { viewModel.adjustFontSize(1f) }) {
-                        Icon(Icons.Rounded.TextIncrease, contentDescription = "Увеличить шрифт")
-                    }
-                    IconButton(onClick = viewModel::toggleRussianGuide) {
-                        Icon(
-                            Icons.Rounded.Translate,
-                            contentDescription = "Пояснение на русском",
-                            tint = if (state.showRussianGuide) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    TactileIconButton(icon = Icons.Rounded.TextDecrease, contentDescription = "Уменьшить шрифт", onClick = { viewModel.adjustFontSize(-1f) })
+                    TactileIconButton(icon = Icons.Rounded.TextIncrease, contentDescription = "Увеличить шрифт", onClick = { viewModel.adjustFontSize(1f) })
+                    TactileIconButton(icon = Icons.Rounded.Translate, contentDescription = "Пояснение на русском", onClick = viewModel::toggleRussianGuide, selected = state.showRussianGuide)
                 }
             )
         }
@@ -314,7 +295,7 @@ fun DocReaderScreen(
         val glossaryTermsLower = remember(article.glossary) {
             article.glossary.map { it.term.lowercase() }.toSet()
         }
-        val highlightColor = MaterialTheme.colorScheme.primary
+        val highlightColor = palette.accentBlue
         val annotatedContent = remember(article.content, glossaryTermsLower, highlightColor) {
             buildAnnotatedString {
                 append(article.content)
@@ -345,22 +326,31 @@ fun DocReaderScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .verticalScroll(scrollState)
                 .padding(navigationBarContentPadding()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusBadge(text = article.techTag)
+                StatusBadge(
+                    text = article.techTag,
+                    containerColor = palette.surfaceElevated,
+                    contentColor = palette.accentBlue
+                )
                 StatusBadge(
                     text = "CEFR ${article.level}",
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    containerColor = palette.surfaceElevated,
+                    contentColor = palette.textSecondary
                 )
-                StatusBadge(text = "${state.fontSizeSp.toInt()}sp")
+                StatusBadge(
+                    text = "${state.fontSizeSp.toInt()}sp",
+                    containerColor = palette.surfaceElevated,
+                    contentColor = palette.textSecondary
+                )
             }
 
-            Text(article.title, style = MaterialTheme.typography.headlineSmall)
+            Text(article.title, style = MaterialTheme.typography.headlineSmall, color = palette.textPrimary)
 
             TtsVoiceStatusBanner(
                 voiceStatus = voiceStatus,
@@ -368,7 +358,6 @@ fun DocReaderScreen(
                 onRecheck = { viewModel.audioController.recheckVoiceStatus() }
             )
 
-            // TTS + Media3 Playback controls (ФТ-5.1)
             AudioControlBar(
                 playbackState = playbackState,
                 onPlay = viewModel::playArticle,
@@ -378,38 +367,28 @@ fun DocReaderScreen(
                 onSpeedChange = { viewModel.audioController.setSpeed(it) }
             )
 
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+            TactileCard(
+                contentPadding = PaddingValues(12.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = "Нажмите на любое английское слово в тексте, чтобы увидеть перевод, пояснение и добавить его в SRS.",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp)
+                    color = palette.textPrimary
                 )
             }
 
-            // Interactive word-clickable documentation text (Terminal Chameleon theme for Error Logs, УИ-1.3, УИ-2.4)
             val docChameleonTheme = remember(article.techTag) {
                 ScenarioChameleonRegistry.resolveForDocTag(article.techTag)
             }
-            ChameleonScenarioContainer(
-                themeType = docChameleonTheme,
-                headerTitle = article.techTag,
-                headerSubtitle = "${article.title} • CEFR ${article.level}"
-            ) {
+            val articleTextBlock: @Composable (Boolean) -> Unit = { isTerminal ->
                 Text(
                     text = annotatedContent,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = state.fontSizeSp.sp,
                         lineHeight = (state.fontSizeSp * 1.48f).sp,
-                        fontFamily = if (docChameleonTheme == ChameleonThemeType.TERMINAL) JetBrainsMonoFontFamily
-                        else MaterialTheme.typography.bodyLarge.fontFamily,
-                        color = if (docChameleonTheme == ChameleonThemeType.TERMINAL) TechColors.TerminalBodyFg
-                        else MaterialTheme.colorScheme.onSurface
+                        fontFamily = if (isTerminal) JetBrainsMonoFontFamily else MaterialTheme.typography.bodyLarge.fontFamily,
+                        color = if (isTerminal) TechColors.TerminalBodyFg else palette.textPrimary
                     ),
                     onTextLayout = { layoutResult = it },
                     modifier = Modifier
@@ -431,62 +410,73 @@ fun DocReaderScreen(
                 )
             }
 
-            // Key glossary quick chips
+            if (docChameleonTheme == ChameleonThemeType.TERMINAL) {
+                ChameleonScenarioContainer(
+                    themeType = docChameleonTheme,
+                    headerTitle = article.techTag,
+                    headerSubtitle = "${article.title} • CEFR ${article.level}"
+                ) {
+                    articleTextBlock(true)
+                }
+            } else {
+                TactileCard(
+                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    articleTextBlock(false)
+                }
+            }
+
             if (article.glossary.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Ключевые термины статьи", style = MaterialTheme.typography.titleSmall)
+                    Text("Ключевые термины статьи", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         article.glossary.forEach { entry ->
-                            AssistChip(
-                                onClick = { viewModel.onWordTapped(entry.term) },
-                                label = { Text("${entry.term} — ${entry.translation}") }
+                            TactileChip(
+                                label = "${entry.term} — ${entry.translation}",
+                                selected = false,
+                                onClick = { viewModel.onWordTapped(entry.term) }
                             )
                         }
                     }
                 }
             }
 
-            // Collapsible Russian explanation
-            FilledTonalButton(
+            TactileOutlineButton(
+                text = if (state.showRussianGuide) "Скрыть пояснение на русском" else "Показать пояснение на русском",
                 onClick = viewModel::toggleRussianGuide,
+                leadingIcon = Icons.Rounded.Translate,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.Translate, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (state.showRussianGuide) "Скрыть пояснение на русском" else "Показать пояснение на русском")
-            }
+            )
 
             if (state.showRussianGuide) {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text("Разбор на русском", style = MaterialTheme.typography.titleSmall)
-                        Text(article.explanationRu, style = MaterialTheme.typography.bodyMedium)
+                TactileCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Разбор на русском", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                        Text(article.explanationRu, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
                     }
                 }
             }
 
-            Button(
+            Chunky3DButton(
+                text = if (article.isCompleted) "Статья прочитана" else "Отметить прочитанным (+15 XP)",
                 onClick = viewModel::markCompleted,
+                leadingIcon = Icons.Rounded.CheckCircle,
                 enabled = !article.isCompleted,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (article.isCompleted) "Статья прочитана" else "Отметить прочитанным (+15 XP)")
-            }
+            )
             Spacer(Modifier.height(16.dp))
         }
     }
 
-    // Word Lookup Popup Sheet (ФТ-2.2)
     state.lookupResult?.let { lookup ->
-        ModalBottomSheet(onDismissRequest = viewModel::dismissLookup) {
+        ModalBottomSheet(
+            onDismissRequest = viewModel::dismissLookup,
+            containerColor = palette.bgCanvas
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -500,16 +490,10 @@ fun DocReaderScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(lookup.term, style = TermDisplayTextStyle)
-                        Text(
-                            lookup.transcription,
-                            style = IpaTextStyle,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(lookup.term, style = TermDisplayTextStyle, color = palette.textPrimary)
+                        Text(lookup.transcription, style = IpaTextStyle, color = palette.textSecondary)
                     }
-                    IconButton(onClick = { viewModel.speakWord(lookup.term) }) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = "Озвучить")
-                    }
+                    TactileSpeakButton(onClick = { viewModel.speakWord(lookup.term) }, contentDescription = "Озвучить")
                 }
                 TranslationContainerCard(translationText = lookup.translation)
                 PracticalExplanationCard(
@@ -520,17 +504,12 @@ fun DocReaderScreen(
                     exampleEn = lookup.example,
                     targetTerm = lookup.term
                 )
-                Button(
+                Chunky3DButton(
+                    text = if (lookup.isAlreadyInVocabulary) "Закрепить в повторении SRS" else "Добавить в словарь SRS",
                     onClick = { viewModel.addLookupToVocabulary(lookup) },
+                    leadingIcon = Icons.Rounded.BookmarkAdd,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Rounded.BookmarkAdd, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (lookup.isAlreadyInVocabulary) "Закрепить в повторении SRS"
-                        else "Добавить в словарь SRS"
-                    )
-                }
+                )
             }
         }
     }

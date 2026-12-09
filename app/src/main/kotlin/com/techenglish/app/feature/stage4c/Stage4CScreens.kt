@@ -1,10 +1,13 @@
 package com.techenglish.app.feature.stage4c
 
+import com.techenglish.app.core.designsystem.TactileActionTone
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,30 +20,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,8 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.techenglish.app.core.designsystem.Chunky3DButton
 import com.techenglish.app.core.designsystem.MonoTagTextStyle
-import com.techenglish.app.core.designsystem.TechColors
+import com.techenglish.app.core.designsystem.TactileCard
+import com.techenglish.app.core.designsystem.TactileChip
+import com.techenglish.app.core.designsystem.TactileSnackbarHost
+import com.techenglish.app.core.designsystem.TactileTextField
+import com.techenglish.app.core.designsystem.TactileTheme
+import com.techenglish.app.core.designsystem.TactileTopBar
 import com.techenglish.app.core.designsystem.navigationBarContentPadding
 import com.techenglish.app.feature.stage3.OfflineModeBanner
 import com.techenglish.domain.model.RoomChatMessage
@@ -81,7 +80,7 @@ fun ThematicRoomsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThematicRoomsContent(
     state: ThematicRoomsUiState,
@@ -94,30 +93,29 @@ fun ThematicRoomsContent(
     var draft by remember { mutableStateOf("") }
     var moderationTarget by remember { mutableStateOf<RoomChatMessage?>(null) }
 
+    val palette = TactileTheme.palette
     Scaffold(
+        containerColor = palette.bgCanvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = { Text("Тематические комнаты (Rooms)") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Назад")
-                    }
-                }
+            TactileTopBar(
+                title = "Тематические комнаты",
+                onBack = onBack
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { TactileSnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(palette.bgCanvas)
                 .padding(padding)
                 .imePadding(),
             contentPadding = navigationBarContentPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (state.isOffline) {
-                item { OfflineModeBanner("Офлайн-режим: показана локальная история room_messages_cache.") }
+                item { OfflineModeBanner("Офлайн-режим: показана локальная история сообщений.") }
             }
 
             item {
@@ -126,91 +124,91 @@ fun ThematicRoomsContent(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     ThematicRoomChannel.entries.forEach { room ->
-                        FilterChip(
+                        TactileChip(
+                            label = room.title,
                             selected = state.selectedRoom == room,
                             onClick = { onSelectRoom(room) },
-                            label = { Text(room.title, style = MonoTagTextStyle) }
+                            useMonoStyle = true
                         )
                     }
                 }
             }
 
             item {
-                Surface(
-                    shape = MaterialTheme.shapes.medium,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                TactileCard(
+                    contentPadding = PaddingValues(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(state.selectedRoom.title, style = MaterialTheme.typography.titleSmall)
-                            Text(state.selectedRoom.descriptionRu, style = MaterialTheme.typography.bodySmall)
+                            Text(state.selectedRoom.title, style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                            Text(state.selectedRoom.descriptionRu, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                         }
                         if (state.isWebSocketConnected) {
-                            Icon(Icons.Rounded.Wifi, contentDescription = "WebSocket подключён", tint = TechColors.EmeraldDark)
+                            Icon(Icons.Rounded.Wifi, contentDescription = "Подключено", tint = palette.primaryGreen)
                         }
                     }
                 }
             }
 
             item {
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        OutlinedTextField(
+                TactileCard(
+                    contentPadding = PaddingValues(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val len = draft.trim().length
+                        TactileTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            label = { Text("Сообщение в ${state.selectedRoom.title}") },
-                            supportingText = {
-                                val len = draft.trim().length
-                                if (len in 0..4) Text("Минимум 5 символов ($len/5)")
-                            },
+                            label = "Сообщение в ${state.selectedRoom.title}",
+                            supportingText = if (len in 0..4) "Минимум 5 символов ($len/5)" else null,
                             singleLine = true,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Button(
+                        Chunky3DButton(
+                            text = "Отправить",
                             onClick = {
                                 onSendMessage(draft)
                                 draft = ""
                             },
-                            enabled = draft.trim().length >= 5 && !state.isBusy
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Отправить")
-                        }
+                            leadingIcon = Icons.AutoMirrored.Rounded.Send,
+                            enabled = len >= 5 && !state.isBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
 
             if (state.messages.isEmpty()) {
                 item {
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    TactileCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(Icons.Rounded.Forum, contentDescription = null, modifier = Modifier.size(32.dp))
-                            Text("В комнате пока нет сообщений", style = MaterialTheme.typography.titleSmall)
-                            Text("Поделитесь фразой с Code Review или вопросом с интервью.", style = MaterialTheme.typography.bodySmall)
+                            Icon(Icons.Rounded.Forum, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(32.dp))
+                            Text("В комнате пока нет сообщений", style = MaterialTheme.typography.titleSmall, color = palette.textPrimary)
+                            Text(
+                                text = "Поделитесь фразой с Code Review или вопросом с интервью.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.textSecondary
+                            )
                         }
                     }
                 }
             } else {
                 items(state.messages, key = { it.id }) { msg ->
-                    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                    TactileCard(
+                        contentPadding = PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,16 +217,21 @@ fun ThematicRoomsContent(
                                 Text(
                                     text = "@${msg.authorUsername} • ${msg.authorRankTitle}",
                                     style = MonoTagTextStyle,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = palette.accentBlue
                                 )
                                 IconButton(
                                     onClick = { moderationTarget = msg },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(32.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Flag, contentDescription = "Пожаловаться на сообщение", modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        Icons.Rounded.Flag,
+                                        contentDescription = "Пожаловаться на сообщение",
+                                        tint = palette.textSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                 }
                             }
-                            Text(msg.body, style = MaterialTheme.typography.bodyMedium)
+                            Text(msg.body, style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
                         }
                     }
                 }
@@ -257,15 +260,20 @@ internal fun Stage4CModerationDialog(
     var reason by remember { mutableStateOf("Спам или нарушение правил сообщества") }
     var blockAuthor by remember { mutableStateOf(false) }
 
+    val palette = TactileTheme.palette
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = palette.surfaceCard,
+        titleContentColor = palette.textPrimary,
+        textContentColor = palette.textSecondary,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
+                TactileTextField(
                     value = reason,
                     onValueChange = { reason = it },
-                    label = { Text("Причина жалобы") },
+                    label = "Причина жалобы",
+                    singleLine = false,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -276,22 +284,20 @@ internal fun Stage4CModerationDialog(
                 ) {
                     Checkbox(checked = blockAuthor, onCheckedChange = { blockAuthor = it })
                     Spacer(Modifier.width(6.dp))
-                    Text("Также заблокировать автора", style = MaterialTheme.typography.bodySmall)
+                    Text("Также заблокировать автора", style = MaterialTheme.typography.bodySmall, color = palette.textPrimary)
                 }
             }
         },
         confirmButton = {
-            Button(
+            Chunky3DButton(
+                text = "Отправить жалобу",
                 onClick = { onSubmit(reason, blockAuthor) },
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) {
-                Icon(Icons.Rounded.Block, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
-                Text("Отправить жалобу")
-            }
+                leadingIcon = Icons.Rounded.Block,
+                tone = TactileActionTone.Danger
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена") }
+            TextButton(onClick = onDismiss) { Text("Отмена", color = palette.textSecondary) }
         }
     )
 }

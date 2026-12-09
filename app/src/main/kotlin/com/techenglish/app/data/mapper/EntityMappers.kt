@@ -8,11 +8,14 @@ import com.techenglish.app.core.database.entity.AcademicTermEntity
 import com.techenglish.app.core.database.entity.CategoryEntity
 import com.techenglish.app.core.database.entity.CodeSnippetEntity
 import com.techenglish.app.core.database.entity.CustomImportedDocEntity
+import com.techenglish.app.core.database.entity.DailyQuestStateEntity
 import com.techenglish.app.core.database.entity.DocArticleEntity
+import com.techenglish.app.core.database.entity.OnboardingDraftEntity
 import com.techenglish.app.core.database.entity.ProgrammingLanguageEntity
 import com.techenglish.app.core.database.entity.ScenarioEntity
 import com.techenglish.app.core.database.entity.StudyLogEntity
 import com.techenglish.app.core.database.entity.TimeAttackRecordEntity
+import com.techenglish.app.core.database.entity.UserTrackProgressEntity
 import com.techenglish.app.core.database.entity.WordEntity
 import com.techenglish.app.core.database.entity.WordRelationEntity
 import com.techenglish.app.core.database.entity.WordSenseEntity
@@ -26,12 +29,17 @@ import com.techenglish.domain.model.Category
 import com.techenglish.domain.model.CategoryProgress
 import com.techenglish.domain.model.CodeSnippet
 import com.techenglish.domain.model.CustomImportedDoc
+import com.techenglish.domain.model.DailyQuest
+import com.techenglish.domain.model.DailyQuestType
+import com.techenglish.domain.model.DailyQuestsState
 import com.techenglish.domain.model.DetectedDocTerm
 import com.techenglish.domain.model.DocArticle
 import com.techenglish.domain.model.ExerciseType
 import com.techenglish.domain.model.GlossaryEntry
 import com.techenglish.domain.model.KeywordTooltip
+import com.techenglish.domain.model.LearningTrackId
 import com.techenglish.domain.model.LineExplanation
+import com.techenglish.domain.model.OnboardingDraft
 import com.techenglish.domain.model.ProgrammingLanguage
 import com.techenglish.domain.model.ScenarioType
 import com.techenglish.domain.model.StudyActionType
@@ -39,6 +47,7 @@ import com.techenglish.domain.model.StudyLog
 import com.techenglish.domain.model.ThemeMode
 import com.techenglish.domain.model.TimeAttackMode
 import com.techenglish.domain.model.TimeAttackRecord
+import com.techenglish.domain.model.TrackProgress
 import com.techenglish.domain.model.TranslationLanguage
 import com.techenglish.domain.model.UsefulExpression
 import com.techenglish.domain.model.UserSettings
@@ -486,3 +495,92 @@ fun DomainTermCountRow.toDomain(): AcademicDomainSummary = AcademicDomainSummary
 
 private fun String.splitCsv(): List<String> =
     split(",").map { it.trim() }.filter { it.isNotEmpty() }
+
+// =========================================================================
+// TechEnglish 4.0 learning path (Room v8)
+// =========================================================================
+
+fun UserTrackProgressEntity.toDomain(): TrackProgress? {
+    val id = LearningTrackId.fromRaw(trackId) ?: return null
+    return TrackProgress(
+        trackId = id,
+        isActive = isActive,
+        currentNodeId = currentNodeId,
+        completedNodeIds = completedNodeIds.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+        bestAccuracyPercent = bestAccuracyPercent,
+        lessonsCompleted = lessonsCompleted,
+        totalXpEarned = totalXpEarned,
+        completedAtMillis = completedAt
+    )
+}
+
+fun TrackProgress.toEntity(nowMillis: Long): UserTrackProgressEntity =
+    UserTrackProgressEntity(
+        trackId = trackId.name,
+        isActive = isActive,
+        currentNodeId = currentNodeId,
+        completedNodeIds = completedNodeIds.sorted().joinToString(","),
+        bestAccuracyPercent = bestAccuracyPercent,
+        lessonsCompleted = lessonsCompleted,
+        totalXpEarned = totalXpEarned,
+        completedAt = completedAtMillis,
+        updatedAt = nowMillis
+    )
+
+fun List<DailyQuestStateEntity>.toDailyQuestsState(dateIso: String): DailyQuestsState {
+    val byType = mapNotNull { row -> DailyQuestType.fromRaw(row.questType)?.let { it to row } }.toMap()
+    return DailyQuestsState(
+        dateIso = dateIso,
+        quests = DailyQuestType.entries.map { type ->
+            val row = byType[type]
+            if (row == null) {
+                DailyQuest(type)
+            } else {
+                DailyQuest(
+                    type = type,
+                    progress = row.progress,
+                    target = row.target,
+                    rewardXp = row.rewardXp,
+                    claimed = row.claimed
+                )
+            }
+        }
+    )
+}
+
+fun DailyQuestsState.toEntities(nowMillis: Long): List<DailyQuestStateEntity> =
+    quests.map { quest ->
+        DailyQuestStateEntity(
+            questDate = dateIso,
+            questType = quest.type.name,
+            progress = quest.progress,
+            target = quest.target,
+            rewardXp = quest.rewardXp,
+            claimed = quest.claimed,
+            updatedAt = nowMillis
+        )
+    }
+
+fun OnboardingDraftEntity.toDomain(): OnboardingDraft =
+    OnboardingDraft(
+        trackId = LearningTrackId.fromRaw(trackId),
+        level = level,
+        goal = goal,
+        referralSource = referralSource,
+        pace = pace,
+        firstLessonCompleted = firstLessonCompleted,
+        firstLessonNodeId = firstLessonNodeId,
+        updatedAtMillis = updatedAt
+    )
+
+fun OnboardingDraft.toEntity(): OnboardingDraftEntity =
+    OnboardingDraftEntity(
+        trackId = trackId?.name,
+        level = level,
+        goal = goal,
+        referralSource = referralSource,
+        pace = pace,
+        firstLessonCompleted = firstLessonCompleted,
+        firstLessonNodeId = firstLessonNodeId,
+        updatedAt = updatedAtMillis
+    )

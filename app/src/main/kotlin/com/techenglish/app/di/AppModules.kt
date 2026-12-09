@@ -12,6 +12,7 @@ import com.techenglish.app.core.database.dao.CommentsCacheDao
 import com.techenglish.app.core.database.dao.CommunityDecksDao
 import com.techenglish.app.core.database.dao.CustomImportedDocDao
 import com.techenglish.app.core.database.dao.DocArticleDao
+import com.techenglish.app.core.database.dao.LearningPathDao
 import com.techenglish.app.core.database.dao.OtaContentMetaDao
 import com.techenglish.app.core.database.dao.ProgrammingLanguageDao
 import com.techenglish.app.core.database.dao.RoomMessagesCacheDao
@@ -26,16 +27,25 @@ import com.techenglish.app.core.database.dao.WorkPhraseDao
 import com.techenglish.app.data.repository.AcademicVocabularyRepositoryImpl
 import com.techenglish.app.data.repository.CustomDocRepositoryImpl
 import com.techenglish.app.data.repository.DocumentationRepositoryImpl
+import com.techenglish.app.data.repository.LearningPathRepositoryImpl
+import com.techenglish.app.data.repository.LessonContentRepositoryImpl
 import com.techenglish.app.data.repository.ProgrammingLanguageRepositoryImpl
 import com.techenglish.app.data.repository.ScenarioRepositoryImpl
 import com.techenglish.app.data.repository.SettingsRepositoryImpl
 import com.techenglish.app.data.repository.StudyLogRepositoryImpl
 import com.techenglish.app.data.repository.TimeAttackRepositoryImpl
 import com.techenglish.app.data.repository.VocabularyRepositoryImpl
+import com.techenglish.app.feature.lesson.AndroidLessonMediaController
+import com.techenglish.app.feature.lesson.LessonAiExplainer
+import com.techenglish.app.feature.lesson.LessonClock
+import com.techenglish.app.feature.lesson.LessonMediaController
+import com.techenglish.app.feature.lesson.NetworkLessonAiExplainer
 import com.techenglish.domain.algorithm.Sm2Engine
 import com.techenglish.domain.repository.AcademicVocabularyRepository
 import com.techenglish.domain.repository.CustomDocRepository
 import com.techenglish.domain.repository.DocumentationRepository
+import com.techenglish.domain.repository.LearningPathRepository
+import com.techenglish.domain.repository.LessonContentRepository
 import com.techenglish.domain.repository.ProgrammingLanguageRepository
 import com.techenglish.domain.repository.ScenarioRepository
 import com.techenglish.domain.repository.SettingsRepository
@@ -93,6 +103,7 @@ object DatabaseModule {
     @Provides fun provideCommunityDecksDao(db: TechEnglishDatabase): CommunityDecksDao = db.communityDecksDao()
     @Provides fun provideRoomMessagesCacheDao(db: TechEnglishDatabase): RoomMessagesCacheDao = db.roomMessagesCacheDao()
     @Provides fun provideSquadCacheDao(db: TechEnglishDatabase): SquadCacheDao = db.squadCacheDao()
+    @Provides fun provideLearningPathDao(db: TechEnglishDatabase): LearningPathDao = db.learningPathDao()
 }
 
 @Module
@@ -107,6 +118,10 @@ object DomainModule {
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    fun provideLessonClock(): LessonClock = LessonClock { System.currentTimeMillis() }
 }
 
 @Module
@@ -151,5 +166,21 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindLessonContentRepository(impl: LessonContentRepositoryImpl): LessonContentRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLearningPathRepository(impl: LearningPathRepositoryImpl): LearningPathRepository
+
+    @Binds
+    @Singleton
     abstract fun bindPlayIntegrityTokenProvider(impl: DefaultPlayIntegrityTokenProvider): PlayIntegrityTokenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindLessonMediaController(impl: AndroidLessonMediaController): LessonMediaController
+
+    @Binds
+    @Singleton
+    abstract fun bindLessonAiExplainer(impl: NetworkLessonAiExplainer): LessonAiExplainer
 }
