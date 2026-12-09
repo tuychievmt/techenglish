@@ -6,13 +6,13 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-APP_VERSION = "3.2.2"
-APP_VERSION_CODE = 322
+APP_VERSION = "4.0.0"
+APP_VERSION_CODE = 400
 # SHA-256 of the standalone APK for APP_VERSION. Render builds the Docker image from `backend/`
 # only, so the repo-root `ota/latest.json` is NOT in the container: this constant is the
 # fallback that keeps `/v1/app/version` returning a non-empty `apk_sha256` there.
 # Keep it equal to ota/latest.json on every release (tests/test_v4_backend_phase6.py checks it).
-APP_APK_SHA256 = "7fe747dd2ef185faeb990946e96e23fd404a83a0e56d39d152bc17519a091003"
+APP_APK_SHA256 = "edab0167f710b59c9b77960c9d5f1a259019ac456c7f95513af5dc69ac726849"
 
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -25,9 +25,9 @@ _FALLBACK_OTA_DEFAULTS: Dict[str, Any] = {
     "latest_version_name": APP_VERSION,
     "min_supported_version_code": 320,
     "force_update": False,
-    "apk_url": "https://github.com/tuychievmt/techenglish/releases/download/v3.2.2/app-standalone-release.apk",
+    "apk_url": "https://github.com/tuychievmt/techenglish/releases/download/v4.0.0/app-standalone-release.apk",
     "apk_sha256": APP_APK_SHA256,
-    "changelog_ru": "• Исправлены навигация, вкладка «Ментор» и переходы без наложения экранов\n• Прогрев сервера перед Google/GitHub OAuth (защита от 502)\n• Обновлены «Путь», «Словарь» и все 8 режимов «Арены» в релизе",
+    "changelog_ru": "• Новый дизайн Flat Tactile 4.0: единые кнопки, карточки и озвучка на всех экранах\n• Уроки из 6 шагов и 5 IT-треков на «Пути»\n• Вход только через Google/GitHub, без паролей\n• Обновлённый AI Ментор: быстрее ответы и понятные AI-заряды\n• Единый SM-2 с разными интервалами для «Трудно», «Хорошо» и «Легко»",
 }
 
 
