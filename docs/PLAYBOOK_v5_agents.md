@@ -17,7 +17,7 @@
 
    | Папка | Владелец | Второй агент |
    |---|---|---|
-   | `schema/`, `core-engine/`, `pipeline/`, `backend/`, `sandbox/` | Claude Code | только читает |
+   | `schema/`, `core-engine/`, `pipeline/`, `server/`, `sandbox/` | Claude Code | только читает |
    | `apps/android/ui`, `apps/desktop/ui`, `apps/ios/ui`, `apps/web/`, `design/` | Antigravity | только читает |
    | `SPEC.md`, `docs/` | вы (человек) | оба могут предлагать правки |
 
@@ -99,9 +99,9 @@
 ```
 КОНТЕКСТ: Мы на ветке exp/v5-core репозитория TechEnglish. В корне лежат SPEC.md и techenglish_v5_unified_spec.json — это главный источник требований. v4.0 заморожен тегом v4.0.0-frozen.
 ЗАДАЧА: Подготовь монорепозиторий для платформы v5:
-1) Структура: schema/, core-engine/ (Kotlin Multiplatform: commonMain, jvmMain, androidMain, iosMain, jsMain), pipeline/ (Python), backend/ (FastAPI), sandbox/, apps/android, apps/desktop, apps/ios, apps/web, cartridges/, docs/.
+1) Структура: schema/, core-engine/ (Kotlin Multiplatform: commonMain, jvmMain, androidMain, iosMain, jsMain), pipeline/ (Python), server/ (FastAPI, бэкенд v5; backend/ — код v4), sandbox/, apps/android, apps/desktop, apps/ios, apps/web, cartridges/, docs/.
 2) Gradle-сборка: существующее Android-приложение получает flavor/buildType с applicationIdSuffix ".v5demo" и именем "TechEnglish Lab", чтобы ставиться рядом с v4.0. Старую tech_english.db не менять.
-3) CLAUDE.md: правила для Claude Code (владение папками schema/core-engine/pipeline/backend/sandbox; запрет eval(); тесты обязательны; обновлять docs/HANDOFF.md).
+3) CLAUDE.md: правила для Claude Code (владение папками schema/core-engine/pipeline/server/sandbox; запрет eval(); тесты обязательны; обновлять docs/HANDOFF.md).
 4) AGENTS.md: правила для Antigravity (владение apps/*/ui, apps/web, design; core-engine только через публичный API; schema не менять; обновлять docs/HANDOFF.md).
 5) docs/HANDOFF.md и docs/DECISIONS.md с шаблонами.
 ОГРАНИЧЕНИЯ: Ничего не удаляй из кода v4. Не трогай тег и ветку v4. Если что-то в SPEC.md противоречиво — запиши вопрос в docs/DECISIONS.md, не выдумывай.
@@ -252,7 +252,7 @@
 
 #### P3.1 [CC] Opus 5.5 · Высокий — бэкенд синхронизации
 ```
-ЗАДАЧА: backend/: FastAPI + PostgreSQL + Redis. Auth (PKCE), эндпоинты приёма/выдачи событий журнала (идемпотентно по event_id, пагинация по hlc), раздача манифеста картриджей (R2/CDN, SHA-256), прокси AI-ментора с лимитами (вызов только при 3-й ошибке, кэш, ограничение токенов на пользователя). Миграции Alembic.
+ЗАДАЧА: server/ (бэкенд v5; backend/ v4 не трогать): FastAPI + PostgreSQL + Redis. Auth (PKCE), эндпоинты приёма/выдачи событий журнала (идемпотентно по event_id, пагинация по hlc), раздача манифеста картриджей (R2/CDN, SHA-256), прокси AI-ментора с лимитами (вызов только при 3-й ошибке, кэш, ограничение токенов на пользователя). Миграции Alembic.
 ГОТОВО, КОГДА: интеграционные тесты: 2 устройства офлайн → синк → одинаковое состояние; нагрузочный тест 100 rps на приём событий.
 ```
 
