@@ -35,3 +35,9 @@ content_pack/src/main/assets/
 content_pack/src/main/assets/databases/tech_english.db
 bin/
 *_board.html
+
+# TechEnglish v5: source textbooks are read-only and never committed
+sources/*
+!sources/README.md
+sources_md/*.pdf
+sources_md/**/*.pdf

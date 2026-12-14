@@ -1,0 +1,65 @@
+{
+  "project": "TechEnglish v4.0 -> Platform v5 (Strict Grounding >=80% · Mobile + Desktop + Web)",
+  "stack": {
+    "recommended": "Hybrid Variant A (8.5/10): Pure Kotlin KMP (:core-engine) + Compose Multiplatform (Android/iOS/Desktop) + Thin React/Next.js Web (KMP-JS) + Python FastAPI/PG/Redis/R2"
+  },
+  "fixes_applied": [
+    "5 atoms/module standard so 1 PARKED = 20% (fixes <=4 concepts bug)",
+    "Single Pure Kotlin KMP core instead of duplicated Python/Kotlin engines",
+    "Strict copyright split: CC-BY/MIT/tech_english.db full compile; closed books/MMT syllabus-only",
+    "Launch order: TechEnglish+Python -> Web/SQL -> 9-11 MMT/Olympiads -> 5-8 (<16) last",
+    "3-tier Code Sandbox (Pyodide WASM / Mobile Parsons / isolated Judge0-Piston) + declarative JSON-DSL (no eval)",
+    "Device-adaptive sessions: Mobile 4-7 min (1 atom) vs Desktop/Web 15-25 min (module)"
+  ],
+  "core_engine": {
+    "hierarchy": "Course -> Section (+Boss) -> Module (5 atoms) -> Atom (20% text / 80% interactive)",
+    "formula": "M = 0.2*S1 + 0.4*S2 + 0.4*S3 >= 80% AND S3 >= 60% AND PARKED <= 20% (M is computed over non-PARKED atoms only)",
+    "fsrs5": "R(t) = (1 + 19/81 * t/S)^-0.5 (FSRS-5, default weights), adaptive intervals, priority R<0.85, anti-avalanche top 5-7 overdue",
+    "sync": "Event Sourcing / Append-only Review Log; HLC ordering, deterministic replay by (hlc, device_id, event_id), idempotent by event_id",
+    "circuit_breaker": [
+      "1. Tilt (<2-4s, 10s pause)",
+      "2. Rails (Faded Worked Example)",
+      "3. Prerequisite (2 min)",
+      "4. AI Mentor (only after 3rd error + offline fallback)",
+      "5. PARKED (0 pts)"
+    ]
+  },
+  "roadmap": [
+    {
+      "id": "r0",
+      "stage": "Этап 0 · Фундамент и защита v4.0 (1 нед.)",
+      "plat": "CLI",
+      "dod": "Тег v4.0.0-frozen + ветка exp/v5-core. Единая схема cartridge_schema.json (6 сущностей + A/B/C + provenance) + Python-валидатор (DAG, лицензии, 5 атомов/модуль). Ветка v4.0 не тронута."
+    },
+    {
+      "id": "r1",
+      "stage": "Этап 1 · Единое ядро :core-engine (3–4 нед.)",
+      "plat": "KMP JVM+JS",
+      "dod": "Pure Kotlin KMP: SkillGraph, FSRS-5, формула M≥80% + S₃≥60%, Mastery Loop, 5-ступенчатый Circuit Breaker, Confusion Tracker, Event-log синка. Тесты ≥90% + 30-дневная симуляция."
+    },
+    {
+      "id": "r2",
+      "stage": "Этап 2 · Тест анти-хардкода: TechEnglish + Python (2–3 нед.)",
+      "plat": "Android + Desktop",
+      "dod": "Картридж №1 (TechEnglish) + Картридж №2 (3 главы Python через Strict Grounding + DSL) на Android (.v5demo) + Desktop. Python подключается с 0 правок ядра + «правило 3 дней»."
+    },
+    {
+      "id": "r3",
+      "stage": "Этап 3 · Web-клиент + Event-Sync + Веб/SQL (3–4 нед.)",
+      "plat": "Web",
+      "dod": "Тонкий React/Next.js на KMP-JS ядре + Pyodide в браузере + Event-sync между телефоном, ПК и Web + кейс Веб/SQL/Алгоритмы."
+    },
+    {
+      "id": "r4",
+      "stage": "Этап 4 · Абитуриенты 9–11: ММТ и Олимпиады (4–6 нед.)",
+      "plat": "iOS + All",
+      "dod": "2–3 экзаменационных предмета (силлабус + OpenStax + методист), спринты с таймером, SVG/KaTeX формулы, Judge0 для олимпиадного кода + iOS."
+    },
+    {
+      "id": "r5",
+      "stage": "Этап 5 · Школа 5–8 классы: Детский контур <16",
+      "plat": "All",
+      "dod": "Базовые предметы 5–8, приключенческая обёртка, жёсткий фильтр <16 (Google Play Families / Apple Kids) и экран отчёта для родителей."
+    }
+  ]
+}

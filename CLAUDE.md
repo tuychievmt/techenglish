@@ -1,3 +1,19 @@
+# TechEnglish v5 — правила для Claude Code
+
+Ты работаешь по этапам. Человек не объясняет задачи — они уже записаны.
+
+1. На любую команду `/next`, «Далее», «Продолжай», «Дальше» выполняй алгоритм из `workflow/PROTOCOL.md`, раздел 2.
+2. Где мы сейчас — `workflow/STATE.md`. Что делать — раздел текущего этапа в `workflow/STAGES.md`.
+3. Ты — агент «Claude Code». Этапы с «Агент: Google Antigravity» не выполняешь: отвечай шаблоном «Не мой этап».
+4. За один ответ — один этап (или одна партия). После него — шаблон из PROTOCOL.md, раздел 3, и стоп.
+5. Отвечай человеку на русском. Коммить в конце каждого этапа, это разрешено человеком заранее (сообщение коммита `SNN: <название>`).
+6. Твоя зона: `schema/`, `core-engine/`, `pipeline/`, `backend/`, `sandbox/`, `glossary/`, `sources_md/`, `cartridges/`, `docs/`. UI-папки (`apps/*/ui`, `apps/web`, `design/`) только читаешь, если этап не говорит иначе.
+7. Никогда: менять тег `v4.0.0-frozen` и ветку `v4/tactile-core`, изменять `tech_english.db`, удалять или менять PDF в `sources/` и на рабочем столе, использовать `eval()`/`exec()` в шаблонах задач.
+
+---
+
+<!-- Ниже — прежнее содержимое CLAUDE.md репозитория (v4), сохранено без изменений. -->
+
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.

@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLUEPRINT: TechEnglish v4.0 → Платформа v5 (Strict Grounding ≥80% · Mobile + Desktop + Web)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Двухслойная инженерная сетка (24px / 120px) */
+    html.dark body {
+      background-color: #0B1120;
+      color: #E2E8F0;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.085) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.085) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      background-attachment: fixed;
+    }
+    html:not(.dark) body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      background-image:
+        linear-gradient(to right, rgba(2, 132, 199, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.05) 1px, transparent 1px),
+        linear-gradient(to right, rgba(2, 132, 199, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(2, 132, 199, 0.09) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      background-attachment: fixed;
+    }
+
+    .bp-surface {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    html.dark .bp-surface {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+
+    .bp-inner {
+      background: #F1F5F9;
+      border: 1px solid #E2E8F0;
+    }
+    html.dark .bp-inner {
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid #1E293B;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1.5s linear infinite;
+    }
+    .svg-node { cursor: pointer; }
+    .svg-node rect.node-box { transition: stroke-width 0.15s ease, filter 0.15s ease; }
+    .svg-node:hover rect.node-box { stroke-width: 2.2; filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.35)); }
+    .svg-node.selected rect.node-box { stroke-width: 2.8; filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.6)); }
+
+    /* Адаптация SVG под светлую и тёмную темы */
+    html:not(.dark) .svg-node rect.node-box { fill: #FFFFFF; }
+    html:not(.dark) .svg-node text.t-sub { fill: #334155; }
+    html:not(.dark) .svg-node text.t-muted { fill: #64748B; }
+    html.dark .svg-node rect.node-box { fill: #0F172A; }
+    html.dark .svg-node text.t-sub { fill: #CBD5E1; }
+    html.dark .svg-node text.t-muted { fill: #94A3B8; }
+
+    /* Подсветка JSON */
+    .json-key { color: #0284C7; }
+    .json-str { color: #059669; }
+    .json-num { color: #D97706; }
+    .json-bool { color: #7C3AED; }
+    html.dark .json-key { color: #38BDF8; }
+    html.dark .json-str { color: #34D399; }
+    html.dark .json-num { color: #FBBF24; }
+    html.dark .json-bool { color: #A78BFA; }
+
+    input[type="range"] { accent-color: #0284C7; }
+    html.dark input[type="range"] { accent-color: #38BDF8; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 4px; }
+    html.dark ::-webkit-scrollbar-thumb { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- =========================================================================
+       ВЕРХНЯЯ ИНЖЕНЕРНАЯ ПАНЕЛЬ (STICKY HEADER)
+       ========================================================================= -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 dark:border-sky-500/20 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-500/15 border border-sky-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-sky-600 dark:text-sky-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-sm sm:text-base font-bold font-mono tracking-tight text-slate-900 dark:text-slate-100">
+                BLUEPRINT: TechEnglish v4.0 → Платформа v5
+              </h1>
+              <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                STRICT GROUNDING ≥80% · MOBILE + DESKTOP + WEB
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              KMP Shared Core · Реальные учебники (Strict Grounding) · Картриджи On-Demand + SHA-256 · Формула 80% + FSRS-5 · Mastery Loop + Confusion Tracker + Circuit Breaker · Event-Log Sync
+            </p>
+          </div>
+        </div>
+
+        <!-- Поиск + Экспорт + Тема -->
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 sm:w-72">
+            <input
+              id="globalSearch"
+              type="text"
+              placeholder="Поиск (FSRS, KMP, Pyodide, Judge0, PARKED, ММТ)..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs font-mono rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500"
+            />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+            </svg>
+            <div id="searchResults" class="hidden absolute left-0 right-0 mt-1.5 max-h-80 overflow-y-auto rounded-lg bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-sky-500/30 shadow-2xl z-50 divide-y divide-slate-200 dark:divide-slate-800"></div>
+          </div>
+
+          <button id="hdrDlJson" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 border border-sky-500/30 transition" title="Скачать techenglish_v5_unified_spec.json">
+            ↓ JSON
+          </button>
+          <button id="hdrDlSpec" class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition" title="Скачать SPEC.md">
+            ↓ SPEC.md
+          </button>
+          <button id="themeToggle" class="px-2.5 py-1.5 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 transition" title="Переключить тему">
+            ☀ / ☾
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Вкладок -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5" id="mainTabs">
+        <button data-tab="tab1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">1. Архитектура и 6 фиксов</button>
+        <button data-tab="tab2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">2. Конвейер, 6 структур и Лицензии</button>
+        <button data-tab="tab3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">3. Mobile + Desktop + Web и 3 Аудитории</button>
+        <button data-tab="tab4" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">4. Формула 80%, PARKED и FSRS-5</button>
+        <button data-tab="tab5" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">5. Симулятор A→B→C и Circuit Breaker</button>
+        <button data-tab="tab6" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border">6. Git v4→v5, Агенты и Roadmap 0→5</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-5">
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 1: 1. АРХИТЕКТУРА И 6 ФИКСОВ                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab1" class="tab-panel space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">5-слойная архитектурная карта объединённой системы</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Кликните по любому из 19 узлов схемы, чтобы открыть инженерный инспектор справа (входы/выходы, жёсткие правила, риски и переход к деталям).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-blue-500"></span>Источники</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>Strict Grounding</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-teal-500"></span>Облако / Sandbox</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-violet-500"></span>KMP :core-engine</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>Клиенты / Аудитории</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        <!-- 5-СЛОЙНЫЙ SVG-ЧЕРТЁЖ (viewBox="0 0 1000 830") -->
+        <div class="xl:col-span-8 bp-surface rounded-xl p-3 overflow-x-auto">
+          <svg id="blueprintSvg" viewBox="0 0 1000 830" class="w-full min-w-[820px] h-auto select-none">
+            <defs>
+              <marker id="arBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#3B82F6"/></marker>
+              <marker id="arSky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/></marker>
+              <marker id="arTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#14B8A6"/></marker>
+              <marker id="arViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#A78BFA"/></marker>
+              <marker id="arEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#10B981"/></marker>
+            </defs>
+
+            <!-- ЗОНЫ 5 СЛОЁВ -->
+            <rect x="10" y="8" width="980" height="106" rx="8" fill="rgba(59,130,246,0.05)" stroke="rgba(59,130,246,0.3)" stroke-dasharray="4 4"/>
+            <text x="22" y="25" fill="#2563EB" font-family="ui-monospace,monospace" font-size="10" font-weight="700">СЛОЙ 1 · ИСТОЧНИКИ ИСТИНЫ И ЛИЦЕНЗИОННЫЙ ФИЛЬТР</text>
+
+            <rect x="10" y="128" width="980" height="108" rx="8" fill="rgba(56,189,248,0.05)" stroke="rgba(56,189,248,0.3)" stroke-dasharray="4 4"/>
+            <text x="22" y="145" fill="#0284C7" font-family="ui-monospace,monospace" font-size="10" font-weight="700">СЛОЙ 2 · КОНВЕЙЕР STRICT GROUNDING (PYTHON · CLAUDE CODE + ANTIGRAVITY)</text>
+
+            <rect x="10" y="250" width="980" height="106" rx="8" fill="rgba(20,184,166,0.05)" stroke="rgba(20,184,166,0.3)" stroke-dasharray="4 4"/>
+            <text x="22" y="267" fill="#0D9488" font-family="ui-monospace,monospace" font-size="10" font-weight="700">СЛОЙ 3 · ДОСТАВКА ON-DEMAND, ОБЛАКО И 3-УРОВНЕВЫЙ CODE SANDBOX</text>
+
+            <rect x="10" y="370" width="980" height="304" rx="8" fill="rgba(167,139,250,0.05)" stroke="rgba(167,139,250,0.32)" stroke-dasharray="4 4"/>
+            <text x="22" y="387" fill="#7C3AED" font-family="ui-monospace,monospace" font-size="10" font-weight="700">СЛОЙ 4 · ЕДИНОЕ ЯДРО ОБУЧЕНИЯ (:core-engine · PURE KOTLIN KMP · JVM + ANDROID/IOS + JS)</text>
+
+            <rect x="10" y="688" width="980" height="132" rx="8" fill="rgba(16,185,129,0.05)" stroke="rgba(16,185,129,0.3)" stroke-dasharray="4 4"/>
+            <text x="22" y="705" fill="#059669" font-family="ui-monospace,monospace" font-size="10" font-weight="700">СЛОЙ 5 · МУЛЬТИПЛАТФОРМЕННЫЕ КЛИЕНТЫ (MOBILE + DESKTOP + WEB) + 3 ОБЁРТКИ АУДИТОРИЙ</text>
+
+            <!-- ПОТОКИ ДАННЫХ -->
+            <path d="M 176 102 L 176 120 L 136 120 L 136 154" fill="none" stroke="#3B82F6" stroke-width="1.4" class="flow-line" marker-end="url(#arBlue)"/>
+            <path d="M 500 102 L 500 120 L 136 120 L 136 154" fill="none" stroke="#3B82F6" stroke-width="1.4" class="flow-line" marker-end="url(#arBlue)"/>
+            <path d="M 824 102 L 824 120 L 136 120 L 136 154" fill="none" stroke="#3B82F6" stroke-width="1.4" class="flow-line" marker-end="url(#arBlue)"/>
+            <line x1="246" y1="188" x2="264" y2="188" stroke="#38BDF8" stroke-width="1.5" class="flow-line" marker-end="url(#arSky)"/>
+            <line x1="482" y1="188" x2="500" y2="188" stroke="#38BDF8" stroke-width="1.5" class="flow-line" marker-end="url(#arSky)"/>
+            <line x1="726" y1="188" x2="744" y2="188" stroke="#38BDF8" stroke-width="1.5" class="flow-line" marker-end="url(#arSky)"/>
+            <path d="M 860 222 L 860 242 L 176 242 L 176 276" fill="none" stroke="#14B8A6" stroke-width="1.6" class="flow-line" marker-end="url(#arTeal)"/>
+            <path d="M 176 344 L 176 364 L 258 364 L 258 398" fill="none" stroke="#A78BFA" stroke-width="1.6" class="flow-line" marker-end="url(#arViolet)"/>
+            <path d="M 500 344 L 500 364 L 742 364 L 742 398" fill="none" stroke="#A78BFA" stroke-width="1.5" class="flow-line" marker-end="url(#arViolet)"/>
+            <path d="M 500 662 L 500 714" fill="none" stroke="#10B981" stroke-width="1.6" class="flow-line" marker-end="url(#arEmerald)"/>
+
+            <!-- СЛОЙ 1 УЗЛЫ -->
+            <g class="svg-node" data-node="src_v4">
+              <rect class="node-box" x="26" y="34" width="300" height="68" rx="6" stroke="#3B82F6" stroke-width="1.3"/>
+              <text x="38" y="53" fill="#2563EB" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">TechEnglish v4.0 (заморожен)</text>
+              <text class="t-sub" x="38" y="70" font-size="10">tech_english.db · Room v6 · 103.24 МБ</text>
+              <text class="t-muted" x="38" y="86" font-size="9.5">20 658 терминов · 380 сниппетов · 166 статей</text>
+            </g>
+            <g class="svg-node" data-node="src_open">
+              <rect class="node-box" x="350" y="34" width="300" height="68" rx="6" stroke="#3B82F6" stroke-width="1.3"/>
+              <text x="362" y="53" fill="#2563EB" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">Открытые книги (CC-BY / MIT)</text>
+              <text class="t-sub" x="362" y="70" font-size="10">OpenStax (Python, Algebra, Physics, Chemistry)</text>
+              <text class="t-muted" x="362" y="86" font-size="9.5">MDN (CC-BY-SA) · IETF RFC · Linux · CS50</text>
+            </g>
+            <g class="svg-node" data-node="src_closed">
+              <rect class="node-box" x="674" y="34" width="300" height="68" rx="6" stroke="#F59E0B" stroke-width="1.3"/>
+              <text x="686" y="53" fill="#D97706" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">Закрытые учебники и ММТ</text>
+              <text class="t-sub" x="686" y="70" font-size="10">ТОЛЬКО карта тем (силлабус)</text>
+              <text class="t-muted" x="686" y="86" font-size="9.5">Без копипаста · вычитка методистом</text>
+            </g>
+
+            <!-- СЛОЙ 2 УЗЛЫ -->
+            <g class="svg-node" data-node="pipe_parse">
+              <rect class="node-box" x="26" y="154" width="220" height="68" rx="6" stroke="#38BDF8" stroke-width="1.3"/>
+              <text x="38" y="173" fill="#0284C7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">1. Парсинг PDF (1 глава)</text>
+              <text class="t-sub" x="38" y="190" font-size="10">Marker / MinerU / Vision</text>
+              <text class="t-muted" x="38" y="206" font-size="9.5">MD + LaTeX + отступы кода</text>
+            </g>
+            <g class="svg-node" data-node="pipe_extract">
+              <rect class="node-box" x="266" y="154" width="216" height="68" rx="6" stroke="#38BDF8" stroke-width="1.3"/>
+              <text x="278" y="173" fill="#0284C7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">2. Extractor (0% креатива)</text>
+              <text class="t-sub" x="278" y="190" font-size="10">source_ref · rules · prereqs</text>
+              <text class="t-muted" x="278" y="206" font-size="9.5">traps · provenance (лицензия)</text>
+            </g>
+            <g class="svg-node" data-node="pipe_wrap">
+              <rect class="node-box" x="502" y="154" width="224" height="68" rx="6" stroke="#38BDF8" stroke-width="1.3"/>
+              <text x="514" y="173" fill="#0284C7" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">3. Wrapper + Task Factory</text>
+              <text class="t-sub" x="514" y="190" font-size="10">Подводы · Кластер A/B/C</text>
+              <text class="t-muted" x="514" y="206" font-size="9.5">Декларативный DSL (1→50, без eval)</text>
+            </g>
+            <g class="svg-node" data-node="pipe_validate">
+              <rect class="node-box" x="746" y="154" width="228" height="68" rx="6" stroke="#10B981" stroke-width="1.3"/>
+              <text x="758" y="173" fill="#059669" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">4. Critic + Sandbox + Валидатор</text>
+              <text class="t-sub" x="758" y="190" font-size="10">DAG · 5 атомов · лицензии</text>
+              <text class="t-muted" x="758" y="206" font-size="9.5">→ cartridge_vN.json.gz + SHA-256</text>
+            </g>
+
+            <!-- СЛОЙ 3 УЗЛЫ -->
+            <g class="svg-node" data-node="cloud_r2">
+              <rect class="node-box" x="26" y="276" width="300" height="68" rx="6" stroke="#14B8A6" stroke-width="1.3"/>
+              <text x="38" y="295" fill="#0D9488" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">Cloudflare R2 / CDN</text>
+              <text class="t-sub" x="38" y="312" font-size="10">Раздача .json.gz + SHA-256</text>
+              <text class="t-muted" x="38" y="328" font-size="9.5">APK ~15–20 МБ (без БД v4) · апдейт без потери FSRS</text>
+            </g>
+            <g class="svg-node" data-node="cloud_api">
+              <rect class="node-box" x="350" y="276" width="300" height="68" rx="6" stroke="#14B8A6" stroke-width="1.3"/>
+              <text x="362" y="295" fill="#0D9488" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">FastAPI + PostgreSQL + Redis</text>
+              <text class="t-sub" x="362" y="312" font-size="10">Auth PKCE · Event Sourcing Sync</text>
+              <text class="t-muted" x="362" y="328" font-size="9.5">Append-only Log · AI-ментор (после 3-й ош.)</text>
+            </g>
+            <g class="svg-node" data-node="cloud_sandbox">
+              <rect class="node-box" x="674" y="276" width="300" height="68" rx="6" stroke="#14B8A6" stroke-width="1.3"/>
+              <text x="686" y="295" fill="#0D9488" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">3-уровневый Code Sandbox</text>
+              <text class="t-sub" x="686" y="312" font-size="10">Web/ПК: Pyodide · Mobile: Parsons</text>
+              <text class="t-muted" x="686" y="328" font-size="9.5">C++/Java/Олимпиады: Judge0 / Piston</text>
+            </g>
+
+            <!-- СЛОЙ 4 УЗЛЫ (ЕДИНОЕ ЯДРО KMP) -->
+            <g class="svg-node" data-node="core_graph">
+              <rect class="node-box" x="26" y="398" width="464" height="72" rx="6" stroke="#A78BFA" stroke-width="1.4"/>
+              <text x="40" y="418" fill="#7C3AED" font-family="ui-monospace,monospace" font-size="11" font-weight="700">Картридж-загрузчик + Skill Graph (DAG)</text>
+              <text class="t-sub" x="40" y="436" font-size="10">Курс → Раздел (+Босс) → Модуль (5 атомов) → Атом</text>
+              <text class="t-muted" x="40" y="453" font-size="9.5">20% текста / 80% дела · строгий DAG пререквизитов</text>
+            </g>
+            <g class="svg-node" data-node="core_80">
+              <rect class="node-box" x="510" y="398" width="464" height="72" rx="6" stroke="#F59E0B" stroke-width="1.4"/>
+              <text x="524" y="418" fill="#D97706" font-family="ui-monospace,monospace" font-size="11" font-weight="700">Формула честных 80% + Hard Gates</text>
+              <text class="t-sub" x="524" y="436" font-size="10">M = 0.2·S₁ + 0.4·S₂ + 0.4·S₃ ≥ 80% · Hard Gate: S₃ ≥ 60%</text>
+              <text class="t-muted" x="524" y="453" font-size="9.5">PARKED ≤ 20% (1 из 5 · не входит в базу M · &gt;20% — стоп)</text>
+            </g>
+            <g class="svg-node" data-node="core_loop">
+              <rect class="node-box" x="26" y="486" width="464" height="72" rx="6" stroke="#F59E0B" stroke-width="1.4"/>
+              <text x="40" y="506" fill="#D97706" font-family="ui-monospace,monospace" font-size="11" font-weight="700">Mastery Loop + Confusion Tracker</text>
+              <text class="t-sub" x="40" y="524" font-size="10">A(1.0) → Разбор + пара путаницы → B(0.5) → Буфер → C(1.0)</text>
+              <text class="t-muted" x="40" y="541" font-size="9.5">Фиксация пар путаницы (idempotency ↔ immutability)</text>
+            </g>
+            <g class="svg-node" data-node="core_fsrs">
+              <rect class="node-box" x="510" y="486" width="464" height="72" rx="6" stroke="#A78BFA" stroke-width="1.4"/>
+              <text x="524" y="506" fill="#7C3AED" font-family="ui-monospace,monospace" font-size="11" font-weight="700">FSRS-5 + Session Composer (70/30)</text>
+              <text class="t-sub" x="524" y="524" font-size="10">D, S, R(t) &lt; 0.85 · Топ 5–7 долгов (анти-лавина)</text>
+              <text class="t-muted" x="524" y="541" font-size="9.5">Adaptive Placement (6–8 вопр.) · Длина пачки под устройство</text>
+            </g>
+            <g class="svg-node" data-node="core_cb">
+              <rect class="node-box" x="26" y="574" width="948" height="86" rx="6" stroke="#F43F5E" stroke-width="1.6"/>
+              <text x="40" y="596" fill="#E11D48" font-family="ui-monospace,monospace" font-size="11" font-weight="700">⚡ 5-СТУПЕНЧАТЫЙ CIRCUIT BREAKER (при провале A+B+C или тильте)</text>
+              <text class="t-sub" x="40" y="618" font-size="10.5">1. Тильт-фильтр (&lt;2–4с, пауза 10с) → 2. «Рельсы» (Faded Worked Example 2.1/2.2) → 3. Пререквизит (2 мин база)</text>
+              <text class="t-muted" x="40" y="638" font-size="10">→ 4. Точечный AI-ментор (ТОЛЬКО после 3-й ош. · офлайн-резерв в картридже) → 5. PARKED (0 б. · снятие rage-quit)</text>
+            </g>
+
+            <!-- СЛОЙ 5 УЗЛЫ (КЛИЕНТЫ + 3 АУДИТОРИИ) -->
+            <g class="svg-node" data-node="cli_mobile">
+              <rect class="node-box" x="26" y="716" width="224" height="88" rx="6" stroke="#10B981" stroke-width="1.3"/>
+              <text x="38" y="736" fill="#059669" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">📱 Mobile (Android / iOS)</text>
+              <text class="t-sub" x="38" y="754" font-size="10">Compose · Room v7+ (7 табл.)</text>
+              <text class="t-muted" x="38" y="770" font-size="9.5">100% офлайн-first · 4–7 мин</text>
+              <text class="t-muted" x="38" y="786" font-size="9.5">Виджет-бонус · сборка .v5demo</text>
+            </g>
+            <g class="svg-node" data-node="cli_desktop">
+              <rect class="node-box" x="268" y="716" width="224" height="88" rx="6" stroke="#10B981" stroke-width="1.3"/>
+              <text x="280" y="736" fill="#059669" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">💻 Desktop (Win/Mac/Lin)</text>
+              <text class="t-sub" x="280" y="754" font-size="10">Compose Desktop (JVM)</text>
+              <text class="t-muted" x="280" y="770" font-size="9.5">2 колонки: условие + код</text>
+              <text class="t-muted" x="280" y="786" font-size="9.5">Сессии 15–25 мин · Hotkeys</text>
+            </g>
+            <g class="svg-node" data-node="cli_web">
+              <rect class="node-box" x="510" y="716" width="224" height="88" rx="6" stroke="#10B981" stroke-width="1.3"/>
+              <text x="522" y="736" fill="#059669" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">🌐 Web (Браузер)</text>
+              <text class="t-sub" x="522" y="754" font-size="10">React/Next.js + KMP-JS ядро</text>
+              <text class="t-muted" x="522" y="770" font-size="9.5">KaTeX + Pyodide + Monaco</text>
+              <text class="t-muted" x="522" y="786" font-size="9.5">SEO · мгновенный вход</text>
+            </g>
+            <g class="svg-node" data-node="cli_aud">
+              <rect class="node-box" x="752" y="716" width="222" height="88" rx="6" stroke="#10B981" stroke-width="1.3"/>
+              <text x="764" y="736" fill="#059669" font-family="ui-monospace,monospace" font-size="10.5" font-weight="700">🎭 3 обёртки аудиторий</text>
+              <text class="t-sub" x="764" y="754" font-size="10">5–8 (&lt;16 Kids · Приключение)</text>
+              <text class="t-muted" x="764" y="770" font-size="9.5">9–11 (ММТ / Олимпиады)</text>
+              <text class="t-muted" x="764" y="786" font-size="9.5">ВУЗ (Симулятор профи)</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- БОКОВОЙ ИНСПЕКТОР УЗЛА -->
+        <aside class="xl:col-span-4 bp-surface rounded-xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2.5">
+            <span class="text-[11px] font-mono uppercase tracking-wider text-sky-600 dark:text-sky-400 font-bold">Инспектор узла</span>
+            <span id="inspBadge" class="px-2 py-0.5 text-[10px] font-mono rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">СЛОЙ 4</span>
+          </div>
+          <div>
+            <h3 id="inspTitle" class="text-base font-bold text-slate-900 dark:text-slate-100">Выберите узел</h3>
+            <p id="inspDesc" class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed"></p>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-2.5 rounded-lg bp-inner">
+              <div class="text-[10px] font-mono uppercase text-sky-600 dark:text-sky-400 font-bold mb-1">Вход → Выход</div>
+              <div id="inspIO" class="text-slate-700 dark:text-slate-200 font-mono text-[11px]"></div>
+            </div>
+            <div class="p-2.5 rounded-lg bp-inner">
+              <div class="text-[10px] font-mono uppercase text-amber-600 dark:text-amber-400 font-bold mb-1">Жёсткие правила</div>
+              <ul id="inspRules" class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300"></ul>
+            </div>
+            <div class="p-2.5 rounded-lg bg-rose-500/5 border border-rose-500/25">
+              <div class="text-[10px] font-mono uppercase text-rose-600 dark:text-rose-400 font-bold mb-1">Риск и связи</div>
+              <div id="inspRisk" class="text-rose-700 dark:text-rose-200/90"></div>
+            </div>
+          </div>
+          <button id="inspGoBtn" class="w-full py-2 px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-700 dark:text-sky-300 text-xs font-mono font-semibold transition">
+            Открыть детальную вкладку →
+          </button>
+        </aside>
+      </div>
+
+      <!-- 6 КРИТИЧЕСКИХ ПРОТИВОРЕЧИЙ И БАГОВ -->
+      <div class="bp-surface rounded-xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-xs font-mono font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider">⚠️ 6 критических противоречий и багов, исправленных при объединении</h3>
+          <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Аудит до написания первой строки кода</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-rose-500 space-y-1">
+            <div class="font-mono font-bold text-rose-600 dark:text-rose-400">1. Баг ≤4 концептов vs PARKED ≤20%</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> при 3–4 атомах даже 1 PARKED = 25–33% → мгновенный стоп.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> стандарт <strong>5 атомов/модуль</strong> (1 PARKED = ровно 20%) или правило ≤1 PARKED при 4–5 атомах. PARKED-атом <strong>исключается из базы расчёта M</strong> (иначе при 1 из 5 нужно 100% на остальных) и уходит в очередь долгов на завтра.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-amber-500 space-y-1">
+            <div class="font-mono font-bold text-amber-600 dark:text-amber-400">2. Конфликт языка ядра (Python vs Kotlin)</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> Python-ядро убивает офлайн на телефоне; 2 ядра разъедутся.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> единый <strong>Pure Kotlin KMP</strong> (<span class="font-mono">:core-engine</span>) → Android/iOS, Desktop JVM, JS для Web. Python — только в пайплайне и API.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-amber-500 space-y-1">
+            <div class="font-mono font-bold text-amber-600 dark:text-amber-400">3. Копирайт PDF (Marker + book_examples)</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> дословные примеры из закрытых книг = риск бана в сторах.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> полная компиляция — только для CC-BY/MIT/tech_english.db; для закрытых книг и ММТ — <strong>только силлабус</strong>.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-sky-500 space-y-1">
+            <div class="font-mono font-bold text-sky-600 dark:text-sky-400">4. Порядок запуска и выпавший TechEnglish</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> 5–8 классы шли раньше 9–11, а TechEnglish исчез.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> TechEnglish + Python → Веб/SQL → <strong>9–11 (ММТ/Олимпиады)</strong> → <strong>5–8 (&lt;16)</strong> строго последними.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-rose-500 space-y-1">
+            <div class="font-mono font-bold text-rose-600 dark:text-rose-400">5. Опасность Code Sandbox на Render</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> чужой код на FastAPI = RCE и смерть RAM; компиляторы в APK раздуют вес.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> <strong>3-уровневая песочница</strong> (Pyodide WASM / Mobile Parsons / изолированный Judge0-Piston).</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner border-l-2 border-l-violet-500 space-y-1">
+            <div class="font-mono font-bold text-violet-600 dark:text-violet-400">6. Длина сессии под устройство</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-semibold">Было:</span> сессии 15–25 мин на смартфоне в транспорте ведут к бросанию.<br/><span class="text-emerald-600 dark:text-emerald-400 font-semibold">Фикс:</span> <strong>адаптивный размер пачки</strong>: Mobile = 1 атом (4–7 мин), Desktop/Web = модуль/спринт (15–25 мин).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 СИСТЕМНЫЕ ОШИБКИ EDTECH -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+        <div class="bp-surface rounded-xl p-4 border-t-2 border-t-rose-500 space-y-1">
+          <div class="font-mono font-bold text-rose-600 dark:text-rose-400">ОШИБКА #1 · Геймификация ≠ мультяшки</div>
+          <p class="text-slate-600 dark:text-slate-300">Бейджики поверх сухого текста выгорают за 7–14 дней. Удерживают <strong class="text-emerald-600 dark:text-emerald-400">ощущение роста, посильный вызов и мгновенная обратная связь</strong>.</p>
+        </div>
+        <div class="bp-surface rounded-xl p-4 border-t-2 border-t-amber-500 space-y-1">
+          <div class="font-mono font-bold text-amber-600 dark:text-amber-400">ОШИБКА #2 · 80% сразу — иллюзия</div>
+          <p class="text-slate-600 dark:text-slate-300">Без отложенных проверок через неделю остаётся 20–30%. Допуск 80% работает только в связке с очередью <strong class="font-mono text-emerald-600 dark:text-emerald-400">FSRS-5 (адаптивные интервалы, повтор при R &lt; 0.85)</strong>.</p>
+        </div>
+        <div class="bp-surface rounded-xl p-4 border-t-2 border-t-sky-500 space-y-1">
+          <div class="font-mono font-bold text-sky-600 dark:text-sky-400">ОШИБКА #3 · Учебник нельзя просто нарезать</div>
+          <p class="text-slate-600 dark:text-slate-300">Короткие куски параграфа всё равно скучны. Нужна пересборка в <strong class="text-sky-600 dark:text-sky-400">интерактивные атомы</strong> через Strict Grounding (20% текста / 80% действия).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 2: 2. КОНВЕЙЕР, 6 СТРУКТУР И ЛИЦЕНЗИИ                         -->
+    <!-- ===================================================================== -->
+    <section id="tab2" class="tab-panel hidden space-y-5">
+      <div>
+        <h2 class="text-sm font-mono font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">5-шаговый конвейер Strict Grounding (компилятор учебников без галлюцинаций)</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Компиляция строго по 1 главе за задачу. Кликните по шагу для детального разбора.</p>
+      </div>
+
+      <div id="pipelineStepsBar" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div id="pipelineStepDetail" class="lg:col-span-5 bp-surface rounded-xl p-5 space-y-3.5"></div>
+
+        <!-- Живой инспектор 3 JSON-картриджей -->
+        <div class="lg:col-span-7 bp-surface rounded-xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 uppercase">Живой инспектор JSON-картриджей</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Единая схема: provenance, rules, prerequisites, confusion_pairs, A/B/C, DSL, offline_mentor_fallback</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+              <button data-json="te" class="json-ex-btn px-2.5 py-1 rounded border">TechEnglish (Пилот №1)</button>
+              <button data-json="py" class="json-ex-btn px-2.5 py-1 rounded border">Python (Пилот №2)</button>
+              <button data-json="mmt" class="json-ex-btn px-2.5 py-1 rounded border">ММТ / Школа</button>
+              <button id="btnCopyChapterJson" class="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Копировать</button>
+            </div>
+          </div>
+          <pre id="jsonViewer" class="p-3.5 rounded-lg bp-inner text-[11.5px] font-mono leading-relaxed overflow-x-auto max-h-[380px]"></pre>
+        </div>
+      </div>
+
+      <!-- 6 ОБЯЗАТЕЛЬНЫХ НАБОРОВ ДАННЫХ -->
+      <div class="bp-surface rounded-xl p-4 space-y-3">
+        <h3 class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">6 обязательных наборов данных пакета курса (cartridge_schema.json)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-sky-600 dark:text-sky-400">1. syllabus (Карта курса)</div><p class="text-slate-600 dark:text-slate-300 mt-1">Иерархия <span class="font-mono">course → section(+Boss) → module(5 atoms) → atom</span>, порядок, целевой уровень и время.</p></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-violet-600 dark:text-violet-400">2. skills (DAG пререквизитов)</div><p class="text-slate-600 dark:text-slate-300 mt-1"><span class="font-mono">skill_id</span>, цель, <span class="font-mono">prerequisites[]</span> (строгий DAG без циклов), начальная сложность <span class="font-mono">D₀ ∈ [1..10]</span>, теги.</p></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-emerald-600 dark:text-emerald-400">3. theory_cards (Микро-теория)</div><p class="text-slate-600 dark:text-slate-300 mt-1">Ровно 1 правило (3–5 предл. / 60–80 слов) + 1 пример + 1 «Заметка ментора» + <strong>1 офлайн-фолбэк</strong>.</p></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-amber-600 dark:text-amber-400">4. exercises (3 ступени: S₁ / S₂ / S₃)</div><p class="text-slate-600 dark:text-slate-300 mt-1">S₁ (20%, узнавание), S₂ (40%, Cloze/сборка/баг), S₃ (40%, перенос без подсказок) + кластеры A/B/C.</p></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-rose-600 dark:text-rose-400">5. distractors &amp; confusion_pairs</div><p class="text-slate-600 dark:text-slate-300 mt-1">3 умных дистрактора того же домена + пары (<span class="font-mono">authN↔authZ</span>, <span class="font-mono">idempotency↔immutability</span>, <span class="font-mono">==↔is</span>).</p></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono font-bold text-amber-600 dark:text-amber-400">6. placement_items &amp; provenance</div><p class="text-slate-600 dark:text-slate-300 mt-1">12–18 вопросов диагностики + обязательные <span class="font-mono">source_title, source_url, license, language (ru/en/tg), verification_status</span>.</p></div>
+        </div>
+      </div>
+
+      <!-- ОЧЕРЕДЬ ИСТОЧНИКОВ + MVP ПИЛОТ №1 + ИЗОМОРФИЗМ -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bp-surface rounded-xl p-4 space-y-3 text-xs">
+          <h3 class="text-xs font-mono font-bold text-slate-700 dark:text-slate-200 uppercase">Очередь источников знаний (1 → 4) и лицензионный фильтр</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-lg bp-inner border-l-2 border-l-emerald-500">
+              <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400">1. TechEnglish (Пилот · IT/ВУЗ)</div>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Своя <span class="font-mono">tech_english.db</span> (20.6K терминов) + MDN (CC-BY-SA: картриджи на его основе тоже распространяются под CC-BY-SA с атрибуцией — отдельный пакет), IETF RFC, Linux man-pages, доки Kotlin/Python/Git.</p>
+            </div>
+            <div class="p-3 rounded-lg bp-inner border-l-2 border-l-sky-500">
+              <div class="font-mono font-bold text-sky-600 dark:text-sky-400">2. Программирование (Python + SQL)</div>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">OpenStax Python (CC-BY 4.0), CS50 OCW, SQLite/PG docs; Think Python (проверить CC-BY-NC); Automate the Boring Stuff (только силлабус).</p>
+            </div>
+            <div class="p-3 rounded-lg bp-inner border-l-2 border-l-violet-500">
+              <div class="font-mono font-bold text-violet-600 dark:text-violet-400">3. Абитуриенты 9–11 (ММТ / Олимпиады)</div>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">OpenStax (Algebra, Physics, Chemistry — CC-BY 4.0; Calculus — CC BY-NC-SA, только силлабус), CK-12 (проверить), спецификации ММТ/НЦТ (силлабус) + методист.</p>
+            </div>
+            <div class="p-3 rounded-lg bp-inner border-l-2 border-l-rose-500">
+              <div class="font-mono font-bold text-rose-600 dark:text-rose-400">4. Школа 5–8 классы (Последняя)</div>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">OpenStax Prealgebra / Elementary Algebra (CC-BY 4.0) + школьные планы. Строго с детским контуром &lt;16.</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/35">
+            <div class="font-mono font-bold text-emerald-700 dark:text-emerald-300 mb-1.5">📦 MVP Пилот №1: course_techenglish_pilot_v1.json.gz</div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-mono">
+              <div class="p-2 rounded bp-inner"><strong>3 модуля</strong><br/>Backend, Git, Async</div>
+              <div class="p-2 rounded bp-inner"><strong>24–30</strong><br/>навыков (DAG)</div>
+              <div class="p-2 rounded bp-inner"><strong>90–120</strong><br/>упражнений</div>
+              <div class="p-2 rounded bp-inner"><strong>15–20</strong><br/>пар путаницы</div>
+              <div class="p-2 rounded bp-inner"><strong>12 вопр.</strong><br/>диагн. · 0 ош.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bp-surface rounded-xl p-4 space-y-3 text-xs">
+          <h3 class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 uppercase">Уровни изоморфизма (A / B / C) и защита от истощения</h3>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-700 font-mono text-slate-500 dark:text-slate-400">
+                <th class="py-1.5">Вариант</th><th class="py-1.5">Вес</th><th class="py-1.5">Что меняется</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+              <tr><td class="py-2 font-mono font-bold text-sky-600 dark:text-sky-400">A (База)</td><td class="py-2 font-mono">1.0</td><td class="py-2">Стандартная подача по правилу.</td></tr>
+              <tr><td class="py-2 font-mono font-bold text-amber-600 dark:text-amber-400">B (Мягкий)</td><td class="py-2 font-mono">0.5</td><td class="py-2">Другие данные/сюжет; НЕ закрывает правило.</td></tr>
+              <tr><td class="py-2 font-mono font-bold text-emerald-600 dark:text-emerald-400">C (Глубокий)</td><td class="py-2 font-mono">1.0</td><td class="py-2">Через буфер 2–3 зад.; без подсказок, обратный расчёт.</td></tr>
+            </tbody>
+          </table>
+          <div class="p-3 rounded-lg bp-inner">
+            <strong class="text-sky-700 dark:text-sky-300">Точные науки и код:</strong> декларативный JSON-DSL (без <span class="font-mono">eval()</span>) → <span class="font-mono text-emerald-600 dark:text-emerald-400">1 шаблон = 50+ задач</span> без AI.<br/>
+            <strong class="text-violet-700 dark:text-violet-300">Теория и английский:</strong> пул <span class="font-mono">A, B, C + Worked Example + 2 резерва + офлайн-аналогия</span>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 3: 3. MOBILE + DESKTOP + WEB И 3 АУДИТОРИИ                    -->
+    <!-- ===================================================================== -->
+    <section id="tab3" class="tab-panel hidden space-y-5">
+      <!-- Сравнение Вариант A vs B -->
+      <div class="bp-surface rounded-xl p-4 overflow-x-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-mono font-bold text-sky-600 dark:text-sky-400 uppercase">Выбор кроссплатформенного стека (Mobile + Desktop + Web)</h2>
+          <span class="px-2.5 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">РЕКОМЕНДОВАН: ГИБРИД ВАРИАНТА A (8.5 / 10)</span>
+        </div>
+        <table class="w-full min-w-[740px] text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-700 font-mono text-slate-500 dark:text-slate-400">
+              <th class="py-2 pr-3">Критерий</th>
+              <th class="py-2 px-3 text-emerald-600 dark:text-emerald-400">Вариант A: KMP Shared Core + Compose (Mob/Desk) + React Web (8.5/10)</th>
+              <th class="py-2 pl-3 text-slate-600 dark:text-slate-300">Вариант B: Web-First (TS) + Tauri + Mobile (8.0/10)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tr><td class="py-2.5 pr-3 font-semibold">Общее ядро</td><td class="py-2.5 px-3"><strong>Pure Kotlin KMP (<span class="font-mono">:core-engine</span>)</strong> → Android/iOS, Desktop JVM и npm-пакет (KMP-JS) для Web.</td><td class="py-2.5 pl-3">TypeScript-движок (<span class="font-mono">@platform/core-engine</span>) в браузере, Tauri и WebView.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-semibold">Стыковка с v4.0</td><td class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400 font-semibold">Идеальная (9/10): сохраняет Kotlin/Compose и опыт APK.</td><td class="py-2.5 pl-3 text-rose-600 dark:text-rose-400">Болезненная (4/10): полный перепис Android-клиента.</td></tr>
+            <tr><td class="py-2.5 pr-3 font-semibold">Web / SEO / KaTeX</td><td class="py-2.5 px-3">Тонкий <strong>React/Next.js</strong> + KMP-JS ядро (идеальный SEO, KaTeX, Monaco, кириллица/TG в Safari).</td><td class="py-2.5 pl-3">Идеальный Web из коробки (SEO, KaTeX, Monaco).</td></tr>
+            <tr><td class="py-2.5 pr-3 font-semibold">Офлайн и виджеты</td><td class="py-2.5 px-3">Нативный SQLite (Room v7+ / SQLDelight), 100% офлайн-first, Glance-виджет.</td><td class="py-2.5 pl-3">Сложнее: IndexedDB/WASM в WebView, слабее фоновый синк и виджеты.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 5 КРИТИЧНЫХ ИНЖЕНЕРНЫХ НЮАНСОВ -->
+      <div class="bp-surface rounded-xl p-4 space-y-3">
+        <h3 class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 uppercase">5 критичных инженерных нюансов кроссплатформенности</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-lg bp-inner space-y-1">
+            <div class="font-mono font-bold text-sky-600 dark:text-sky-400">1. Event Sourcing / Append-only Log Sync</div>
+            <p class="text-slate-600 dark:text-slate-300">Синхронизируются не итоговые D/S, а журнал событий (<span class="font-mono">event_id (UUIDv7), skill_id, rating, duration_ms, hlc, device_id</span>). Офлайн-телефон никогда не затрёт вечернюю сессию в Web. Часам устройства не доверяем: порядок задают гибридные логические часы (HLC), D/S пересчитываются <strong>детерминированным повтором</strong> журнала в порядке <span class="font-mono">(hlc, device_id, event_id)</span>, дубль <span class="font-mono">event_id</span> игнорируется (идемпотентный приём).</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner space-y-1">
+            <div class="font-mono font-bold text-rose-600 dark:text-rose-400">2. 3-уровневый Code Sandbox + DSL</div>
+            <p class="text-slate-600 dark:text-slate-300">Web/Desktop: <strong>Pyodide WASM</strong> + iframe (0 нагрузки на сервер). Mobile офлайн: <strong>Parsons</strong>/Cloze/трассировка. C++/Java/Олимпиады: <strong>Judge0/Piston</strong> на VPS. Запрет <span class="font-mono">eval()</span>.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner space-y-1">
+            <div class="font-mono font-bold text-violet-600 dark:text-violet-400">3. LaTeX и 3 языка (RU / EN / TG)</div>
+            <p class="text-slate-600 dark:text-slate-300">Прекомпиляция сложных формул в <strong>SVG</strong> при сборке картриджа + KaTeX в Web. Для длинных RU/TG строк: 1 колонка на <span class="font-mono">360dp</span>, 2 колонки на Desktop/Web.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner space-y-1">
+            <div class="font-mono font-bold text-teal-600 dark:text-teal-400">4. Room v7+ / SQLite (7 табл. + Log)</div>
+            <p class="text-slate-600 dark:text-slate-300"><span class="font-mono">courses, modules, skills, exercises, user_skill_state, confusion_pairs, study_sessions + review_events</span>. Старая <span class="font-mono">tech_english.db</span> остаётся справочником.</p>
+          </div>
+          <div class="p-3.5 rounded-lg bp-inner space-y-1 md:col-span-2 lg:col-span-2">
+            <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400">5. Экономика AI и Офлайн-фолбэк</div>
+            <p class="text-slate-600 dark:text-slate-300">AI-ментор вызывается <strong>только на 4-й ступени Circuit Breaker (после 3-й ошибки)</strong> — экономия токенов в <strong>10–20×</strong>. В каждом картридже заранее лежит 1 альтернативное объяснение простым языком: при отсутствии сети или падении Render ученик получает его мгновенно без ошибки 503.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 АУДИТОРИИ + ДЕТСКИЙ КОНТУР <16 -->
+      <div class="bp-surface rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 uppercase">3 аудитории, длина сессий и Детский контур (&lt;16)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Единое ядро — разные обёртки, подводы и юридические политики.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs font-mono">
+            <button data-aud="a58" class="aud-btn px-3 py-1.5 rounded-lg border">5–8 класс (База · &lt;16)</button>
+            <button data-aud="a911" class="aud-btn px-3 py-1.5 rounded-lg border">9–11 класс (ММТ / Олимпиады)</button>
+            <button data-aud="avuz" class="aud-btn px-3 py-1.5 rounded-lg border">1–4 курс (ВУЗ / IT)</button>
+          </div>
+        </div>
+        <div id="audDetailCard" class="grid grid-cols-1 lg:grid-cols-12 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 4: 4. ФОРМУЛА 80%, PARKED И FSRS-5                            -->
+    <!-- ===================================================================== -->
+    <section id="tab4" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Калькулятор формулы 80% -->
+        <div class="lg:col-span-7 bp-surface rounded-xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-mono font-bold text-sky-600 dark:text-sky-400 uppercase">Формула честных 80%: M = 0.2·S₁ + 0.4·S₂ + 0.4·S₃</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Исключает натыкивание тестов. Оба Hard Gate обязательны.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+              <button data-preset="guess" class="preset-btn px-2.5 py-1 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">Угадал тесты (БЛОК)</button>
+              <button data-preset="honest" class="preset-btn px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Честное прохождение</button>
+              <button data-preset="border" class="preset-btn px-2.5 py-1 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">Пограничный кейс</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between text-xs"><span class="font-mono font-bold text-sky-600 dark:text-sky-400">S₁ · Понимание (20%)</span><span id="s1Val" class="font-mono font-bold">90%</span></div>
+              <input id="s1Range" type="range" min="0" max="100" value="90" class="w-full" />
+            </div>
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between text-xs"><span class="font-mono font-bold text-violet-600 dark:text-violet-400">S₂ · Применение (40%)</span><span id="s2Val" class="font-mono font-bold">85%</span></div>
+              <input id="s2Range" type="range" min="0" max="100" value="85" class="w-full" />
+            </div>
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between text-xs"><span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">S₃ · Перенос (40% · HARD GATE ≥60%)</span><span id="s3Val" class="font-mono font-bold">75%</span></div>
+              <input id="s3Range" type="range" min="0" max="100" value="75" class="w-full" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="p-3 rounded-lg bp-inner"><div class="text-[10px] font-mono text-slate-500">Итог M</div><div id="mTotal" class="text-xl font-mono font-bold mt-1">82.0%</div></div>
+            <div id="gate1Box" class="p-3 rounded-lg border"><div class="text-[10px] font-mono">Гейт 1: M ≥ 80%</div><div id="gate1Status" class="text-xs font-mono font-bold mt-1">ПРОЙДЕН</div></div>
+            <div id="gate2Box" class="p-3 rounded-lg border"><div class="text-[10px] font-mono">Гейт 2: S₃ ≥ 60%</div><div id="gate2Status" class="text-xs font-mono font-bold mt-1">ПРОЙДЕН</div></div>
+          </div>
+          <div id="finalVerdict" class="p-3 rounded-lg text-xs font-medium border"></div>
+        </div>
+
+        <!-- Симулятор Парковки (PARKED) с демонстрацией бага 4 vs 5 атомов -->
+        <div class="lg:col-span-5 bp-surface rounded-xl p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-mono font-bold text-rose-600 dark:text-rose-400 uppercase">Симулятор PARKED (Фикс 5 атомов)</h2>
+            <div class="flex gap-1.5 text-[11px] font-mono">
+              <button id="btnBug4" class="px-2 py-1 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">Показать баг 4 атомов</button>
+              <button id="btnFix5" class="px-2 py-1 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">Стандарт 5 (фикс)</button>
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-lg bp-inner flex items-center justify-between text-xs">
+            <span class="font-mono">Атомов в модуле (3–6):</span>
+            <div class="flex items-center gap-2">
+              <input id="parkCountRange" type="range" min="3" max="6" value="5" class="w-24" />
+              <span id="parkCountVal" class="font-mono font-bold text-sky-500 w-4 text-right">5</span>
+            </div>
+          </div>
+
+          <div id="parkRulesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="p-2.5 rounded-lg bp-inner"><div class="text-[10px] font-mono text-slate-500">Доля PARKED</div><div id="pRatio" class="text-lg font-mono font-bold">20.0%</div></div>
+            <div class="p-2.5 rounded-lg bp-inner"><div class="text-[10px] font-mono text-slate-500">База расчёта M</div><div id="pMaxScore" class="text-lg font-mono font-bold">4 / 5</div></div>
+          </div>
+          <div id="parkedVerdict" class="p-3 rounded-lg text-xs border leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- ИНТЕРАКТИВНЫЙ КАЛЬКУЛЯТОР И ГРАФИК FSRS-5 -->
+      <div class="bp-surface rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-mono font-bold text-violet-600 dark:text-violet-400 uppercase">Интерактивный планировщик памяти FSRS-5 + Анти-лавина долгов</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Формула FSRS-5: <span class="font-mono">R(t) = (1 + 19/81 · t / S)<sup>−0.5</sup></span> (веса w₀…w₁₈ по умолчанию) · Приоритет повторения при <span class="font-mono">R(t) &lt; 0.85</span></p>
+          </div>
+          <span id="fsrsPriorityBadge" class="px-2.5 py-1 rounded text-xs font-mono font-bold"></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div class="lg:col-span-5 space-y-2.5 text-xs">
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between font-mono"><span>Стабильность S (1..60 дн)</span><strong id="fSVal" class="text-sky-500">7 дн</strong></div>
+              <input id="fSRange" type="range" min="1" max="60" value="7" class="w-full" />
+            </div>
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between font-mono"><span>Сложность D (1..10)</span><strong id="fDVal" class="text-violet-500">5.2</strong></div>
+              <input id="fDRange" type="range" min="1" max="10" step="0.1" value="5.2" class="w-full" />
+            </div>
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between font-mono"><span>Прошло дней t (0..60)</span><strong id="fTVal" class="text-amber-500">10 дн</strong></div>
+              <input id="fTRange" type="range" min="0" max="60" value="10" class="w-full" />
+            </div>
+            <div class="p-3 rounded-lg bp-inner space-y-1">
+              <div class="flex justify-between font-mono"><span>Долгов после отпуска (0..150)</span><strong id="fOverVal" class="text-rose-500">150</strong></div>
+              <input id="fOverRange" type="range" min="0" max="150" value="150" class="w-full" />
+            </div>
+            <div id="fsrsAntiAvalanche" class="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 leading-relaxed"></div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <svg id="fsrsSvg" viewBox="0 0 620 190" class="w-full h-auto rounded-lg bp-inner"></svg>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs font-mono border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                    <th class="py-1.5">Оценка</th><th class="py-1.5">Новая S'</th><th class="py-1.5">Новая D'</th><th class="py-1.5">След. повтор (R=0.85)</th>
+                  </tr>
+                </thead>
+                <tbody id="fsrsForecastBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 5: 5. СИМУЛЯТОР A→B→C, CONFUSION TRACKER И CIRCUIT BREAKER    -->
+    <!-- ===================================================================== -->
+    <section id="tab5" class="tab-panel hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-mono font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Симулятор Mastery Loop (A→B→C), Confusion Tracker и Circuit Breaker</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Проверьте поведение при онлайн/офлайн режиме на 3 кейсах или запустите быстрый сценарий в 1 клик.</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-xs font-mono">
+          <button data-sim-subj="te" class="sim-subj-btn px-2.5 py-1.5 rounded-lg border">TechEnglish (idempotency)</button>
+          <button data-sim-subj="py" class="sim-subj-btn px-2.5 py-1.5 rounded-lg border">Python (a[1:4])</button>
+          <button data-sim-subj="math" class="sim-subj-btn px-2.5 py-1.5 rounded-lg border">ММТ (Проценты / ОДЗ)</button>
+          <button id="simNetToggle" class="px-2.5 py-1.5 rounded-lg border bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold">● Онлайн (AI-Ментор)</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+        <span class="text-slate-500">Быстрые сценарии:</span>
+        <button data-scenario="ideal" class="sc-btn px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">1. Идеальный проход → FSRS-5</button>
+        <button data-scenario="err_bc" class="sc-btn px-2.5 py-1 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">2. Ошибка → Confusion → B → Буфер → C</button>
+        <button data-scenario="tilt" class="sc-btn px-2.5 py-1 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">3. Тильт (&lt;2с) → Рельсы</button>
+        <button data-scenario="full_cb" class="sc-btn px-2.5 py-1 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30">4. Полный затык A+B+C → PARKED</button>
+      </div>
+
+      <!-- Визуальный граф состояний -->
+      <div class="bp-surface rounded-xl p-3.5 overflow-x-auto">
+        <div class="flex items-center justify-between gap-1.5 min-w-[780px] text-[11px] font-mono">
+          <div data-st="A" class="st-node flex-1 p-2 rounded-lg border text-center">Задача A<br/><span class="text-[9.5px] opacity-75">Вес 1.0</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="REMED" class="st-node flex-1 p-2 rounded-lg border text-center">Разбор + Confusion<br/><span class="text-[9.5px] opacity-75">Пара путаницы</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="B" class="st-node flex-1 p-2 rounded-lg border text-center">Задача B<br/><span class="text-[9.5px] opacity-75">Вес 0.5 · Сразу</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="BUFFER" class="st-node flex-1 p-2 rounded-lg border text-center">Буфер<br/><span class="text-[9.5px] opacity-75">2–3 др. зад.</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="C" class="st-node flex-1 p-2 rounded-lg border text-center">Задача C<br/><span class="text-[9.5px] opacity-75">Вес 1.0 · Глуб.</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="MASTERED" class="st-node flex-1 p-2 rounded-lg border text-center">MASTERED<br/><span class="text-[9.5px] opacity-75">FSRS-5</span></div>
+        </div>
+        <div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1.5 min-w-[780px] text-[11px] font-mono">
+          <span class="text-rose-600 dark:text-rose-400 font-bold shrink-0">CIRCUIT BREAKER:</span>
+          <div data-st="CB_TILT" class="st-node flex-1 p-2 rounded-lg border text-center">1. Тильт<br/><span class="text-[9px] opacity-75">&lt;2–4с · 10с</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="CB_RAILS1" class="st-node flex-1 p-2 rounded-lg border text-center">2.1 Рельсы<br/><span class="text-[9px] opacity-75">1 посл. шаг</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="CB_RAILS2" class="st-node flex-1 p-2 rounded-lg border text-center">2.2 Рельсы<br/><span class="text-[9px] opacity-75">2 посл. шага</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="CB_PREREQ" class="st-node flex-1 p-2 rounded-lg border text-center">3. Пререквизит<br/><span class="text-[9px] opacity-75">2 мин база</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="CB_MENTOR" class="st-node flex-1 p-2 rounded-lg border text-center">4. AI / Офлайн<br/><span class="text-[9px] opacity-75">После 3-й ош.</span></div>
+          <span class="text-slate-400">→</span>
+          <div data-st="CB_PARKED" class="st-node flex-1 p-2 rounded-lg border text-center">5. PARKED<br/><span class="text-[9px] opacity-75">0 б. · ≤20%</span></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 bp-surface rounded-xl p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="simStateBadge" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">STATE: A</span>
+              <span id="simMeta" class="text-xs font-mono text-slate-500 dark:text-slate-400">Ошибок: 0/3 · Вес: 0.0</span>
+            </div>
+            <h3 id="simTitle" class="text-base font-bold text-slate-900 dark:text-slate-100"></h3>
+            <div id="simBody" class="p-4 rounded-lg bp-inner text-xs text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button id="btnSimCorrect" class="px-3.5 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-semibold">✓ Ответить верно</button>
+            <button id="btnSimBuffer" class="hidden px-3.5 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-700 dark:text-sky-300 text-xs font-mono font-semibold">→ Пройти 2 другие задачи → Задача C</button>
+            <button id="btnSimWrong" class="px-3.5 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 text-xs font-mono font-semibold">✕ Ошибиться</button>
+            <button id="btnSimTilt" class="px-3.5 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-mono font-semibold">⚡ Тильт (&lt;2 сек)</button>
+            <button id="btnSimReset" class="ml-auto px-3 py-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-mono">↺ Сбросить</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bp-surface rounded-xl p-4 flex flex-col">
+          <div class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 uppercase mb-2.5">Журнал событий конечного автомата</div>
+          <div id="simLog" class="flex-1 max-h-[320px] overflow-y-auto space-y-2 pr-1 font-mono text-[11px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- ВКЛАДКА 6: 6. GIT v4→v5, АГЕНТЫ И ROADMAP 0→5                         -->
+    <!-- ===================================================================== -->
+    <section id="tab6" class="tab-panel hidden space-y-5">
+      <!-- Git-изоляция -->
+      <div class="bp-surface rounded-xl p-4 border-l-4 border-l-emerald-500 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="space-y-1">
+          <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">🛡️ Git-изоляция и 0% риска сломать TechEnglish v4.0</div>
+          <p class="text-slate-600 dark:text-slate-300">Стабильная ветка <span class="font-mono font-semibold">v4/tactile-core</span> зафиксирована тегом <span class="font-mono font-semibold">v4.0.0-frozen</span>. Вся разработка v5 идёт строго в <span class="font-mono font-semibold">exp/v5-core</span> с <span class="font-mono font-semibold">applicationIdSuffix = ".v5demo"</span> (<strong>TechEnglish Lab</strong> стоит рядом с v4.0 на одном телефоне с разными БД).</p>
+        </div>
+      </div>
+
+      <!-- Словарь склейки двух документов -->
+      <div class="bp-surface rounded-xl p-4 overflow-x-auto">
+        <h3 class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400 uppercase mb-3">Словарь склейки: TechEnglish v5 + Strict Grounding ≥80%</h3>
+        <table class="w-full min-w-[700px] text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-700 font-mono text-slate-500">
+              <th class="py-2 pr-3">Сущность</th><th class="py-2 px-3">Из TechEnglish v5</th><th class="py-2 px-3">Из Strict Grounding ≥80%</th><th class="py-2 pl-3 text-emerald-600 dark:text-emerald-400">Итоговое правило v5</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+            <tr><td class="py-2 pr-3 font-semibold">Пакет (Cartridge)</td><td class="py-2 px-3 font-mono">course_*_vN.json.gz + SHA-256</td><td class="py-2 px-3 font-mono">chapter_XX.json + source_ref</td><td class="py-2 pl-3">On-demand загрузка, SHA-256, лицензии и ссылки</td></tr>
+            <tr><td class="py-2 pr-3 font-semibold">Иерархия</td><td class="py-2 px-3">Курс→Модуль→Раздел→Урок</td><td class="py-2 px-3">Учебник→Раздел(+Босс)→Модуль→Атом</td><td class="py-2 pl-3"><strong>Курс → Раздел (+Босс) → Модуль (5 атомов) → Атом</strong></td></tr>
+            <tr><td class="py-2 pr-3 font-semibold">Глубина</td><td class="py-2 px-3">3 ступени (Узн→Cloze→Прод)</td><td class="py-2 px-3 font-mono">0.2·S₁ + 0.4·S₂ + 0.4·S₃ ≥ 80%</td><td class="py-2 pl-3">Веса 0.2/0.4/0.4 + Hard Gate S₃ ≥ 60%</td></tr>
+            <tr><td class="py-2 pr-3 font-semibold">Ошибки</td><td class="py-2 px-3">Confusion Tracker + Заметка</td><td class="py-2 px-3">Mastery Loop + Circuit Breaker</td><td class="py-2 pl-3">A → пара путаницы → B(0.5) → Буфер → C(1.0) → CB</td></tr>
+            <tr><td class="py-2 pr-3 font-semibold">Память</td><td class="py-2 px-3">FSRS-5 (R&lt;0.85, топ 5–7)</td><td class="py-2 px-3">Интервалы +1, +3, +7, +21</td><td class="py-2 pl-3">После допуска ≥80% атомы идут в FSRS-5; фиксированные интервалы заменены адаптивными</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 2 ловушки + Разделение ролей Claude Code vs Google Antigravity -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="bp-surface rounded-xl p-4 space-y-2">
+          <div class="font-mono font-bold text-sky-600 dark:text-sky-400 text-sm">Claude Code (Терминал / Ядро / Бэкенд)</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li>Единое ядро <span class="font-mono">:core-engine</span> (Pure Kotlin KMP ≥90% тестов).</li>
+            <li>Python-конвейер (<span class="font-mono">Marker/MinerU → Extractor → Validator</span>), <span class="font-mono">pydantic/pytest</span>.</li>
+            <li>FastAPI Event Sourcing Sync, SQL-миграции, Judge0/Sandbox.</li>
+          </ul>
+        </div>
+        <div class="bp-surface rounded-xl p-4 space-y-2">
+          <div class="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">Google Antigravity (UI / Браузер / Мультимодальность)</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300">
+            <li>UI-компоненты тренажёра (20/80) для Mobile/Desktop/Web и 3 обёртки аудиторий.</li>
+            <li>Визуальная проверка вёрстки (включая 360dp RU/TG) и мультимодальный разбор сложных глав со схемами.</li>
+            <li><strong>Правило анти-конфликта:</strong> 1 монорепо + <span class="font-mono">SPEC.md</span> + <span class="font-mono">cartridge_schema.json</span>; не править 1 модуль одновременно.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 6-ЭТАПНЫЙ ROADMAP (0 → 5) -->
+      <div class="bp-surface rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-mono font-bold text-violet-600 dark:text-violet-400 uppercase">6-этапный объединённый Roadmap (Этапы 0 → 5)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Отмечайте выполненные этапы (сохраняется в localStorage) и раскрывайте DoD.</p>
+          </div>
+          <div id="roadmapProgress" class="px-3 py-1 rounded-lg bp-inner font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">Прогресс: 0 / 6</div>
+        </div>
+        <div id="roadmapList" class="space-y-2.5"></div>
+
+        <div class="flex flex-wrap gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <button id="btnDlJson" class="px-4 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-700 dark:text-sky-300 text-xs font-mono font-semibold">↓ Скачать techenglish_v5_unified_spec.json</button>
+          <button id="btnDlSpec" class="px-4 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-semibold">↓ Скачать SPEC.md</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-emerald-950/95 border border-emerald-500/50 text-emerald-300 text-xs font-mono shadow-2xl"></div>
+
+  <script>
+    // =========================================================================
+    // УТИЛИТЫ: ТОСТ, КОПИРОВАНИЕ (execCommand), СКАЧИВАНИЕ, ТЕМА
+    // =========================================================================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function copyText(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('✓ ' + label);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a); URL.revokeObjectURL(url);
+      showToast('✓ Скачан файл ' + filename);
+    }
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // =========================================================================
+    // 1. БАЗА ВСЕХ 19 УЗЛОВ (ВКЛАДКА 1 + ГЛОБАЛЬНЫЙ ПОИСК)
+    // =========================================================================
+    const NODES_DB = {
+      src_v4: { layer: 'СЛОЙ 1 · ИСТОЧНИКИ', tab: 'tab2', title: 'TechEnglish v4.0 (заморожен)', desc: 'Рабочая база tech_english.db (Room v6, 103.24 МБ, 20 658 терминов, 380 сниппетов, 166 статей, 156 сценариев). Остаётся справочником «База» и источником отбора для Пилота №1. В v5 не зашивается в APK — раздаётся с R2 как отдельный пакет.', io: 'tech_english.db (read-only) → Пилотный картридж TechEnglish', rules: ['Ветка v4/tactile-core заморожена тегом v4.0.0-frozen', 'Старая БД не ломается и не дублируется'], risk: 'Прямые правки v4.0 сломают стабильное приложение.' },
+      src_open: { layer: 'СЛОЙ 1 · ИСТОЧНИКИ', tab: 'tab2', title: 'Открытые книги (CC-BY / MIT)', desc: 'OpenStax (Python, Algebra, Physics, Chemistry, Prealgebra — CC-BY 4.0; Calculus — CC BY-NC-SA, только силлабус), MDN (CC-BY-SA), IETF RFC, Linux man-pages, CS50 OCW.', io: 'Открытые книги/доки → Полный 5-шаговый компилятор', rules: ['Обязательно указывать source_title, source_url и license', 'Для Think Python проверить ограничение CC-BY-NC', 'ShareAlike (MDN): производный картридж публикуется под CC-BY-SA', 'NC-лицензии (OpenStax Calculus) — только силлабус'], risk: 'Смешивание открытых и закрытых лицензий создаёт юридический риск.' },
+      src_closed: { layer: 'СЛОЙ 1 · ИСТОЧНИКИ', tab: 'tab2', title: 'Закрытые учебники и ММТ / Олимпиады', desc: 'Коммерческие книги (напр. Лутц) и гос. сборники ММТ/НЦТ используются строго как карта тем (силлабус) без копирования текстов.', io: 'Официальные программы → Силлабус + авторские/параметрические задачи', rules: ['Запрещён копипаст параграфов и book_examples', 'Обязательна вычитка задач методистом'], risk: 'Копипаст закрытых PDF ведёт к бану в Google Play / App Store.' },
+      pipe_parse: { layer: 'СЛОЙ 2 · КОНВЕЙЕР', tab: 'tab2', title: '1. Парсинг PDF (1 глава за раз)', desc: 'Marker / MinerU / Vision сохраняют Markdown, валидный LaTeX, точные отступы Python и номера страниц.', io: '1 глава PDF → Markdown + LaTeX + Code Blocks', rules: ['Строго по 1 главе за задачу (не 300-стр. PDF целиком)'], risk: 'Обычный PDF-экстрактор ломает формулы и отступы.' },
+      pipe_extract: { layer: 'СЛОЙ 2 · КОНВЕЙЕР', tab: 'tab2', title: '2. Extractor (0% креатива)', desc: 'Извлекает строгий JSON-каркас: source_ref, rules, prerequisites, traps, provenance.', io: 'Markdown главы → Строгий JSON-каркас', rules: ['0% креатива AI на этом шаге', 'Фиксация prerequisites для Circuit Breaker'], risk: 'Смешивание извлечения и геймификации рождает галлюцинации.' },
+      pipe_wrap: { layer: 'СЛОЙ 2 · КОНВЕЙЕР', tab: 'tab2', title: '3. Wrapper + Task Factory', desc: 'Упаковывает правила в хуки (5–8 / 9–11 / ВУЗ), генерирует кластеры A/B/C, декларативный JSON-DSL (1→50+) и офлайн-фолбэк.', io: 'JSON-каркас + тег аудитории → Интерактивный модуль', rules: ['Запрещён сырой eval() Python-кода в шаблонах', 'Для теории: A/B/C + Worked Example + 2 резерва'], risk: 'eval() — критическая уязвимость и не работает на Android/iOS.' },
+      pipe_validate: { layer: 'СЛОЙ 2 · КОНВЕЙЕР', tab: 'tab2', title: '4. Critic + Sandbox + Валидатор', desc: 'Автопрогон IT-кода в компиляторе, критик + pydantic/pytest (строгий DAG, 5 атомов/модуль, лицензии) → .json.gz + SHA-256.', io: 'Сырой картридж → Валидированный .json.gz + SHA-256', rules: ['Провал кода или цикл DAG = мгновенная отбраковка'], risk: 'Ошибки в эталонных ответах убивают доверие учеников.' },
+      cloud_r2: { layer: 'СЛОЙ 3 · ДОСТАВКА', tab: 'tab3', title: 'Cloudflare R2 / CDN', desc: 'Облачное хранилище on-demand картриджей (.json.gz + SHA-256 + manifest.json). Базовый APK остаётся лёгким (~15–20 МБ): tech_english.db (103 МБ) в APK v5 не входит, а скачивается при первом запуске отдельным пакетом-справочником (по Wi-Fi, с SHA-256).', io: 'Готовые картриджи → On-demand скачивание на клиент', rules: ['Обязательная проверка SHA-256', 'Повторный импорт не затирает FSRS-прогресс'], risk: 'Зашивание всех курсов в APK раздует приложение до сотен МБ.' },
+      cloud_api: { layer: 'СЛОЙ 3 · ОБЛАКО', tab: 'tab3', title: 'FastAPI + PostgreSQL + Redis', desc: 'Auth PKCE, Event Sourcing Sync (Append-only Review Log) между Mobile/Desktop/Web и прокси AI-ментора (только после 3-й ошибки).', io: 'Review Events → Синхронизированный журнал на всех устройствах', rules: ['Синхронизируем журнал событий, а не перезапись D/S', 'Порядок событий — HLC, а не часы устройства', 'D/S = детерминированный replay по (hlc, device_id, event_id); дубли event_id отбрасываются'], risk: 'Перезапись D/S приведёт к потере прогресса при офлайн-синке.' },
+      cloud_sandbox: { layer: 'СЛОЙ 3 · SANDBOX', tab: 'tab3', title: '3-уровневый Code Sandbox', desc: 'Web/Desktop: Pyodide WASM + iframe; Mobile офлайн: Parsons/Cloze/трассировка; C++/Java/Олимпиады: изолированный Judge0/Piston на VPS.', io: 'Код ученика → Безопасная проверка + вердикт', rules: ['Никогда не запускать чужой код на основном FastAPI/Render'], risk: 'Неизолированный запуск кода = RCE и падение сервера.' },
+      core_graph: { layer: 'СЛОЙ 4 · :core-engine', tab: 'tab1', title: 'Картридж-загрузчик + Skill Graph (DAG)', desc: 'Единое ядро на Pure Kotlin KMP. Иерархия: Курс → Раздел (+Босс) → Модуль (5 атомов) → Атом (20% текста / 80% дела).', io: 'Картридж .json.gz → Направленный ациклический граф навыков', rules: ['Никакого хардкода предмета внутри ядра', 'Стандарт 5 атомов на модуль'], risk: 'Хардкод первого предмета сломает масштабирование.' },
+      core_80: { layer: 'СЛОЙ 4 · :core-engine', tab: 'tab4', title: 'Формула честных 80% + Hard Gates', desc: 'M = 0.2·S₁ + 0.4·S₂ + 0.4·S₃ ≥ 80% и обязательный Hard Gate S₃ ≥ 60%. Парковка PARKED ≤ 20% (1 из 5 атомов); PARKED-атом исключается из базы расчёта M и уходит в очередь долгов.', io: 'Оценки S₁, S₂, S₃ и PARKED → Допуск / Блок модуля', rules: ['S₃ < 60% блокирует модуль даже при M ≥ 80%', 'PARKED > 20% → Жёсткий стоп', 'M считается только по непаркованным атомам'], risk: 'При 4 атомах 1 PARKED = 25% (исправлено стандартом 5 атомов).' },
+      core_loop: { layer: 'СЛОЙ 4 · :core-engine', tab: 'tab5', title: 'Mastery Loop + Confusion Tracker', desc: 'Двухступенчатая отработка ошибок A(1.0) → Разбор + пара путаницы → B(0.5) → Буфер 2–3 задачи → C(1.0).', io: 'Ошибка ученика → Пара путаницы + отложенный зачёт C', rules: ['Запрещено засчитывать правило сразу после объяснения'], risk: 'Иллюзия кратковременной памяти без буфера.' },
+      core_fsrs: { layer: 'СЛОЙ 4 · :core-engine', tab: 'tab4', title: 'FSRS-5 + Session Composer (70/30)', desc: 'Полный цикл FSRS-5 (D, S, R(t) < 0.85), анти-лавина (топ 5–7 долгов), Adaptive Placement (6–8 вопросов) и адаптация длины пачки под устройство.', io: 'Журнал повторений → Персональная сессия 70/30', rules: ['Mobile: 4–7 мин (1 атом), Desktop/Web: 15–25 мин'], risk: 'Лавина из 150 просрочек после отпуска заставляет бросить приложение.' },
+      core_cb: { layer: 'СЛОЙ 4 · :core-engine', tab: 'tab5', title: '5-ступенчатый Circuit Breaker', desc: '1. Тильт (<2–4с, пауза 10с) → 2. Рельсы (Faded Worked Example 2.1/2.2) → 3. Пререквизит (2 мин) → 4. AI-ментор (+офлайн-резерв) → 5. PARKED.', io: '3 ошибки / тильт → Спасение без rage-quit', rules: ['AI-ментор вызывается ТОЛЬКО после 3-й ошибки (−10–20× токенов)'], risk: 'Отсутствие офлайн-фолбэка сломает 4-ю ступень без сети.' },
+      cli_mobile: { layer: 'СЛОЙ 5 · КЛИЕНТЫ', tab: 'tab3', title: 'Mobile (Android / iOS)', desc: 'Compose Multiplatform, Room v7+ / SQLite (7 таблиц + review_events), 100% офлайн-first, сессии 4–7 мин, виджет-бонус, сборка .v5demo.', io: 'KMP :core-engine → Нативное мобильное приложение', rules: ['1 колонка на 360dp для длинных RU/TG строк'], risk: 'Длинные сессии 20 мин не работают в транспорте.' },
+      cli_desktop: { layer: 'СЛОЙ 5 · КЛИЕНТЫ', tab: 'tab3', title: 'Desktop (Win / macOS / Linux)', desc: 'Compose Multiplatform Desktop (JVM) — общий UI-код с планшетом, 2 колонки (условие + редактор), горячие клавиши, сессии 15–25 мин.', io: 'KMP :core-engine → Нативное десктоп-приложение', rules: ['Полноценные модули и спринты на широком экране'], risk: 'Раздельные кодовые базы под ПК и телефон замедлят разработку.' },
+      cli_web: { layer: 'СЛОЙ 5 · КЛИЕНТЫ', tab: 'tab3', title: 'Web (Браузер)', desc: 'Тонкий React/Next.js + скомпилированный KMP-JS движок, KaTeX для формул, Pyodide WASM для Python, Monaco Editor и SEO.', io: 'KMP-JS :core-engine → Мгновенный вход в браузере', rules: ['Логика обучения не дублируется на TS — импортируется из KMP-JS'], risk: 'Compose for Web (Wasm) пока тяжеловат для SEO и Safari RU/TG.' },
+      cli_aud: { layer: 'СЛОЙ 5 · АУДИТОРИИ', tab: 'tab3', title: '3 обёртки аудиторий (+ Детский контур <16)', desc: '5–8 (Приключение, <16 Play Families / Apple Kids), 9–11 (ММТ / Олимпиады, киберспорт), ВУЗ (Симулятор профи).', io: 'audience_tag + возраст → Адаптивный интерфейс и политики', rules: ['Для <16 отключены открытые чаты, контакты и сторонний OAuth'], risk: 'Нарушение правил для детей приведёт к отклонению в сторах.' }
+    };
+
+    // Навигация по вкладкам
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function switchTab(tabId) {
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-mono font-semibold whitespace-nowrap transition border bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/50'
+          : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600';
+      });
+      tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== tabId));
+    }
+    tabBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    switchTab('tab1');
+
+    // Инспектор SVG
+    function selectSvgNode(id) {
+      const n = NODES_DB[id]; if (!n) return;
+      document.querySelectorAll('.svg-node').forEach(el => el.classList.toggle('selected', el.dataset.node === id));
+      document.getElementById('inspBadge').textContent = n.layer;
+      document.getElementById('inspTitle').textContent = n.title;
+      document.getElementById('inspDesc').textContent = n.desc;
+      document.getElementById('inspIO').textContent = n.io;
+      document.getElementById('inspRules').innerHTML = n.rules.map(r => `<li>${r}</li>`).join('');
+      document.getElementById('inspRisk').textContent = n.risk;
+      document.getElementById('inspGoBtn').onclick = () => switchTab(n.tab);
+    }
+    document.querySelectorAll('.svg-node').forEach(el => el.addEventListener('click', () => selectSvgNode(el.dataset.node)));
+    selectSvgNode('core_graph');
+
+    // Глобальный поиск
+    const searchInput = document.getElementById('globalSearch');
+    const searchResults = document.getElementById('searchResults');
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { searchResults.classList.add('hidden'); return; }
+      const hits = Object.entries(NODES_DB).filter(([_, n]) =>
+        (n.title + ' ' + n.desc + ' ' + n.layer + ' ' + n.io + ' ' + n.rules.join(' ') + ' ' + n.risk).toLowerCase().includes(q)
+      );
+      searchResults.innerHTML = hits.length
+        ? hits.map(([id, n]) => `
+            <button data-hit="${id}" class="w-full text-left p-2.5 hover:bg-sky-500/10 transition flex flex-col gap-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-sky-600 dark:text-sky-300">${n.title}</span>
+                <span class="text-[10px] font-mono text-slate-400">${n.layer}</span>
+              </div>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">${n.desc}</span>
+            </button>`).join('')
+        : `<div class="p-3 text-xs font-mono text-slate-400">Ничего не найдено по «${q.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])}»</div>`;
+      searchResults.querySelectorAll('[data-hit]').forEach(btn => {
+        btn.onclick = () => {
+          switchTab('tab1');
+          selectSvgNode(btn.dataset.hit);
+          searchResults.classList.add('hidden');
+          searchInput.value = '';
+        };
+      });
+      searchResults.classList.remove('hidden');
+    });
+    document.addEventListener('click', (e) => {
+      if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) searchResults.classList.add('hidden');
+    });
+
+    // =========================================================================
+    // 2. ВКЛАДКА 2: КОНВЕЙЕР + 3 JSON-КАРТРИДЖА
+    // =========================================================================
+    const PIPE_STEPS = [
+      { num: '01', name: 'Парсинг PDF', tag: 'Marker / MinerU', desc: 'Постраничный разбор строго по 1 главе: сохраняет Markdown, LaTeX-формулы и точные отступы Python.', io: '1 глава PDF → Markdown + LaTeX + Code Blocks', bullets: ['Никаких 300-стр. PDF в один чат', 'Номера страниц сохраняются в source_ref'] },
+      { num: '02', name: 'Extractor JSON', tag: '0% креатива', desc: 'Извлекает «каркас правды»: rules, prerequisites (1–2), traps и provenance (source_url, license).', io: 'Markdown → Строгий JSON-каркас', bullets: ['AI запрещён креатив', 'Для закрытых книг — только силлабус'] },
+      { num: '03', name: 'Wrapper подвода', tag: '5-8 / 9-11 / ВУЗ', desc: 'Упаковывает реальное правило и ловушку в провокационный хук до теории под конкретный возраст.', io: 'JSON + audience_tag → Хук входа', bullets: ['5–8: сюжетная поломка', '9–11: цена ошибки ММТ', 'ВУЗ: сломанный прод'] },
+      { num: '04', name: 'Task Factory', tag: 'A/B/C + DSL', desc: 'Создаёт кластеры A/B/C, декларативные JSON-DSL шаблоны (1→50+ без eval()) и офлайн-фолбэк.', io: 'rule_id → Изоморфы + резервный пул', bullets: ['Декларативный DSL безопасен на Mobile/Web', 'Для теории: A/B/C + Worked Example + 2 резерва'] },
+      { num: '05', name: 'Critic + Sandbox', tag: 'pydantic / pytest', desc: 'Автопрогон кода в компиляторе, проверка строгого DAG, 5 атомов/модуль и лицензий → .json.gz + SHA-256.', io: 'Сырой JSON → Валидированный картридж', bullets: ['Сокращает ручную работу на ~90%', '0 ошибок валидатора до публикации в R2'] }
+    ];
+
+    const CARTRIDGES = {
+      te: {
+        cartridge_id: "course_techenglish_pilot_v1",
+        audience_tag: "vuz",
+        provenance: { source_title: "tech_english.db v4.0 + MDN HTTP Idempotent", source_url: "https://developer.mozilla.org/en-US/docs/Glossary/Idempotent", license: "CC-BY-SA-2.5", derived_content_license: "CC-BY-SA-2.5 (ShareAlike)", language: "ru/en/tg", verification_status: "verified" },
+        hook: { type: "broken_prod", prompt: "При обрыве 4G мобильный клиент повторил POST /v1/payments, и у пользователя списались деньги дважды." },
+        rules: [{
+          skill_id: "te.backend.idempotency",
+          base_difficulty_d0: 5.2,
+          prerequisites: ["te.http.methods"],
+          confusion_pairs: [{ with: "immutability", diff: "immutability — про данные в памяти; idempotency — про безопасный повтор операции." }],
+          offline_mentor_fallback: "Представь кнопку лифта: нажми её 1 раз или 5 раз — лифт приедет один раз. Это и есть идемпотентность.",
+          tasks: {
+            A_base_S1: "Что гарантирует заголовок Idempotency-Key в платёжном API?",
+            B_soft_S2: { weight: 0.5, text: "We enforce ______ so 4G retries never double-charge." },
+            C_deep_S3: { weight: 1.0, text: "Напиши короткий комментарий для Code Review (EN), как защитить POST от дублей." }
+          },
+          validator: "text_rubric"
+        }]
+      },
+      py: {
+        cartridge_id: "1_python_ch01",
+        audience_tag: "vuz",
+        provenance: { source_title: "OpenStax Intro to Python Programming", source_url: "https://openstax.org/details/books/introduction-python-programming", license: "CC-BY-4.0", language: "ru/en", verification_status: "verified" },
+        hook: { type: "broken_prod", prompt: "Сервис парсинга логов обрезает последний символ ID транзакции из-за ошибки в срезе. Найди причину за 10 минут." },
+        rules: [{
+          rule_id: "py_slice_01",
+          statement: "Срез a[start:stop] включает start и НЕ включает stop.",
+          prerequisites: ["py_index_zero"],
+          offline_mentor_fallback: "Представь линейку: отрезок от 1 см до 4 см имеет длину 4 − 1 = 3 см (индексы 1, 2, 3).",
+          tasks: {
+            A_base: "Дан список a = [10, 20, 30, 40, 50]. Что вернёт a[1:4]?",
+            B_soft_isomorph: { weight: 0.5, text: "Вытащи индексы 1..3 из строки log = 'ERR_404_OK'." },
+            C_deep_isomorph: { weight: 1.0, text: "Код data[2:4] должен вернуть 3 элемента, но возвращает 2. Исправь срез." },
+            parametric_template: { dsl: "slice_range", arr_len: [6, 10], start: [0, 4], count: [2, 4] }
+          },
+          validator: "code_sandbox_pyodide"
+        }]
+      },
+      mmt: {
+        cartridge_id: "mmt_math_ch01",
+        audience_tag: "9-11 / 5-8",
+        provenance: { source_title: "OpenStax Algebra & Trigonometry + Силлабус ММТ", source_url: "https://openstax.org/details/books/algebra-and-trigonometry-2e", license: "CC-BY-4.0", language: "ru/tg", verification_status: "verified" },
+        hook: {
+          segment_5_8: "Скидка 20%, потом наценка 20% — почему цена стала меньше? Почини кассу.",
+          segment_9_11: "На этом типе логарифмов валится 64% абитуриентов ММТ из-за скрытой ОДЗ. Разберём за 12 мин."
+        },
+        rules: [{
+          rule_id: "mmt_log_odz_01",
+          statement: "Для log_a(b) обязательны условия: b > 0, a > 0, a ≠ 1.",
+          latex_svg_asset: "assets/svg/log_odz_01.svg",
+          prerequisites: ["alg_inequalities_linear"],
+          offline_mentor_fallback: "Основание логарифма не может быть 1 (1 в любой степени = 1), а под знаком логарифма всегда строго плюс.",
+          tasks: {
+            A_base: "Найдите ОДЗ выражения log_2(x - 3).",
+            B_soft_isomorph: { weight: 0.5, text: "При каких x имеет смысл log_5(2x + 4)?" },
+            C_deep_isomorph: { weight: 1.0, text: "Решите log_{x-1}(x + 5) = 2 с учётом всех ограничений ОДЗ." }
+          },
+          validator: "latex_formula_parser"
+        }]
+      }
+    };
+
+    function highlightJson(obj) {
+      return JSON.stringify(obj, null, 2)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+          if (/^"/.test(m)) return /:$/.test(m) ? `<span class="json-key">${m}</span>` : `<span class="json-str">${m}</span>`;
+          if (/true|false/.test(m)) return `<span class="json-bool">${m}</span>`;
+          return `<span class="json-num">${m}</span>`;
+        });
+    }
+
+    let curPipeIdx = 0;
+    function renderPipeline() {
+      const bar = document.getElementById('pipelineStepsBar');
+      bar.innerHTML = PIPE_STEPS.map((s, i) => `
+        <button data-pi="${i}" class="p-3 rounded-xl text-left border transition ${i === curPipeIdx ? 'bg-sky-500/15 border-sky-500/60' : 'bg-slate-100/70 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 hover:border-slate-400'}">
+          <div class="flex justify-between font-mono text-[10px]"><span class="${i === curPipeIdx ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'} font-bold">ШАГ ${s.num}</span><span class="text-slate-500">${s.tag}</span></div>
+          <div class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1">${s.name}</div>
+        </button>`).join('');
+      bar.querySelectorAll('[data-pi]').forEach(b => b.onclick = () => { curPipeIdx = +b.dataset.pi; renderPipeline(); });
+      const s = PIPE_STEPS[curPipeIdx];
+      document.getElementById('pipelineStepDetail').innerHTML = `
+        <span class="inline-block px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 font-mono text-[11px] font-bold">ШАГ ${s.num} · ${s.tag}</span>
+        <h3 class="text-base font-bold text-slate-900 dark:text-slate-100">${s.name}</h3>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${s.desc}</p>
+        <div class="p-3 rounded-lg bp-inner font-mono text-[11px] text-emerald-700 dark:text-emerald-300">${s.io}</div>
+        <ul class="list-disc pl-4 space-y-1.5 text-xs text-slate-700 dark:text-slate-300">${s.bullets.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    }
+    renderPipeline();
+
+    let curJsonKey = 'te';
+    function renderChapterJson(key) {
+      curJsonKey = key;
+      document.querySelectorAll('.json-ex-btn').forEach(b => {
+        const act = b.dataset.json === key;
+        b.className = act ? 'json-ex-btn px-2.5 py-1 rounded border bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/50 font-semibold' : 'json-ex-btn px-2.5 py-1 rounded border bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700';
+      });
+      document.getElementById('jsonViewer').innerHTML = highlightJson(CARTRIDGES[key]);
+    }
+    document.querySelectorAll('.json-ex-btn').forEach(b => b.onclick = () => renderChapterJson(b.dataset.json));
+    document.getElementById('btnCopyChapterJson').onclick = () => copyText(JSON.stringify(CARTRIDGES[curJsonKey], null, 2), 'JSON-картридж скопирован');
+    renderChapterJson('te');
+
+    // =========================================================================
+    // 3. ВКЛАДКА 3: 3 АУДИТОРИИ (+ ДЕТСКИЙ КОНТУР <16)
+    // =========================================================================
+    const AUD_DB = {
+      a58: {
+        badge: '5–8 КЛАСС · БАЗА · ДЕТСКИЙ КОНТУР <16',
+        enemy: 'Потеря фокуса через 3–5 минут',
+        metaphor: 'Приключение и исследование (карта миров, сюжет)',
+        session: 'Mobile: 4–6 мин · Desktop/Web: 5–7 мин (микро-квесты)',
+        drivers: 'Персонаж-напарник, комбо, визуальные головоломки, отчёт для родителей',
+        forbidden: 'Сплошной текст, жёсткие штрафы. Юридически (<16, Play Families / Apple Kids): БЕЗ открытых чатов, сбора контактов, публичных рейтингов и стороннего OAuth.',
+        hookTitle: 'Подвод: «Сюжетная поломка»',
+        hookText: '«Скидка 20%, потом наценка 20% — почему цена стала меньше? Разберись, чтобы починить кассу».'
+      },
+      a911: {
+        badge: '9–11 КЛАСС · АБИТУРИЕНТЫ (ММТ И ОЛИМПИАДЫ)',
+        enemy: 'Стресс, выгорание, страх провала экзамена',
+        metaphor: 'Киберспорт и рейтинг (прокачка к целевому баллу)',
+        session: 'Mobile: 5–7 мин · Desktop/Web: 10–15 мин (спринты на время)',
+        drivers: 'Пробные экзамены ММТ с таймером (ошибки → SkillGraph), прогноз балла, разбор ловушек экзаменаторов',
+        forbidden: 'Мультяшность, «детские» похвалы, задания не в формате экзамена',
+        hookTitle: 'Подвод: «Цена ошибки на экзамене»',
+        hookText: '«На этом типе логарифмов валится 64% абитуриентов из-за скрытой ОДЗ. Разберём за 12 минут за +2 балла».'
+      },
+      avuz: {
+        badge: '1–4 КУРС · ВУЗ / ПРОГРАММИСТЫ',
+        enemy: 'Вопрос «зачем сухая теория?» и дефицит времени',
+        metaphor: 'Симулятор специалиста (реальные кейсы, баги, PR)',
+        session: 'Mobile: 4–7 мин (1 атом) · Desktop/Web: 15–25 мин (модуль)',
+        drivers: 'Skill Tree (RPG), «спаси прод / найди баг за 10 мин», разбор логов и Code Review',
+        forbidden: 'Бессмысленные бейджики, оторванные от практики тесты с 4 вариантами',
+        hookTitle: 'Подвод: «Сломанный прод»',
+        hookText: '«При обрыве 4G клиент повторил POST /v1/payments — деньги списались дважды. Найди причину за 10 мин».'
+      }
+    };
+
+    function renderAud(key) {
+      const a = AUD_DB[key];
+      document.querySelectorAll('.aud-btn').forEach(b => {
+        const act = b.dataset.aud === key;
+        b.className = act ? 'aud-btn px-3 py-1.5 rounded-lg border bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/50 font-semibold' : 'aud-btn px-3 py-1.5 rounded-lg border bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700';
+      });
+      document.getElementById('audDetailCard').innerHTML = `
+        <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono text-[10px] text-rose-600 dark:text-rose-400 uppercase font-bold">Главный враг</div><div class="mt-1">${a.enemy}</div></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono text-[10px] text-sky-600 dark:text-sky-400 uppercase font-bold">Длина сессии</div><div class="font-mono mt-1">${a.session}</div></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono text-[10px] text-violet-600 dark:text-violet-400 uppercase font-bold">Игровая метафора</div><div class="mt-1">${a.metaphor}</div></div>
+          <div class="p-3 rounded-lg bp-inner"><div class="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 uppercase font-bold">Драйверы удержания</div><div class="mt-1">${a.drivers}</div></div>
+          <div class="sm:col-span-2 p-3 rounded-lg bg-rose-500/5 border border-rose-500/25"><div class="font-mono text-[10px] text-rose-600 dark:text-rose-400 uppercase font-bold">Запреты и юридика</div><div class="mt-1 text-rose-700 dark:text-rose-200/90">${a.forbidden}</div></div>
+        </div>
+        <div class="lg:col-span-5 p-4 rounded-xl bp-inner border-amber-500/40 flex flex-col justify-center space-y-2">
+          <span class="text-[10px] font-mono text-amber-600 dark:text-amber-400 font-bold uppercase">${a.badge}</span>
+          <div class="text-sm font-bold text-slate-900 dark:text-slate-100">${a.hookTitle}</div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed italic">${a.hookText}</p>
+        </div>`;
+    }
+    document.querySelectorAll('.aud-btn').forEach(b => b.onclick = () => renderAud(b.dataset.aud));
+    renderAud('a58');
+
+    // =========================================================================
+    // 4. ВКЛАДКА 4: ФОРМУЛА 80% + PARKED (ФИКС 5 АТОМОВ) + FSRS-5
+    // =========================================================================
+    const s1R = document.getElementById('s1Range'), s2R = document.getElementById('s2Range'), s3R = document.getElementById('s3Range');
+    function update80() {
+      const s1 = +s1R.value, s2 = +s2R.value, s3 = +s3R.value;
+      document.getElementById('s1Val').textContent = s1 + '%';
+      document.getElementById('s2Val').textContent = s2 + '%';
+      document.getElementById('s3Val').textContent = s3 + '%';
+      const m = 0.2 * s1 + 0.4 * s2 + 0.4 * s3;
+      const g1 = m >= 80, g2 = s3 >= 60, ok = g1 && g2;
+
+      const mEl = document.getElementById('mTotal');
+      mEl.textContent = m.toFixed(1) + '%';
+      mEl.className = `text-xl font-mono font-bold mt-1 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+      document.getElementById('gate1Box').className = `p-3 rounded-lg border ${g1 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'}`;
+      document.getElementById('gate1Status').textContent = g1 ? 'ПРОЙДЕН' : 'НЕ ПРОЙДЕН';
+      document.getElementById('gate2Box').className = `p-3 rounded-lg border ${g2 ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'}`;
+      document.getElementById('gate2Status').textContent = g2 ? 'ПРОЙДЕН' : 'БЛОК';
+
+      const v = document.getElementById('finalVerdict');
+      if (ok) { v.className = 'p-3 rounded-lg text-xs font-medium border bg-emerald-500/10 border-emerald-500/35 text-emerald-800 dark:text-emerald-200'; v.textContent = '✓ МОДУЛЬ ЗАКРЫТ: оба гейта пройдены. Атомы переходят в планировщик FSRS-5.'; }
+      else if (!g2) { v.className = 'p-3 rounded-lg text-xs font-medium border bg-rose-500/10 border-rose-500/40 text-rose-800 dark:text-rose-200'; v.textContent = '⛔ БЛОКИРОВКА (HARD GATE S₃ < 60%): самостоятельный перенос не освоен — доработка Уровня 3.'; }
+      else { v.className = 'p-3 rounded-lg text-xs font-medium border bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-200'; v.textContent = '⚠ ДОПУСК ЗАКРЫТ (M < 80%): возврат в Mastery Loop на дожим слабых правил.'; }
+    }
+    [s1R, s2R, s3R].forEach(r => r.addEventListener('input', update80));
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.preset === 'guess') { s1R.value = 100; s2R.value = 95; s3R.value = 55; }
+        if (b.dataset.preset === 'honest') { s1R.value = 90; s2R.value = 85; s3R.value = 75; }
+        if (b.dataset.preset === 'border') { s1R.value = 80; s2R.value = 80; s3R.value = 80; }
+        update80();
+      };
+    });
+    update80();
+
+    // PARKED Simulator
+    let parkStates = ['done', 'done', 'done', 'done', 'parked'];
+    const parkCountRange = document.getElementById('parkCountRange');
+    function syncParkCount() {
+      const n = +parkCountRange.value;
+      document.getElementById('parkCountVal').textContent = n;
+      while (parkStates.length < n) parkStates.push('done');
+      if (parkStates.length > n) parkStates = parkStates.slice(0, n);
+      renderParkRules();
+    }
+    function renderParkRules() {
+      const grid = document.getElementById('parkRulesGrid');
+      const labels = { done: ['Освоено ✓', 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'], work: ['В работе …', 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'], parked: ['PARKED ⏸', 'bg-rose-500/15 border-rose-500/40 text-rose-700 dark:text-rose-300'] };
+      const order = ['done', 'work', 'parked'];
+      grid.innerHTML = parkStates.map((st, idx) => `
+        <button data-pk="${idx}" class="p-2 rounded-lg border text-left font-mono text-xs flex items-center justify-between transition ${labels[st][1]}">
+          <span>Атом #${idx + 1}</span><span class="font-bold text-[11px]">${labels[st][0]}</span>
+        </button>`).join('');
+      grid.querySelectorAll('[data-pk]').forEach(btn => {
+        btn.onclick = () => { const i = +btn.dataset.pk; parkStates[i] = order[(order.indexOf(parkStates[i]) + 1) % order.length]; renderParkRules(); };
+      });
+      const tot = parkStates.length, parked = parkStates.filter(s => s === 'parked').length;
+      const ratio = (parked / tot) * 100, scored = tot - parked;
+      document.getElementById('pRatio').textContent = ratio.toFixed(1) + '%';
+      document.getElementById('pMaxScore').textContent = `${scored} / ${tot}`;
+      const v = document.getElementById('parkedVerdict');
+      if (ratio <= 20) {
+        v.className = 'p-3 rounded-lg text-xs border leading-relaxed bg-emerald-500/10 border-emerald-500/35 text-emerald-800 dark:text-emerald-200';
+        v.textContent = `✓ ДОПУСТИМО (PARKED ≤ 20%): ${parked} из ${tot}. M считается по ${scored} непаркованным атомам (≥80% и S₃ ≥ 60% — как обычно), PARKED-атом уходит в очередь долгов. Модуль закрывается без rage-quit.`;
+      } else {
+        v.className = 'p-3 rounded-lg text-xs border leading-relaxed bg-rose-500/10 border-rose-500/40 text-rose-800 dark:text-rose-200';
+        v.textContent = `⛔ ЖЁСТКИЙ СТОП (PARKED > 20%): ${parked} из ${tot} (${ratio.toFixed(1)}%). Слишком большая часть модуля не освоена — пауза до завтра. При 4 атомах 1 PARKED даёт ложный стоп — поэтому стандарт v5 = 5 атомов!`;
+      }
+    }
+    parkCountRange.addEventListener('input', syncParkCount);
+    document.getElementById('btnBug4').onclick = () => { parkCountRange.value = 4; parkStates = ['done', 'done', 'done', 'parked']; syncParkCount(); };
+    document.getElementById('btnFix5').onclick = () => { parkCountRange.value = 5; parkStates = ['done', 'done', 'done', 'done', 'parked']; syncParkCount(); };
+    renderParkRules();
+
+    // FSRS-5 Calculator & SVG Graph
+    const fSR = document.getElementById('fSRange'), fDR = document.getElementById('fDRange'), fTR = document.getElementById('fTRange'), fOR = document.getElementById('fOverRange');
+    // FSRS-5: кривая забывания и обновление D/S (веса по умолчанию из open-spaced-repetition)
+    const FSRS_W = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+    const FSRS_DECAY = -0.5, FSRS_FACTOR = 19 / 81;
+    const fsrsR = (t, S) => Math.pow(1 + FSRS_FACTOR * t / S, FSRS_DECAY);
+    const fsrsInterval = (S, r) => (S / FSRS_FACTOR) * (Math.pow(r, 1 / FSRS_DECAY) - 1);
+    const fsrsD0 = g => FSRS_W[4] - Math.exp(FSRS_W[5] * (g - 1)) + 1;
+    function fsrsNextD(D, g) {
+      const d2 = D + (-FSRS_W[6] * (g - 3)) * (10 - D) / 9;            // линейное затухание
+      const d3 = FSRS_W[7] * fsrsD0(4) + (1 - FSRS_W[7]) * d2;         // mean reversion
+      return Math.min(10, Math.max(1, d3));
+    }
+    function fsrsNextS(S, D, R, g) {
+      const W = FSRS_W;
+      if (g === 1) {
+        const sf = W[11] * Math.pow(D, -W[12]) * (Math.pow(S + 1, W[13]) - 1) * Math.exp(W[14] * (1 - R));
+        return Math.min(S, sf);
+      }
+      const hard = g === 2 ? W[15] : 1, easy = g === 4 ? W[16] : 1;
+      return S * (Math.exp(W[8]) * (11 - D) * Math.pow(S, -W[9]) * (Math.exp(W[10] * (1 - R)) - 1) * hard * easy + 1);
+    }
+    function updateFsrs() {
+      const S = +fSR.value, D = +fDR.value, t = +fTR.value, over = +fOR.value;
+      document.getElementById('fSVal').textContent = S + ' дн';
+      document.getElementById('fDVal').textContent = D.toFixed(1);
+      document.getElementById('fTVal').textContent = t + ' дн';
+      document.getElementById('fOverVal').textContent = over;
+
+      const R = fsrsR(t, S);
+      const badge = document.getElementById('fsrsPriorityBadge');
+      if (R < 0.85) {
+        badge.className = 'px-2.5 py-1 rounded text-xs font-mono font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/40';
+        badge.textContent = `R(${t}д) = ${(R * 100).toFixed(1)}% < 85% → В ОЧЕРЕДЬ!`;
+      } else {
+        badge.className = 'px-2.5 py-1 rounded text-xs font-mono font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40';
+        badge.textContent = `R(${t}д) = ${(R * 100).toFixed(1)}% ≥ 85% · В памяти`;
+      }
+
+      // SVG Curve
+      let pts = [];
+      for (let i = 0; i <= 60; i++) {
+        const ri = fsrsR(i, S);
+        const x = 42 + (i / 60) * 555;
+        const y = 160 - ri * 135;
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      const y85 = 160 - 0.85 * 135;
+      const cx = 42 + (t / 60) * 555, cy = 160 - R * 135;
+      document.getElementById('fsrsSvg').innerHTML = `
+        <line x1="42" y1="20" x2="42" y2="160" stroke="#64748B" stroke-width="1"/>
+        <line x1="42" y1="160" x2="597" y2="160" stroke="#64748B" stroke-width="1"/>
+        <line x1="42" y1="${y85}" x2="597" y2="${y85}" stroke="#F59E0B" stroke-dasharray="5 4" stroke-width="1.4"/>
+        <text x="515" y="${y85 - 5}" font-size="10" fill="#F59E0B" font-family="ui-monospace,monospace" font-weight="700">Порог 0.85</text>
+        <polyline fill="none" stroke="#38BDF8" stroke-width="2.6" points="${pts.join(' ')}"/>
+        <circle cx="${cx}" cy="${cy}" r="5.5" fill="${R < 0.85 ? '#F43F5E' : '#10B981'}"/>
+        <text x="8" y="26" font-size="10" fill="#64748B" font-family="ui-monospace,monospace">100%</text>
+        <text x="16" y="163" font-size="10" fill="#64748B" font-family="ui-monospace,monospace">0%</text>
+        <text x="42" y="178" font-size="10" fill="#64748B" font-family="ui-monospace,monospace">0 дн</text>
+        <text x="562" y="178" font-size="10" fill="#64748B" font-family="ui-monospace,monospace">60 дн</text>
+      `;
+
+      // Forecast table for Again / Hard / Good / Easy
+      const rows = [1, 2, 3, 4].map(g => ({
+        name: ['Again (провал)', 'Hard (трудно)', 'Good (хорошо)', 'Easy (легко)'][g - 1],
+        s: fsrsNextS(S, D, R, g), d: fsrsNextD(D, g),
+        cls: ['text-rose-500', 'text-amber-500', 'text-sky-500', 'text-emerald-500'][g - 1]
+      }));
+      document.getElementById('fsrsForecastBody').innerHTML = rows.map(r => {
+        const nextDays = Math.max(1, Math.round(fsrsInterval(r.s, 0.85)));
+        return `<tr><td class="py-1.5 font-bold ${r.cls}">${r.name}</td><td class="py-1.5">${r.s.toFixed(1)} дн</td><td class="py-1.5">${r.d.toFixed(1)}</td><td class="py-1.5">+${nextDays} дн</td></tr>`;
+      }).join('');
+
+      document.getElementById('fsrsAntiAvalanche').innerHTML = over > 7
+        ? `<strong>🛡 Анти-лавина активна:</strong> накопилось <strong>${over}</strong> просроченных навыков, но в сегодняшнюю сессию FSRS-5 выдаст только <strong>Топ 5–7 самых критичных</strong> (с минимальным R(t)), чтобы ученик не бросил приложение.`
+        : `<strong>✓ Нормальный ритм:</strong> просрочено ${over} навыков — все помещаются в стандартную сессию (70/30).`;
+    }
+    [fSR, fDR, fTR, fOR].forEach(r => r.addEventListener('input', updateFsrs));
+    updateFsrs();
+
+    // =========================================================================
+    // 5. ВКЛАДКА 5: СИМУЛЯТОР A→B→C, CONFUSION TRACKER И CIRCUIT BREAKER
+    // =========================================================================
+    const SIM_DATA = {
+      te: {
+        A: 'Задача A (Базовая): Что гарантирует заголовок Idempotency-Key в POST /v1/payments?',
+        remed: 'Confusion Tracker зафиксировал пару [idempotency ↔ immutability]. Заметка ментора: immutability — про неизменяемость данных в памяти; idempotency — про безопасный повтор сетевого запроса.',
+        B: 'Задача B (Мягкий изоморф · вес 0.5): Заполни пропуск (Cloze): «We enforce ______ so 4G retries never double-charge».',
+        C: 'Задача C (Глубокий · вес 1.0): Напиши короткий ответ на Code Review (EN), как защитить POST-эндпоинт от дублей.',
+        r1: 'Рельсы 2.1: «GET/PUT идемпотентны из коробки, а для POST передаём [ Idempotency-Key ]».',
+        r2: 'Рельсы 2.2: «При повторе сервер сверяет [ ключ ] и возвращает [ сохранённый ответ ]».',
+        prereq: 'Пререквизит (te.http.methods): Чем отличается POST от PUT с точки зрения повторной отправки?',
+        mentorOn: 'AI-Ментор (онлайн, после 3-й ош.): «Вижу, ты 3 раза спутал неизменяемость данных и повтор запроса. Думай о кнопке лифта: жмёшь 5 раз — лифт приезжает 1 раз».',
+        mentorOff: 'Офлайн-фолбэк из картриджа (без сети/API): «Кнопка лифта: нажми 1 раз или 5 раз — результат одинаковый. Это и есть idempotency».'
+      },
+      py: {
+        A: 'Задача A (Базовая): Дан список a = [10, 20, 30, 40, 50]. Что вернёт a[1:4]?',
+        remed: 'Confusion Tracker зафиксировал [off-by-one stop]. Заметка: срез a[start:stop] включает start и НЕ включает stop → [20, 30, 40].',
+        B: 'Задача B (Мягкий · вес 0.5): Вытащи индексы 1..3 из строки log = "ERR_404_OK".',
+        C: 'Задача C (Глубокий · вес 1.0): Код data[2:4] должен вернуть 3 элемента, но возвращает 2. Исправь срез.',
+        r1: 'Рельсы 2.1: start=1 (берём), stop=4 (не берём) → последний индекс = [ 3 ].',
+        r2: 'Рельсы 2.2: Для 3 элементов начиная с 2 → data[ __ : __ ].',
+        prereq: 'Пререквизит (py_index_zero): Какой индекс у первого элемента списка в Python?',
+        mentorOn: 'AI-Ментор (онлайн, после 3-й ош.): «Ты системно включаешь правую границу. Представь линейку: отрезок от 1 до 4 см имеет длину 4 − 1 = 3 см».',
+        mentorOff: 'Офлайн-фолбэк из картриджа: «Количество элементов в срезе всегда равно stop − start. Для [1:4] это ровно 3 элемента».'
+      },
+      math: {
+        A: 'Задача A (Базовая): Найдите ОДЗ выражения log_2(x - 3).',
+        remed: 'Confusion Tracker зафиксировал [строгое > 0 vs ≥ 0]. Заметка: под логарифмом всегда строго > 0 (x > 3).',
+        B: 'Задача B (Мягкий · вес 0.5): При каких x имеет смысл log_5(2x + 4)?',
+        C: 'Задача C (Глубокий · вес 1.0): Решите log_{x-1}(x + 5) = 2 с учётом всех условий ОДЗ.',
+        r1: 'Рельсы 2.1: Для основания x - 1 нужны два условия: x - 1 > 0 и x - 1 ≠ [ 1 ].',
+        r2: 'Рельсы 2.2: Запишите полную систему ОДЗ для log_{x-1}(x + 5).',
+        prereq: 'Пререквизит (alg_inequalities_linear): Решите линейное неравенство 2x + 4 > 0.',
+        mentorOn: 'AI-Ментор (онлайн, после 3-й ош.): «Ты забываешь условие a ≠ 1 в основании. Проверяй 3 пункта: аргумент > 0, основание > 0, основание ≠ 1».',
+        mentorOff: 'Офлайн-фолбэк из картриджа: «1 в любой степени равно 1, поэтому основание логарифма никогда не равно 1».'
+      }
+    };
+
+    let simSubj = 'te', simOnline = true, simState = 'A', simErr = 0, simW = 0.0, simCbDone = false;
+    function logSim(msg, tone = 'slate') {
+      const map = { slate: 'border-slate-400', sky: 'border-sky-500 text-sky-700 dark:text-sky-300', emerald: 'border-emerald-500 text-emerald-700 dark:text-emerald-300', amber: 'border-amber-500 text-amber-700 dark:text-amber-300', rose: 'border-rose-500 text-rose-700 dark:text-rose-300' };
+      const el = document.createElement('div');
+      el.className = `p-2 rounded bp-inner border-l-2 ${map[tone]}`;
+      el.innerHTML = `<span class="opacity-50">[${new Date().toLocaleTimeString('ru-RU', { hour12: false })}]</span> ${msg}`;
+      document.getElementById('simLog').prepend(el);
+    }
+
+    function renderSim() {
+      const d = SIM_DATA[simSubj];
+      document.querySelectorAll('.st-node').forEach(n => {
+        const act = n.dataset.st === simState, cb = n.dataset.st.startsWith('CB_');
+        n.className = `st-node flex-1 p-2 rounded-lg border text-center transition ${act ? (cb ? 'bg-rose-500/20 border-rose-500 text-rose-700 dark:text-rose-200 font-bold' : 'bg-sky-500/20 border-sky-500 text-sky-700 dark:text-sky-200 font-bold') : 'bg-slate-100/70 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'}`;
+      });
+      document.getElementById('simStateBadge').textContent = `STATE: ${simState}`;
+      document.getElementById('simMeta').textContent = `Ошибок: ${simErr}/3 · Вес: ${simW.toFixed(1)} · ${simOnline ? 'Онлайн' : 'Офлайн'}`;
+
+      document.getElementById('btnSimBuffer').classList.toggle('hidden', simState !== 'BUFFER');
+      document.getElementById('btnSimCorrect').classList.toggle('hidden', simState === 'BUFFER' || simState === 'MASTERED' || simState === 'CB_PARKED');
+      document.getElementById('btnSimWrong').classList.toggle('hidden', ['REMED', 'BUFFER', 'MASTERED', 'CB_PARKED', 'CB_TILT'].includes(simState));
+
+      const views = {
+        A: ['Старт: Задача A (Базовая · вес 1.0)', d.A],
+        REMED: ['Разбор + Confusion Tracker', d.remed + ' Нажмите «Ответить верно» для перехода к Задаче B.'],
+        B: ['Задача B (Мягкий изоморф · вес 0.5)', d.B + ' (Снимает ступор, но ещё НЕ закрывает правило!)'],
+        BUFFER: ['Буфер (2–3 другие задачи)', 'Переключаем оперативную память перед финальной проверкой C.'],
+        C: ['Задача C (Глубокий изоморф · вес 1.0)', d.C],
+        MASTERED: ['✓ MASTERED → Очередь FSRS-5', 'Правило честно освоено (вес 1.0) и добавлено в FSRS-5 (адаптивный интервал по R < 0.85).'],
+        CB_TILT: ['⚡ Ступень 1: Фильтр тильта (<2–4с)', 'Контент не тратится — мягкая пауза 10 сек и перевод в пошаговый режим.'],
+        CB_RAILS1: ['⚡ Ступень 2.1: «Рельсы» (Faded Worked Example)', d.r1],
+        CB_RAILS2: ['⚡ Ступень 2.2: «Рельсы» (два последних шага)', d.r2],
+        CB_PREREQ: ['⚡ Ступень 3: Проверка пререквизита', d.prereq],
+        CB_MENTOR: [simOnline ? '⚡ Ступень 4: Точечный AI-Ментор (Онлайн)' : '⚡ Ступень 4: Офлайн-фолбэк из картриджа', simOnline ? d.mentorOn : d.mentorOff],
+        CB_PARKED: ['⚡ Ступень 5: Парковка PARKED (0 б.)', 'Блокировка снята (допустимо ≤20% = 1 из 5 атомов; иначе Жёсткий стоп до завтра).']
+      };
+      document.getElementById('simTitle').textContent = views[simState][0];
+      document.getElementById('simBody').textContent = views[simState][1];
+    }
+
+    function resetSim() {
+      simState = 'A'; simErr = 0; simW = 0.0; simCbDone = false;
+      document.getElementById('simLog').innerHTML = '';
+      logSim('Симуляция запущена на Задаче A.', 'sky');
+      renderSim();
+    }
+
+    document.getElementById('btnSimCorrect').onclick = () => {
+      if (simState === 'A') { simW = 1.0; simState = 'MASTERED'; logSim('A верна → MASTERED + FSRS-5.', 'emerald'); }
+      else if (simState === 'REMED') { simState = 'B'; logSim('Разбор прочитан → Задача B (0.5).', 'sky'); }
+      else if (simState === 'B') { simW = 0.5; simState = 'BUFFER'; logSim('B верна (0.5) → Буфер 2–3 задачи.', 'amber'); }
+      else if (simState === 'C') { simW = 1.0; simState = 'MASTERED'; logSim('C верна (1.0) → MASTERED + FSRS-5.', 'emerald'); }
+      else if (simState === 'CB_TILT') { simState = 'CB_RAILS1'; logSim('Пауза тильта → Рельсы 2.1.', 'sky'); }
+      else if (simState === 'CB_RAILS1') { simState = 'CB_RAILS2'; logSim('Рельсы 2.1 пройдены → Рельсы 2.2.', 'emerald'); }
+      else if (simState === 'CB_RAILS2') { simState = 'C'; simCbDone = true; logSim('Рельсы 2.2 пройдены → возврат к C.', 'emerald'); }
+      else if (simState === 'CB_PREREQ') { simState = 'CB_MENTOR'; logSim('Пререквизит проверен → Ступень 4.', 'sky'); }
+      else if (simState === 'CB_MENTOR') { simState = 'C'; simCbDone = true; logSim('Объяснение понято → возврат к C.', 'emerald'); }
+      renderSim();
+    };
+    document.getElementById('btnSimBuffer').onclick = () => { simState = 'C'; logSim('Буфер пройден → открыта Задача C (1.0).', 'sky'); renderSim(); };
+    document.getElementById('btnSimWrong').onclick = () => {
+      if (['REMED', 'BUFFER', 'MASTERED', 'CB_PARKED', 'CB_TILT'].includes(simState)) return;
+      simErr = Math.min(3, simErr + 1);
+      if (simState === 'A') { simState = 'REMED'; logSim('Ошибка A → Confusion Tracker + разбор.', 'amber'); }
+      else if (simState === 'B') { simState = simErr >= 3 ? 'CB_RAILS1' : 'BUFFER'; logSim(simErr >= 3 ? 'Ошибка B (3-я) → Circuit Breaker.' : 'Ошибка B → Буфер 2–3 задачи → C.', 'amber'); }
+      else if (simState === 'C' && simCbDone) { simState = 'CB_PARKED'; logSim('Повторный провал C после Circuit Breaker → Ступень 5: PARKED.', 'rose'); }
+      else if (simState === 'C') { simState = 'CB_RAILS1'; logSim('Провал A+B+C → Circuit Breaker (Рельсы).', 'rose'); }
+      else if (simState === 'CB_RAILS1' || simState === 'CB_RAILS2') { simState = 'CB_PREREQ'; logSim('Затык на Рельсах → Пререквизит.', 'rose'); }
+      else if (simState === 'CB_PREREQ') { simState = 'CB_MENTOR'; logSim(`Ступень 4: ${simOnline ? 'AI-Ментор' : 'Офлайн-фолбэк'}.`, 'rose'); }
+      else if (simState === 'CB_MENTOR') { simState = 'CB_PARKED'; logSim('Ступень 5: PARKED (0 баллов).', 'rose'); }
+      renderSim();
+    };
+    document.getElementById('btnSimTilt').onclick = () => { simErr = Math.min(3, simErr + 1); simState = 'CB_TILT'; logSim('Быстрый клик (<2с) → Фильтр тильта (10с).', 'rose'); renderSim(); };
+    document.getElementById('btnSimReset').onclick = resetSim;
+
+    document.getElementById('simNetToggle').onclick = (e) => {
+      simOnline = !simOnline;
+      e.target.textContent = simOnline ? '● Онлайн (AI-Ментор)' : '✈ Офлайн (Фолбэк картриджа)';
+      e.target.className = simOnline
+        ? 'px-2.5 py-1.5 rounded-lg border bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/40 font-semibold'
+        : 'px-2.5 py-1.5 rounded-lg border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-semibold';
+      renderSim();
+    };
+
+    document.querySelectorAll('.sc-btn').forEach(b => {
+      b.onclick = () => {
+        resetSim();
+        const sc = b.dataset.scenario;
+        if (sc === 'ideal') document.getElementById('btnSimCorrect').click();
+        if (sc === 'err_bc') { document.getElementById('btnSimWrong').click(); document.getElementById('btnSimCorrect').click(); document.getElementById('btnSimCorrect').click(); document.getElementById('btnSimBuffer').click(); document.getElementById('btnSimCorrect').click(); }
+        if (sc === 'tilt') document.getElementById('btnSimTilt').click();
+        if (sc === 'full_cb') { const W = () => document.getElementById('btnSimWrong').click(); W(); document.getElementById('btnSimCorrect').click(); W(); document.getElementById('btnSimBuffer').click(); for (let i = 0; i < 4; i++) W(); }
+      };
+    });
+
+    document.querySelectorAll('.sim-subj-btn').forEach(b => {
+      b.onclick = () => {
+        simSubj = b.dataset.simSubj;
+        document.querySelectorAll('.sim-subj-btn').forEach(x => {
+          const act = x.dataset.simSubj === simSubj;
+          x.className = act ? 'sim-subj-btn px-2.5 py-1.5 rounded-lg border bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/50 font-semibold' : 'sim-subj-btn px-2.5 py-1.5 rounded-lg border bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700';
+        });
+        resetSim();
+      };
+    });
+    document.querySelector('[data-sim-subj="te"]').click();
+
+    // =========================================================================
+    // 6. ВКЛАДКА 6: 6-ЭТАПНЫЙ ROADMAP (0 → 5) + ЭКСПОРТ JSON / SPEC.md
+    // =========================================================================
+    const ROADMAP = [
+      { id: 'r0', stage: 'Этап 0 · Фундамент и защита v4.0 (1 нед.)', plat: 'CLI', dod: 'Тег v4.0.0-frozen + ветка exp/v5-core. Единая схема cartridge_schema.json (6 сущностей + A/B/C + provenance) + Python-валидатор (DAG, лицензии, 5 атомов/модуль). Ветка v4.0 не тронута.' },
+      { id: 'r1', stage: 'Этап 1 · Единое ядро :core-engine (3–4 нед.)', plat: 'KMP JVM+JS', dod: 'Pure Kotlin KMP: SkillGraph, FSRS-5, формула M≥80% + S₃≥60%, Mastery Loop, 5-ступенчатый Circuit Breaker, Confusion Tracker, Event-log синка. Тесты ≥90% + 30-дневная симуляция.' },
+      { id: 'r2', stage: 'Этап 2 · Тест анти-хардкода: TechEnglish + Python (2–3 нед.)', plat: 'Android + Desktop', dod: 'Картридж №1 (TechEnglish) + Картридж №2 (3 главы Python через Strict Grounding + DSL) на Android (.v5demo) + Desktop. Python подключается с 0 правок ядра + «правило 3 дней».' },
+      { id: 'r3', stage: 'Этап 3 · Web-клиент + Event-Sync + Веб/SQL (3–4 нед.)', plat: 'Web', dod: 'Тонкий React/Next.js на KMP-JS ядре + Pyodide в браузере + Event-sync между телефоном, ПК и Web + кейс Веб/SQL/Алгоритмы.' },
+      { id: 'r4', stage: 'Этап 4 · Абитуриенты 9–11: ММТ и Олимпиады (4–6 нед.)', plat: 'iOS + All', dod: '2–3 экзаменационных предмета (силлабус + OpenStax + методист), спринты с таймером, SVG/KaTeX формулы, Judge0 для олимпиадного кода + iOS.' },
+      { id: 'r5', stage: 'Этап 5 · Школа 5–8 классы: Детский контур <16', plat: 'All', dod: 'Базовые предметы 5–8, приключенческая обёртка, жёсткий фильтр <16 (Google Play Families / Apple Kids) и экран отчёта для родителей.' }
+    ];
+
+    let rmDone = {};
+    try { rmDone = JSON.parse(localStorage.getItem('te_v5_roadmap') || '{}'); } catch (e) {}
+
+    function renderRoadmap() {
+      const list = document.getElementById('roadmapList');
+      list.innerHTML = ROADMAP.map(r => {
+        const checked = !!rmDone[r.id];
+        return `
+          <details class="rounded-xl bp-inner p-3.5 group">
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none">
+              <div class="flex items-center gap-3">
+                <input type="checkbox" data-rm="${r.id}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-500 cursor-pointer" />
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-mono font-bold ${checked ? 'line-through text-slate-400' : 'text-slate-900 dark:text-slate-100'}">${r.stage}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">${r.plat}</span>
+                </div>
+              </div>
+              <span class="text-[11px] font-mono text-slate-400 group-open:rotate-180 transition">▾ DoD</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">DoD:</span> ${r.dod}
+            </div>
+          </details>`;
+      }).join('');
+      list.querySelectorAll('input[data-rm]').forEach(cb => {
+        cb.onclick = (e) => e.stopPropagation();
+        cb.onchange = () => {
+          rmDone[cb.dataset.rm] = cb.checked;
+          try { localStorage.setItem('te_v5_roadmap', JSON.stringify(rmDone)); } catch (e) {}
+          renderRoadmap();
+        };
+      });
+      document.getElementById('roadmapProgress').textContent = `Прогресс: ${ROADMAP.filter(r => rmDone[r.id]).length} / ${ROADMAP.length}`;
+    }
+    renderRoadmap();
+
+    function buildFullSpecJson() {
+      return JSON.stringify({
+        project: "TechEnglish v4.0 -> Platform v5 (Strict Grounding >=80% · Mobile + Desktop + Web)",
+        stack: { recommended: "Hybrid Variant A (8.5/10): Pure Kotlin KMP (:core-engine) + Compose Multiplatform (Android/iOS/Desktop) + Thin React/Next.js Web (KMP-JS) + Python FastAPI/PG/Redis/R2" },
+        fixes_applied: [
+          "5 atoms/module standard so 1 PARKED = 20% (fixes <=4 concepts bug)",
+          "Single Pure Kotlin KMP core instead of duplicated Python/Kotlin engines",
+          "Strict copyright split: CC-BY/MIT/tech_english.db full compile; closed books/MMT syllabus-only",
+          "Launch order: TechEnglish+Python -> Web/SQL -> 9-11 MMT/Olympiads -> 5-8 (<16) last",
+          "3-tier Code Sandbox (Pyodide WASM / Mobile Parsons / isolated Judge0-Piston) + declarative JSON-DSL (no eval)",
+          "Device-adaptive sessions: Mobile 4-7 min (1 atom) vs Desktop/Web 15-25 min (module)"
+        ],
+        core_engine: {
+          hierarchy: "Course -> Section (+Boss) -> Module (5 atoms) -> Atom (20% text / 80% interactive)",
+          formula: "M = 0.2*S1 + 0.4*S2 + 0.4*S3 >= 80% AND S3 >= 60% AND PARKED <= 20% (M is computed over non-PARKED atoms only)",
+          fsrs5: "R(t) = (1 + 19/81 * t/S)^-0.5 (FSRS-5, default weights), adaptive intervals, priority R<0.85, anti-avalanche top 5-7 overdue",
+          sync: "Event Sourcing / Append-only Review Log; HLC ordering, deterministic replay by (hlc, device_id, event_id), idempotent by event_id",
+          circuit_breaker: ["1. Tilt (<2-4s, 10s pause)", "2. Rails (Faded Worked Example)", "3. Prerequisite (2 min)", "4. AI Mentor (only after 3rd error + offline fallback)", "5. PARKED (0 pts)"]
+        },
+        roadmap: ROADMAP
+      }, null, 2);
+    }
+
+    function buildSpecMd() {
+      return `# SPEC.md — TechEnglish v4.0 → Платформа v5 (Strict Grounding ≥80% · Mobile + Desktop + Web)
+
+## 1. Архитектура и стек (Гибрид Варианта A · 8.5/10)
+- **Единое ядро:** Pure Kotlin KMP (\`:core-engine\`) → Android/iOS, Desktop JVM, KMP-JS для Web.
+- **Клиенты:** Compose Multiplatform (Mobile + Desktop) + Тонкий React/Next.js (Web: SEO, KaTeX, Pyodide, Monaco).
+- **Бэкенд и пайплайн:** Python (Marker/MinerU → Extractor → Wrapper → Task Factory → Critic/Validator), FastAPI + PostgreSQL + Redis + Cloudflare R2.
+- **Синхронизация:** Event Sourcing / Append-only Review Log (без перезаписи D/S).
+- **Git-изоляция:** \`v4.0.0-frozen\` неприкосновенна; разработка в \`exp/v5-core\` + \`.v5demo\` (TechEnglish Lab).
+
+## 2. Математическое ядро и 6 исправленных багов
+- **Иерархия:** Курс → Раздел (+Босс) → Модуль (**5 атомов**) → Атом (20% текста / 80% действия).
+- **Формула:** \`M = 0.2*S1 + 0.4*S2 + 0.4*S3 >= 80%\`, Hard Gate \`S3 >= 60%\`, \`PARKED <= 20%\` (1 из 5 атомов). M считается только по непаркованным атомам; PARKED-атом уходит в очередь долгов.
+- **Mastery Loop + Confusion Tracker:** A(1.0) → пара путаницы → B(0.5) → Буфер 2–3 задачи → C(1.0) → FSRS-5.
+- **Circuit Breaker:** 1. Тильт (<2–4с) → 2. Рельсы → 3. Пререквизит → 4. AI-ментор (после 3-й ош. + офлайн-фолбэк) → 5. PARKED.
+- **Code Sandbox:** Pyodide WASM (Web/Desktop), Parsons/Cloze (Mobile), Judge0/Piston VPS (C++/Java/Олимпиады). Декларативный JSON-DSL без \`eval()\`.
+
+## 3. Roadmap (Этапы 0 → 5)
+${ROADMAP.map(r => `- **${r.stage}** [${r.plat}]: ${r.dod}`).join('\n')}
+`;
+    }
+
+    const dlJson = () => downloadFile('techenglish_v5_unified_spec.json', buildFullSpecJson(), 'application/json;charset=utf-8');
+    const dlSpec = () => downloadFile('SPEC.md', buildSpecMd(), 'text/markdown;charset=utf-8');
+    document.getElementById('hdrDlJson').onclick = dlJson;
+    document.getElementById('btnDlJson').onclick = dlJson;
+    document.getElementById('hdrDlSpec').onclick = dlSpec;
+    document.getElementById('btnDlSpec').onclick = dlSpec;
+  </script>
+</body>
+</html>

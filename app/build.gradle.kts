@@ -31,6 +31,14 @@ android {
             dimension = "distribution"
             buildConfigField("boolean", "IS_STANDALONE", "true")
         }
+        // TechEnglish v5 demo ("TechEnglish Lab"): installs side by side with v4,
+        // DB bundled like standalone, no self-update. App name: src/v5demo/res.
+        create("v5demo") {
+            dimension = "distribution"
+            applicationIdSuffix = ".v5demo"
+            versionNameSuffix = "-v5demo"
+            buildConfigField("boolean", "IS_STANDALONE", "true")
+        }
     }
 
     sourceSets {
@@ -41,6 +49,9 @@ android {
             assets.srcDir(rootProject.file("content_pack/src/main/assets"))
         }
         getByName("standalone") {
+            assets.srcDir(rootProject.file("content_pack/src/main/assets"))
+        }
+        getByName("v5demo") {
             assets.srcDir(rootProject.file("content_pack/src/main/assets"))
         }
     }

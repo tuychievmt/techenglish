@@ -104,3 +104,21 @@ This document records ambiguities, discrepancies between specification documents
 
 
 
+
+---
+
+# TechEnglish v5 decisions (V5-DEC-NN)
+
+Решения этапов v5 (ветка `exp/v5-core`). Нумерация отдельная от DEC-NN v4.
+
+## V5-DEC-01 (S00): Репозиторий и точка заморозки v4
+- **Решение:** v5 ведётся в существующем репозитории `~/TechEnglish` (единственный найденный git-репозиторий TechEnglish с `settings.gradle.kts`). Тег `v4.0.0-frozen` (аннотированный) стоит на `a2851c1` — HEAD `main` = `origin/main` = тег `v4.0.0`. Работа — в ветке `exp/v5-core`. Тег и ветка в `origin` не отправлялись (push — решение человека).
+- **Почему:** рабочее дерево чистое по отслеживаемым файлам; неотслеживаемые `presentation/` и `presentation_dist/` (35 МБ, материалы презентации) не относятся к коду, их не трогаем и не коммитим.
+
+## V5-DEC-02 (S00): Демо-вариант v5 — product flavor `v5demo`
+- **Решение:** новый flavor `v5demo` в существующем измерении `distribution` (рядом с `pad`, `standalone`): `applicationIdSuffix ".v5demo"` → `com.techenglish.app.v5demo`, `versionNameSuffix "-v5demo"`, имя «TechEnglish Lab» через `app/src/v5demo/res/values{,-tg}/strings.xml`. БД, как у `standalone`, берётся из `content_pack/src/main/assets`. Свой `FlavorUpdateInstaller` без самообновления (OTA v4 имеет другой applicationId).
+- **Почему flavor, а не buildType:** `./gradlew assembleDebug` собирает и v4 (`padDebug`, `standaloneDebug`), и демо (`v5demoDebug`); имена старых вариантов и задач (`assembleStandaloneRelease`, `bundlePadRelease`, `testDebugUnitTest`) не меняются. Второе измерение flavor переименовало бы все старые варианты.
+- **Последствия:** deep link `techenglish://auth` и App Links объявлены в общем манифесте, поэтому при установке обеих сборок OAuth-возврат может показать выбор приложения. Для S20 — вынести/переопределить схему в `v5demo`.
+
+## V5-DEC-03 (S00): Исходники в .gitignore
+- **Решение:** `sources/*` игнорируется, кроме `sources/README.md`; `sources_md/**/*.pdf` игнорируется. Markdown-конвертации в `sources_md/` коммитятся.
